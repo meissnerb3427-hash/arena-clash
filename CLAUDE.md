@@ -5,6 +5,12 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 - **Live:** https://meissnerb3427-hash.github.io/arena-clash/ (GitHub Pages, Branch `main`, Hauptordner)
 - **Sprache:** Antworten, UI-Texte und Kommentare auf Deutsch. Der Nutzer ist kein Profi-Entwickler: Erkläre Ergebnisse in einfachen Worten.
 
+## Gedächtnis: Obsidian-Vault des Nutzers (immer befolgen)
+- Alles, was zusammen erarbeitet oder gelernt wird (Skripte, Analysen, Ideen, Pläne, Erkenntnisse), kommt als **neue Notiz** in den Obsidian-Vault des Nutzers. Ort, Ordnerstruktur und Regeln stehen im Skill `obsidian-zweites-gehirn` und in `Claude Anleitung.md` im Vault. Keine privaten Daten (Pfade, Namen, PC-Name) in dieses öffentliche Repository schreiben.
+- **Zu Beginn jeder Sitzung:** `list_computer_folders` aufrufen. Ist der Vault-Ordner dort und online, mit `request_computer_folder` anfordern (der Nutzer bestätigt) und dann über `_host` lesen und schreiben. Zuerst `Claude Anleitung.md` lesen.
+- **Vor dem Antworten** passende Notizen im Vault suchen und darauf aufbauen. Bestehende Notizen nur nach Rückfrage ändern, nie löschen.
+- **Ist der Vault nicht erreichbar:** Notiz in `notizen/` ablegen und in `notizen/README.md` unter „Noch nicht im Vault“ eintragen. Sobald der Vault wieder erreichbar ist, diese Notizen in den passenden Vault-Ordner übertragen und die Liste aktualisieren.
+
 ## Dateien (alles liegt flach im Hauptordner, weil GitHub Pages direkt von hier ausliefert)
 
 | Datei | Inhalt |
@@ -30,7 +36,6 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Bei erzwungenen Bewegungen (Dash, Rückstoß, Teleport, Respawn) zählt der Host `unit.ep` hoch, und der Gast springt auf die Serverposition.
   - Wer neue Einheiten-Felder braucht, ergänzt sie in `World.snap()` **und** in `ClientView.apply()`.
 - **Spielgefühl (seit v2.1):** `FX.addTrauma(0..1)` für Bildschirmwackeln (abschaltbar über `settings.shake`), `FX.stop(s)` für den Treffer-Stopp (nur offline), `unit._kickT`/`_hitT` für Rückstoß und Stauchen (nur Grafik). Schadenszahlen mit gleichem Schlüssel werden in `FX.text` zusammengefasst.
-- **Notizen:** Zusammenfassungen der Arbeit liegen in `notizen/` (für den Obsidian-Vault des Nutzers).
 - **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser, 4 Kiste (nur Showdown). Kachelgröße `AC.T = 48`.
 - **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Aussehen in `drawBrawler` und `weaponOf` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`). Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
 
