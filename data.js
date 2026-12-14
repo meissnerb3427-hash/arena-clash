@@ -7,24 +7,26 @@ AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
 AC.BRAWLERS = {
-  funke:  {name:'Funke',  role:'Kämpfer',      color:'#ff7a2f', dark:'#8f3210', light:'#ffc08a', hp:4600, speed:190, reload:1.35, range:300, superCost:2800, unlock:0,   want:.5,
+  funke:  {name:'Funke',  role:'Kämpfer',      color:'#ff7a2f', dark:'#8f3210', light:'#ffc08a', hp:5050, speed:196, reload:1.22, range:300, superCost:2400, unlock:0,   want:.5,
            atk:'Schrotflinte: 5 Kugeln mit je 320 Schaden', sup:'Sturmangriff: stürmt nach vorn, 1500 Schaden und Rückstoß', bulletSpeed:820},
-  nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:2900, speed:170, reload:1.6, range:650, superCost:2600, unlock:0,   want:.78,
+  nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.44, range:650, superCost:2200, unlock:0,   want:.78,
            atk:'Präzisionsschuss mit 1150 Schaden, sehr weit', sup:'Durchschlag-Salve: 3 Strahlen durch Wände und Gegner, je 1300', bulletSpeed:1250},
-  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:3500, speed:162, reload:1.8, range:420, superCost:3000, unlock:0,   want:.72,
+  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:3850, speed:168, reload:1.62, range:420, superCost:2550, unlock:0,   want:.72,
            atk:'Bombe über Wände, 1050 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
-  flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3400, speed:176, reload:1.5, range:520, superCost:2500, unlock:30,  want:.7,
+  flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3750, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
            atk:'Dornensalve: 3 Dornen mit je 430 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
-  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3000, speed:215, reload:1.25, range:470, superCost:2300, unlock:60,  want:.6,
+  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3300, speed:221, reload:1.12, range:470, superCost:1950, unlock:60,  want:.6,
            atk:'Kettenblitz: 900 Schaden, springt auf 2 weitere Gegner', sup:'Blitzsprung: teleportiert sich, 1200 Schaden und betäubt', bulletSpeed:1500},
-  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:4300, speed:182, reload:1.15, range:255, superCost:3200, unlock:100, want:.55,
+  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:4750, speed:188, reload:1.03, range:255, superCost:2700, unlock:100, want:.55,
            atk:'Feuerstoß: durchdringt Gegner und setzt sie in Brand', sup:'Lavafeld: brennender Boden, 750 Schaden pro Sekunde', bulletSpeed:650},
-  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3300, speed:172, reload:1.5, range:560, superCost:2700, unlock:150, want:.72,
+  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3650, speed:178, reload:1.35, range:560, superCost:2300, unlock:150, want:.72,
            atk:'Eissplitter: 820 Schaden und verlangsamt', sup:'Eissturm: Zone mit Schaden, verlangsamt stark', bulletSpeed:1000},
-  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5400, speed:152, reload:1.9, range:500, superCost:3600, unlock:220, want:.68,
+  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5950, speed:158, reload:1.71, range:500, superCost:3050, unlock:220, want:.68,
            atk:'Minigun: 8 Kugeln mit je 230 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
+/* Schaden von Bots gegen echte Spieler je Schwierigkeit (Leicht, Normal, Schwer) */
+AC.BOT_DMG = [.45,.6,.85];
 
 AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},

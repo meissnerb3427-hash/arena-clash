@@ -107,7 +107,7 @@ function renderDetail(){
   const cv=document.createElement('canvas');cv.width=320;cv.height=320;el.append(cv);portrait(cv,k,.5,!un);
   const h=document.createElement('h2');h.textContent=b.name;h.style.textAlign='center';h.style.color=b.light;el.append(h);
   const sub=document.createElement('div');sub.className='sub';sub.style.textAlign='center';sub.textContent=b.role+(un?' · '+(P.bt[k]||0)+' Trophäen':' · gesperrt bis '+b.unlock+' Trophäen');el.append(sub);
-  const stats=[['Leben',b.hp,b.hp/5400],['Tempo',b.speed>=200?'sehr schnell':b.speed>=180?'schnell':b.speed>=165?'normal':'langsam',b.speed/215],
+  const stats=[['Leben',b.hp,b.hp/6000],['Tempo',b.speed>=200?'sehr schnell':b.speed>=180?'schnell':b.speed>=165?'normal':'langsam',b.speed/215],
     ['Reichweite',b.range>=600?'sehr weit':b.range>=450?'weit':b.range>=350?'mittel':'kurz',b.range/650],['Nachladen',b.reload+' s',clamp((2.2-b.reload)/1.1,.1,1)]];
   for(const[n,v,f]of stats){const r=document.createElement('div');r.className='stat';const a=document.createElement('span');a.textContent=n+': '+v;
     const bar=document.createElement('div');bar.className='b';const i=document.createElement('i');i.style.width=Math.round(f*100)+'%';bar.append(i);r.append(a,bar);el.append(r);}
