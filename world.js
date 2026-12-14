@@ -584,7 +584,7 @@ class World{
     const r=Math.round;
     return{
       tm:+this.time.toFixed(3),
-      u:this.units.map(u=>[u.id,r(u.x),r(u.y),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),r(u.ammo*20),r(u.sup*100),u.cubes,
+      u:this.units.map(u=>[u.id,r(u.x),r(u.y),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
         (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0),
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),r(u.vx),r(u.vy),u.rank]),
       b:this.bullets.map(b=>[r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*100),r(b.dist/b.max*100)]),

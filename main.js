@@ -234,7 +234,7 @@ function stepGame(dt){
     if(!S.paused){
       const[mx,my]=moveInput();me.ctrl.mx=mx;me.ctrl.my=my;
       const aim=currentAim();if(aim&&me.alive&&!me.dash)me.ang=aim.a;else if(Math.hypot(mx,my)>.1&&me.alive)me.ang=Math.atan2(my,mx);
-      if(mouse.down&&!touchMode&&me.alive&&performance.now()-(S.lastAuto||0)>340){S.lastAuto=performance.now();doFire(mouseAim());}
+      if(mouse.down&&!touchMode&&me.alive&&me.ammo>=1&&performance.now()-(S.lastAuto||0)>340){S.lastAuto=performance.now();doFire(mouseAim());}
       // Treffer-Stopp: offline hält die Welt kurz an (im Mehrspieler nicht, sonst ruckelt es für alle)
       if(fx.hitstop>0&&S.kind==='offline')fx.hitstop-=dt;else{fx.hitstop=0;v.update(dt);}
       const evs=v.events.splice(0);fx.process(evs,v,me,Audio);
@@ -526,7 +526,7 @@ function clientStep(dt){
   const v=S.view,me=S.me;v.tick(dt);
   if(me.alive&&!me.dash&&!me.stun){const[mx,my]=moveInput();me.ctrl.mx=mx;me.ctrl.my=my;v.moveUnit(me,mx,my,dt);
     const aim=currentAim();if(aim)me.ang=aim.a;else if(Math.hypot(mx,my)>.1)me.ang=Math.atan2(my,mx);
-    if(mouse.down&&!touchMode&&performance.now()-(S.lastAuto||0)>340){S.lastAuto=performance.now();doFire(mouseAim());}}
+    if(mouse.down&&!touchMode&&me.ammo>=1&&performance.now()-(S.lastAuto||0)>340){S.lastAuto=performance.now();doFire(mouseAim());}}
   else me.vx=me.vy=0;
   me.inBush=v.tileAt(me.x,me.y)===2;
   S.sendT-=dt;if(S.sendT<=0){S.sendT=1/30;L.net.send('host',{t:'i',x:Math.round(me.x),y:Math.round(me.y),a:Math.round(me.ang*100),ep:me.ep,mx:+me.ctrl.mx.toFixed(2),my:+me.ctrl.my.toFixed(2)});}

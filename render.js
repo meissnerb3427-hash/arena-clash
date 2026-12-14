@@ -208,7 +208,7 @@ class FX{
     for(const e of evs){
       const u=e.id?v.unitById(e.id):null;
       switch(e.k){
-        case 'shot':{if(u)u._kickT=now();if(e.id===myId&&e.own===undefined&&v.client)break;const a=(e.a||0)/100;
+        case 'shot':{if(e.id===myId&&e.own===undefined&&v.client)break;if(u)u._kickT=now();const a=(e.a||0)/100;
           const near=me?dist(me.x,me.y,e.x,e.y):0;audio.play('shot_'+e.t,clamp(1-near/1200,0,1));
           if(e.t!=='brocken')this.flashes.push({x:e.x+Math.cos(a)*30,y:e.y+Math.sin(a)*30,life:.07,r:e.t==='nova'?16:12});break;}
         case 'dmg':{if(!u)break;const c=e.s===myId?'#ffe14d':(e.id===myId?'#ff5d5d':'#ffffff');
