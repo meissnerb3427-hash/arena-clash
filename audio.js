@@ -44,6 +44,9 @@ const S={
   super:v=>{tone('sawtooth',200,1200,.35,.12*v);noise(.3,.2*v,'bandpass',800,3000);},
   heal:v=>{[392,523,659].forEach((f,i)=>tone('sine',f,0,.25,.12*v,i*.08));},
   click:v=>tone('triangle',800,500,.06,.15*v),
+  empty:v=>{tone('square',260,200,.04,.08*v);tone('square',200,150,.04,.06*v,.05);},
+  ready:v=>{[659,880,1175].forEach((f,i)=>tone('triangle',f,0,.14,.14*v,i*.06));noise(.2,.08*v,'highpass',5000,0,.12);},
+  beat:v=>{tone('sine',70,45,.12,.35*v);tone('sine',65,40,.1,.25*v,.16);},
   win:v=>{[523,659,784,1046,1318].forEach((f,i)=>tone('triangle',f,0,.25,.2*v,i*.11));},
   lose:v=>{[392,330,262,196].forEach((f,i)=>tone('triangle',f,0,.3,.18*v,i*.15));},
   start:v=>{[392,523].forEach((f,i)=>tone('square',f,0,.15,.12*v,i*.15));tone('square',784,0,.4,.14*v,.3);}

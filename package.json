@@ -1,6 +1,6 @@
 {
   "name": "arena-clash",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Arena Clash: Arena-Brawler im Browser mit 8 Brawlern, 3 Modi und Multiplayer",
   "scripts": {

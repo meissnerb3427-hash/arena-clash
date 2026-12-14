@@ -29,6 +29,8 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Der Host sendet alle 50 ms `snap()` plus Events und Kachel-Änderungen.
   - Bei erzwungenen Bewegungen (Dash, Rückstoß, Teleport, Respawn) zählt der Host `unit.ep` hoch, und der Gast springt auf die Serverposition.
   - Wer neue Einheiten-Felder braucht, ergänzt sie in `World.snap()` **und** in `ClientView.apply()`.
+- **Spielgefühl (seit v2.1):** `FX.addTrauma(0..1)` für Bildschirmwackeln (abschaltbar über `settings.shake`), `FX.stop(s)` für den Treffer-Stopp (nur offline), `unit._kickT`/`_hitT` für Rückstoß und Stauchen (nur Grafik). Schadenszahlen mit gleichem Schlüssel werden in `FX.text` zusammengefasst.
+- **Notizen:** Zusammenfassungen der Arbeit liegen in `notizen/` (für den Obsidian-Vault des Nutzers).
 - **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser, 4 Kiste (nur Showdown). Kachelgröße `AC.T = 48`.
 - **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Aussehen in `drawBrawler` und `weaponOf` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`). Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
 

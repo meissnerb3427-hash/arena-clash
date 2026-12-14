@@ -313,14 +313,21 @@ class World{
     const cx=best?best[0]*T+T/2:gx,cy=best?best[1]*T+T/2:gy,dx=cx-b.x,dy=cy-b.y,d=Math.hypot(dx,dy)||1;
     return[dx/d,dy/d];
   }
-  nearestBox(b,maxD){
+  nearestBox(b,maxD,kind=4){
     let best=null,bd=maxD;const cx=Math.floor(b.x/T),cy=Math.floor(b.y/T),Rr=Math.ceil(maxD/T);
     for(let dx=-Rr;dx<=Rr;dx++)for(let dy=-Rr;dy<=Rr;dy++){const x=cx+dx,y=cy+dy;
-      if(this.tile(x,y)!==4)continue;const d=dist(b.x,b.y,x*T+T/2,y*T+T/2);if(d<bd){bd=d;best={x:x*T+T/2,y:y*T+T/2};}}
+      if(this.tile(x,y)!==kind)continue;const d=dist(b.x,b.y,x*T+T/2,y*T+T/2);if(d<bd){bd=d;best={x:x*T+T/2,y:y*T+T/2};}}
     return best;
   }
   botGoal(b){
     const ai=b.ai,br=BR[b.type];
+    // Verletzt: zurückziehen und heilen (Team: zum Startfeld, Showdown: in einen Busch). Mit Hysterese, damit sie nicht zappeln.
+    if(b.hp<b.maxHp*.4)ai.retreat=true;else if(b.hp>b.maxHp*.85){ai.retreat=false;ai.rp=null;}
+    if(ai.retreat){
+      if(this.teams){if(!ai.rp){const d=dist(b.x,b.y,b.spawn.x,b.spawn.y),k=Math.min(1,T*7/(d||1));ai.rp={x:b.x+(b.spawn.x-b.x)*k,y:b.y+(b.spawn.y-b.y)*k};}
+        return{x:ai.rp.x,y:ai.rp.y,stop:50,retreat:true};}
+      const bu=this.nearestBox(b,420,2);if(bu&&Math.abs(bu.x-this.MW*T/2)<this.safeHalf()-80&&Math.abs(bu.y-this.MH*T/2)<this.safeHalf()-80)return{x:bu.x,y:bu.y,stop:8,retreat:true};
+    }
     let pk=null,pd=this.mode==='gems'?950:450;
     for(const p of this.pickups){if(p.t<.4)continue;if(this.mode==='gems'&&p.kind!=='gem')continue;const d=dist(b.x,b.y,p.x,p.y);if(d<pd){pd=d;pk=p;}}
     if(this.mode==='showdown'){
@@ -386,7 +393,7 @@ class World{
       if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-dx/d+(-dy/d)*ai.strafe*.5;my=-dy/d+(dx/d)*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95);
       if(d<rng&&b.ammo>=1&&ai.react<=0&&clear){
-        const tt=d/br.bulletSpeed,lead=[.3,.75,1][diff];
+        const tt=b.type==='brocken'?.55+d/1400:d/br.bulletSpeed,lead=[.3,.75,1][diff];
         const px=tg.x+(tg.vx||0)*tt*lead,py=tg.y+(tg.vy||0)*tt*lead;
         this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*[.42,.25,.12][diff],px,py);
         ai.react=[.95,.45,.25][diff]+R()*[.7,.5,.3][diff];
@@ -407,6 +414,12 @@ class World{
         if(d<br.range*.85&&b.ammo>=1.5&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
     }
     if(ai.dodgeT>0){mx=Math.cos(ai.dodge);my=Math.sin(ai.dodge);}
+    // Gefahren meiden: gegnerische Lava- und Sturmfelder sowie einschlagende Bomben
+    {let ax=0,ay=0;
+      const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
+      for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal')push(z.x,z.y,z.r+b.r+25,1);
+      if(diff>0)for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.k>(diff===2?.1:.4))push(l.x1,l.y1,l.rad+b.r+15,1.3);
+      if(ax||ay){const l=Math.hypot(ax,ay);mx=mx*.35+ax/l;my=my*.35+ay/l;}}
     if(this.mode==='showdown'&&this.time>this.gasStart-6){
       const s=this.safeHalf(),c=this.MW*T/2;
       if(Math.abs(b.x-c)>s-110||Math.abs(b.y-c)>s-110){const[sx,sy]=this.steer(b,c,c);mx=sx*1.3+mx*.25;my=sy*1.3+my*.25;}
