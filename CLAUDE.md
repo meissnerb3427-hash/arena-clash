@@ -1,0 +1,55 @@
+# Arena Clash – Hinweise für Claude
+
+Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 8 Brawler, 3 Modi und Multiplayer per Raum-Code (PeerJS/WebRTC, kein eigener Server).
+
+- **Live:** https://meissnerb3427-hash.github.io/arena-clash/ (GitHub Pages, Branch `main`, Hauptordner)
+- **Sprache:** Antworten, UI-Texte und Kommentare auf Deutsch. Der Nutzer ist kein Profi-Entwickler: Erkläre Ergebnisse in einfachen Worten.
+
+## Dateien (alles liegt flach im Hauptordner, weil GitHub Pages direkt von hier ausliefert)
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Alle Menüs als HTML/CSS (Start, Brawler, Modi, Freunde, Lobby, Ergebnis, Einstellungen, Pause) und Script-Reihenfolge |
+| `data.js` | `AC.BRAWLERS` (Werte, Farben, Freischalt-Trophäen, Texte), `AC.MODES`, Trophäen-Tabellen. **Hier wird gebalanct.** |
+| `world.js` | `AC.World`: komplette Simulation (Kartengenerator, Bewegung/Kollision, Angriffe und Supers, Zonen, Bots mit Flow-Field-Wegfindung, Moduslogik, Netz-Schnappschuss `snap()`). Kein DOM, läuft auch in Node. |
+| `render.js` | `AC.drawBrawler` (alle Figuren prozedural gezeichnet), `AC.FX` (Partikel, Texte, Killfeed, Sounds aus Events), `AC.Renderer` (Karte, Figuren, Geschosse, HUD, Touch-Sticks), `AC.AIM` (Zielhilfen) |
+| `main.js` | Profil/Speicherstand (localStorage `arenaclash2_profile`), Menülogik, Eingabe (Tastatur, Maus, Twin-Stick-Touch), Spielsitzung offline/Host/Gast, Lobby, `ClientView`, Ergebnis/Trophäen, Hauptschleife |
+| `net.js` | `PeerNet` (PeerJS, Peer-ID `arenaclash2-CODE`) und `LocalNet` (BroadcastChannel für Tests mit `?local=1`) |
+| `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) |
+| `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
+| `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `serve.cjs` (Mini-Webserver) |
+| `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien darin sind auf dem Stand vom 14.12.2026. Nach Änderungen dort `www/` ersetzen. |
+
+## Architektur in Kürze
+- Alles hängt am globalen Objekt `window.AC`. Die Reihenfolge der Scripts in `index.html` ist wichtig: data → world → audio → render → net → main.
+- **Simulation und Grafik sind getrennt.** `World` erzeugt Events (`world.events`, z. B. `shot`, `dmg`, `die`, `boom`), `FX.process` macht daraus Partikel und Sounds. Neue Effekte also als Event in `world.js` auslösen und in `render.js` (`FX.process`) darstellen.
+- **Multiplayer:** Der Host simuliert alles (`World`), Gäste zeigen nur an (`ClientView` in `main.js`).
+  - Gäste melden ihre eigene Position (Client-autoritativ, der Host begrenzt die Sprungweite) sowie Schüsse/Supers als Nachrichten `i`, `f` und `S`.
+  - Der Host sendet alle 50 ms `snap()` plus Events und Kachel-Änderungen.
+  - Bei erzwungenen Bewegungen (Dash, Rückstoß, Teleport, Respawn) zählt der Host `unit.ep` hoch, und der Gast springt auf die Serverposition.
+  - Wer neue Einheiten-Felder braucht, ergänzt sie in `World.snap()` **und** in `ClientView.apply()`.
+- **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser, 4 Kiste (nur Showdown). Kachelgröße `AC.T = 48`.
+- **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Aussehen in `drawBrawler` und `weaponOf` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`). Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
+
+## Testen (vor jedem Push)
+```
+node tests/sim.cjs            # Logik: 9 Bot-Matches in allen Modi, muss "Alle Simulationen ok" melden
+npm install && npx playwright install chromium   # einmalig
+npm run smoke                 # Browser: Menü, 3 Modi, Multiplayer mit 2 Tabs; Screenshots in test-output/
+npm start                     # Spiel lokal auf http://localhost:8080 öffnen
+```
+- Multiplayer lokal ausprobieren: zwei Tabs mit `http://localhost:8080/index.html?local=1`.
+- Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`).
+- Wenn Skills wie `game-feel`, `game-ai`, `multiplayer`, `mobile-games`, `game-ui-ux`, `game-design` oder `web-game-playtest` verfügbar sind, bei passenden Aufgaben nutzen.
+
+## Veröffentlichen
+1. Tests laufen lassen.
+2. In `sw.js` die Zeile `const VERSION='ac2-vN'` hochzählen, sonst sehen installierte Apps die Änderung nicht.
+3. Auf `main` committen und pushen. GitHub Pages ist nach etwa 1 Minute aktualisiert.
+
+## Bekannte Grenzen und Ideen
+- WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
+- Keine Anti-Cheat-Prüfung (gedacht für Freunde).
+- Ideen: weitere Modi (z. B. Brawl Ball), Brawler-Level/Upgrades, Gadgets, Emotes, Sounds als Dateien, Bestenliste.
+- Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

@@ -1,1 +1,93 @@
-!function(){"use strict";const e=window.AC,t="arenaclash2-",s="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";e.newCode=()=>Array.from({length:5},()=>s[Math.floor(32*Math.random())]).join("");const o={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:global.stun.twilio.com:3478"},{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}]};class n{constructor(){this.isHost=!1,this.code=null,this.onMsg=()=>{},this.onJoin=()=>{},this.onLeave=()=>{},this.onError=()=>{},this.closed=!1}}class r extends n{static available(){return"function"==typeof window.Peer&&"undefined"!=typeof RTCPeerConnection}constructor(){super(),this.peer=null,this.conns=new Map,this.hostConn=null}host(e){return this.isHost=!0,this.code=e,new Promise((s,n)=>{const r=this.peer=new window.Peer(t+e,{debug:0,config:o}),i=setTimeout(()=>n(new Error("Keine Verbindung zum Vermittlungsserver.")),15e3);r.on("open",()=>{clearTimeout(i),s(e)}),r.on("error",e=>{clearTimeout(i),"unavailable-id"===e.type?n(new Error("taken")):this.closed||(n(e),this.onError(e))}),r.on("disconnected",()=>{if(!this.closed)try{r.reconnect()}catch(e){}}),r.on("connection",e=>{e.on("open",()=>{this.conns.set(e.peer,e),this.onJoin(e.peer)}),e.on("data",t=>this.onMsg(e.peer,t)),e.on("close",()=>{this.conns.delete(e.peer)&&this.onLeave(e.peer)}),e.on("error",()=>{this.conns.delete(e.peer)&&this.onLeave(e.peer)})})})}join(e){return this.isHost=!1,this.code=e,new Promise((s,n)=>{const r=this.peer=new window.Peer(void 0,{debug:0,config:o}),i=setTimeout(()=>n(new Error("Zeitüberschreitung. Prüfe den Code und eure Internetverbindung.")),2e4);r.on("open",()=>{const o=this.hostConn=r.connect(t+e,{serialization:"json",reliable:!0});o.on("open",()=>{clearTimeout(i),s()}),o.on("data",e=>this.onMsg("host",e)),o.on("close",()=>{this.closed||this.onLeave("host")}),o.on("error",()=>{this.closed||this.onLeave("host")})}),r.on("error",e=>{clearTimeout(i);const t="peer-unavailable"===e.type?"Raum nicht gefunden. Stimmt der Code?":"network"===e.type||"server-error"===e.type?"Keine Verbindung zum Vermittlungsserver.":"Verbindungsfehler ("+e.type+")";this.closed||(n(new Error(t)),this.onError(new Error(t)))})})}send(e,t){const s="host"===e?this.hostConn:this.conns.get(e);if(s&&s.open)try{s.send(t)}catch(e){}}broadcast(e){for(const t of this.conns.values())if(t.open)try{t.send(e)}catch(e){}}kick(e){const t=this.conns.get(e);if(t){this.conns.delete(e);try{t.close()}catch(e){}}}close(){this.closed=!0;try{for(const e of this.conns.values())e.close();this.hostConn&&this.hostConn.close(),this.peer&&this.peer.destroy()}catch(e){}}}class i extends n{static available(){return"undefined"!=typeof BroadcastChannel}constructor(){super(),this.id="L"+Math.random().toString(36).slice(2,8),this.peers=new Set}_open(e){this.ch=new BroadcastChannel("ac2-"+e),this.ch.onmessage=e=>this._rx(e.data)}_rx(e){if(e.to===this.id||"*"===e.to)if(this.isHost)"hello"===e.k?(this.peers.add(e.from),this.ch.postMessage({k:"ok",from:this.id,to:e.from}),this.onJoin(e.from)):"bye"===e.k?this.peers.delete(e.from)&&this.onLeave(e.from):"d"===e.k&&this.peers.has(e.from)&&this.onMsg(e.from,e.d);else if("ok"===e.k&&this._res){this.hostId=e.from;const t=this._res;this._res=null,t()}else"bye"===e.k&&e.from===this.hostId?this.onLeave("host"):"d"===e.k&&e.from===this.hostId&&this.onMsg("host",e.d)}host(e){return this.isHost=!0,this.code=e,this._open(e),Promise.resolve(e)}join(e){return this.code=e,this._open(e),new Promise((e,t)=>{this._res=e,this.ch.postMessage({k:"hello",from:this.id,to:"*"}),setTimeout(()=>{this._res&&(this._res=null,t(new Error("Raum nicht gefunden (lokaler Test).")))},2500)})}send(e,t){this.ch&&this.ch.postMessage({k:"d",from:this.id,to:"host"===e?this.hostId:e,d:t})}broadcast(e){for(const t of this.peers)this.send(t,e)}kick(e){this.peers.delete(e)}close(){this.closed=!0,this.ch&&(this.ch.postMessage({k:"bye",from:this.id,to:"*"}),this.ch.close())}}e.makeNet=function(){return/[?&]local=1/.test(location.search)&&i.available()?new i:r.available()?new r:null},e.PeerNet=r,e.LocalNet=i}();
+/* Arena Clash – Netzwerk. PeerJS (WebRTC, direkt zwischen Geräten) oder BroadcastChannel (Test auf einem Gerät). */
+(function(){
+'use strict';
+const AC=window.AC;
+const PREFIX='arenaclash2-';
+const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+AC.newCode=()=>Array.from({length:5},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
+const ICE={iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+]};
+
+class Base{
+  constructor(){this.isHost=false;this.code=null;this.onMsg=()=>{};this.onJoin=()=>{};this.onLeave=()=>{};this.onError=()=>{};this.closed=false;}
+}
+
+class PeerNet extends Base{
+  static available(){return typeof window.Peer==='function'&&typeof RTCPeerConnection!=='undefined';}
+  constructor(){super();this.peer=null;this.conns=new Map();this.hostConn=null;}
+  host(code){
+    this.isHost=true;this.code=code;
+    return new Promise((res,rej)=>{
+      const p=this.peer=new window.Peer(PREFIX+code,{debug:0,config:ICE});
+      const to=setTimeout(()=>rej(new Error('Keine Verbindung zum Vermittlungsserver.')),15000);
+      p.on('open',()=>{clearTimeout(to);res(code);});
+      p.on('error',e=>{clearTimeout(to);if(e.type==='unavailable-id')rej(new Error('taken'));else if(!this.closed){rej(e);this.onError(e);}});
+      p.on('disconnected',()=>{if(!this.closed)try{p.reconnect();}catch(e){}});
+      p.on('connection',c=>{
+        c.on('open',()=>{this.conns.set(c.peer,c);this.onJoin(c.peer);});
+        c.on('data',d=>this.onMsg(c.peer,d));
+        c.on('close',()=>{if(this.conns.delete(c.peer))this.onLeave(c.peer);});
+        c.on('error',()=>{if(this.conns.delete(c.peer))this.onLeave(c.peer);});
+      });
+    });
+  }
+  join(code){
+    this.isHost=false;this.code=code;
+    return new Promise((res,rej)=>{
+      const p=this.peer=new window.Peer(undefined,{debug:0,config:ICE});
+      const to=setTimeout(()=>rej(new Error('Zeitüberschreitung. Prüfe den Code und eure Internetverbindung.')),20000);
+      p.on('open',()=>{
+        const c=this.hostConn=p.connect(PREFIX+code,{serialization:'json',reliable:true});
+        c.on('open',()=>{clearTimeout(to);res();});
+        c.on('data',d=>this.onMsg('host',d));
+        c.on('close',()=>{if(!this.closed)this.onLeave('host');});
+        c.on('error',()=>{if(!this.closed)this.onLeave('host');});
+      });
+      p.on('error',e=>{clearTimeout(to);
+        const m=e.type==='peer-unavailable'?'Raum nicht gefunden. Stimmt der Code?':e.type==='network'||e.type==='server-error'?'Keine Verbindung zum Vermittlungsserver.':'Verbindungsfehler ('+e.type+')';
+        if(!this.closed){rej(new Error(m));this.onError(new Error(m));}});
+    });
+  }
+  send(to,msg){const c=to==='host'?this.hostConn:this.conns.get(to);if(c&&c.open)try{c.send(msg);}catch(e){}}
+  broadcast(msg){for(const c of this.conns.values())if(c.open)try{c.send(msg);}catch(e){}}
+  kick(id){const c=this.conns.get(id);if(c){this.conns.delete(id);try{c.close();}catch(e){}}}
+  close(){this.closed=true;try{for(const c of this.conns.values())c.close();if(this.hostConn)this.hostConn.close();if(this.peer)this.peer.destroy();}catch(e){}}
+}
+
+/* Test-Transport: mehrere Tabs im selben Browser */
+class LocalNet extends Base{
+  static available(){return typeof BroadcastChannel!=='undefined';}
+  constructor(){super();this.id='L'+Math.random().toString(36).slice(2,8);this.peers=new Set();}
+  _open(code){this.ch=new BroadcastChannel('ac2-'+code);this.ch.onmessage=e=>this._rx(e.data);}
+  _rx(m){
+    if(m.to!==this.id&&m.to!=='*')return;
+    if(this.isHost){
+      if(m.k==='hello'){this.peers.add(m.from);this.ch.postMessage({k:'ok',from:this.id,to:m.from});this.onJoin(m.from);}
+      else if(m.k==='bye'){if(this.peers.delete(m.from))this.onLeave(m.from);}
+      else if(m.k==='d'&&this.peers.has(m.from))this.onMsg(m.from,m.d);
+    }else{
+      if(m.k==='ok'&&this._res){this.hostId=m.from;const r=this._res;this._res=null;r();}
+      else if(m.k==='bye'&&m.from===this.hostId)this.onLeave('host');
+      else if(m.k==='d'&&m.from===this.hostId)this.onMsg('host',m.d);
+    }
+  }
+  host(code){this.isHost=true;this.code=code;this._open(code);return Promise.resolve(code);}
+  join(code){this.code=code;this._open(code);return new Promise((res,rej)=>{this._res=res;this.ch.postMessage({k:'hello',from:this.id,to:'*'});
+    setTimeout(()=>{if(this._res){this._res=null;rej(new Error('Raum nicht gefunden (lokaler Test).'));}},2500);});}
+  send(to,d){this.ch&&this.ch.postMessage({k:'d',from:this.id,to:to==='host'?this.hostId:to,d});}
+  broadcast(d){for(const p of this.peers)this.send(p,d);}
+  kick(id){this.peers.delete(id);}
+  close(){this.closed=true;if(this.ch){this.ch.postMessage({k:'bye',from:this.id,to:'*'});this.ch.close();}}
+}
+AC.makeNet=function(){
+  const local=/[?&]local=1/.test(location.search);
+  if(local&&LocalNet.available())return new LocalNet();
+  if(PeerNet.available())return new PeerNet();
+  return null;
+};
+AC.PeerNet=PeerNet;AC.LocalNet=LocalNet;
+})();

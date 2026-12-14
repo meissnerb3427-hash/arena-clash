@@ -1,6 +1,6 @@
 /* Arena Clash – Offline-Cache. Bei jeder neuen Version VERSION hochzählen. */
-const VERSION='ac2-v1';
-const FILES=['./','./index.html','./manifest.webmanifest',
+const VERSION='ac2-v2';
+const FILES=['./','./index.html','./manifest.webmanifest','./lilita-one.woff2','./peerjs.min.js',
   './data.js','./world.js','./audio.js','./render.js','./net.js','./main.js',
   './icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
