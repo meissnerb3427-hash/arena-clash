@@ -6,6 +6,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-14 Arena Clash v2.1 – Spielgefühl, Bots, Anzeigen.md
 - 2026-12-14 Arena Clash – Stand und offene Punkte.md
 - 2026-12-14 Claude und der Obsidian-Vault.md
+- 2026-12-14 Arena Clash v2.2 – Torjagd, klügere Bots, live.md
 
 ## Schon im Vault
 - (noch keine)

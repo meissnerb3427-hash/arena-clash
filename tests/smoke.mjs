@@ -1,4 +1,4 @@
-// Browser-Test mit Playwright: Menü, alle 3 Modi offline, Multiplayer mit zwei Tabs (?local=1).
+// Browser-Test mit Playwright: Menü, alle 4 Modi offline, Multiplayer (Torjagd) mit zwei Tabs (?local=1).
 // Einmalig: npm install && npx playwright install chromium
 // Aufruf:  npm run smoke     (Screenshots landen in test-output/)
 import { chromium } from 'playwright';
@@ -17,7 +17,7 @@ try {
   await pg.goto(URL); await pg.waitForTimeout(600);
   await pg.screenshot({ path: 'test-output/menu.png' });
   await pg.evaluate(() => window.__ac.setP({ settings: Object.assign(window.__ac.P.settings, { all: 1 }) }));
-  for (const [mode, br] of [['showdown', 'glut'], ['gems', 'flora'], ['bounty', 'rex']]) {
+  for (const [mode, br] of [['showdown', 'glut'], ['gems', 'flora'], ['bounty', 'rex'], ['ball', 'volt']]) {
     await pg.evaluate(([m, b]) => { window.__ac.setP({ mode: m, sel: b }); window.__ac.startOffline(); }, [mode, br]);
     await pg.mouse.move(900, 300);
     await pg.evaluate(() => window.__ac.step(60 * 10));
@@ -27,6 +27,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 640 } });
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, 'host'); watch(B, 'gast');
   for (const p of [A, B]) { await p.goto(URL + '?local=1'); await p.waitForTimeout(400); }
+  await A.evaluate(() => window.__ac.setP({ mode: 'ball' }));
   await A.click('#toFriends'); await A.click('#createRoom'); await A.waitForTimeout(400);
   const code = await A.innerText('#lCode');
   await B.click('#toFriends'); await B.fill('#joinCode', code); await B.click('#joinRoom'); await B.waitForTimeout(1000);
@@ -35,6 +36,9 @@ try {
   await A.click('#lStart'); await A.waitForTimeout(1500);
   const kind = await B.evaluate(() => window.__ac.S && window.__ac.S.kind);
   if (kind !== 'client') throw new Error('Gast hat das Spiel nicht gestartet');
+  await B.waitForTimeout(1500);
+  const ball = await B.evaluate(() => { const v = window.__ac.S.view; return v.mode === 'ball' && !!v.ball && Number.isFinite(v.ball.x); });
+  if (!ball) throw new Error('Gast sieht keinen Ball');
   await B.screenshot({ path: 'test-output/multiplayer-gast.png' });
   console.log('Multiplayer (Raum ' + code + ') ok');
 } finally { await browser.close(); srv.close(); }

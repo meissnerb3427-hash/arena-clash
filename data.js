@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.VERSION = '2.1.0';
+AC.VERSION = '2.2.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
@@ -29,8 +29,11 @@ AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},
   gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff'},
-  bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a'}
+  bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a'},
+  ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schnapp dir den Ball und schieß ihn ins gegnerische Tor. 2 Tore gewinnen.', teams:true, color:'#3fd6c0'}
 };
+/* Torjagd: Ball und Tore (Tor = Lücke in der Randmauer, Kacheln GOAL_X0..GOAL_X1) */
+AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, time:150, goalX0:8, goalX1:12};
 AC.MODE_KEYS = Object.keys(AC.MODES);
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */

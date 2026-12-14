@@ -9,6 +9,7 @@ const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
 const LK={};AC.LOB_KINDS.forEach((s,i)=>LK[s]=i);
 const ZK={};AC.ZONE_KINDS.forEach((s,i)=>ZK[s]=i);
+const BALL=AC.BALL,BR_=BALL.r;
 
 class World{
   constructor(mode,players,opts={}){
@@ -17,7 +18,7 @@ class World{
     this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];
     this.nid=1;this.pid=1;this.diff=opts.diff??1;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
     this.gasStart=24;this.gasDur=95;
-    this.timeLeft=mode==='gems'?150:mode==='bounty'?120:0;
+    this.timeLeft=mode==='gems'?150:mode==='bounty'?120:mode==='ball'?BALL.time:0;
     this.score=[0,0];this.countdown=null;this.mineT=4;
     if(mode==='showdown')this.genShowdown(players.length);else this.genArena();
     const si=[0,0];
@@ -25,6 +26,7 @@ class World{
       const sp=this.teams?this.spawns[p.team][si[p.team]++%3]:this.spawns[i];
       const u=this.mkUnit(p,sp.x,sp.y);u.spawn=sp;this.units.push(u);
     });
+    this.ball=mode==='ball'?{x:this.MW*T/2,y:this.MH*T/2,vx:0,vy:0,carrier:null,last:null,lockUntil:0,noPick:null,noPickUntil:0}:null;
   }
 
   /* ---------- Karten ---------- */
@@ -72,13 +74,15 @@ class World{
       const set=(x,y,v)=>{for(const[a,b]of[[x,y],[MW-1-x,y],[x,MH-1-y],[MW-1-x,MH-1-y]])m[b*MW+a]=v;};
       for(let i=0;i<MW;i++){m[i]=1;m[(MH-1)*MW+i]=1;}for(let i=0;i<MH;i++){m[i*MW]=1;m[i*MW+MW-1]=1;}
       const hx=10,hy=16;
-      for(let k=0;k<9;k++){const x=ri(1,hx),y=ri(5,hy),len=ri(2,4),hor=R()<.55;
+      const ballMode=this.mode==='ball';
+      for(let k=0;k<(ballMode?7:9);k++){const x=ri(1,hx),y=ri(5,hy),len=ri(2,4),hor=R()<.55;
         for(let j=0;j<len;j++){const xx=hor?x+j:x,yy=hor?y:y+j;if(xx<=hx&&yy<=hy&&xx>0)set(xx,yy,1);}}
       if(R()<.6){const cx=ri(2,7),cy=ri(7,12);for(let dx=0;dx<2;dx++)for(let dy=0;dy<2;dy++)set(cx+dx,cy+dy,3);}
       for(let k=0;k<7;k++){const cx=ri(1,hx-1),cy=ri(4,hy),w=ri(2,3),hh=ri(2,3);
         for(let dx=0;dx<w;dx++)for(let dy=0;dy<hh;dy++){const xx=cx+dx,yy=cy+dy;if(xx<=hx&&yy<=hy&&m[yy*MW+xx]===0&&R()<.85)set(xx,yy,2);}}
       for(let y=1;y<=4;y++)for(let x=1;x<MW-1;x++){if(m[y*MW+x]===1||m[y*MW+x]===3){m[y*MW+x]=0;m[(MH-1-y)*MW+x]=0;}}
       for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)m[(hy+dy)*MW+hx+dx]=0;
+      if(ballMode)for(let x=BALL.goalX0;x<=BALL.goalX1;x++){m[x]=0;m[(MH-1)*MW+x]=0;}
       const sx=[7,10,13];
       this.spawns=[sx.map(x=>({x:x*T+T/2,y:(MH-3)*T+T/2})),sx.map(x=>({x:x*T+T/2,y:2*T+T/2}))];
       const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];
@@ -116,7 +120,7 @@ class World{
       x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,
-      kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,
+      kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:1.2+R()*1.5,slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
@@ -184,6 +188,7 @@ class World{
   }
   die(u,src){
     u.alive=false;u.hp=0;u.deaths++;u.dash=null;u.burn=null;
+    if(this.ball&&this.ball.carrier===u)this.dropBall(u,150);
     this.ev('die',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),t:u.type});
     this.ev('kill',{a:src&&src!==u?src.id:0,b:u.id});
     if(src&&src!==u)src.kills++;
@@ -230,7 +235,9 @@ class World{
   }
 
   attack(u,a,tx,ty){
-    if(!u.alive||u.ammo<1||u.dash||this.time<u.stunUntil||this.over)return false;
+    if(!u.alive||u.dash||this.time<u.stunUntil||this.over)return false;
+    if(this.ball&&this.ball.carrier===u)return this.kick(u,a,false);
+    if(u.ammo<1)return false;
     u.ammo-=1;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;
     const m=this.mult(u);
     this.ev('shot',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y),a:Math.round(a*100)});
@@ -248,6 +255,7 @@ class World{
   }
   superAtk(u,a,tx,ty){
     if(!u.alive||u.sup<1||u.dash||this.time<u.stunUntil||this.over)return false;
+    if(this.ball&&this.ball.carrier===u){u.sup=0;this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});return this.kick(u,a,true);}
     u.sup=0;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;
     const m=this.mult(u),d=dist(u.x,u.y,tx,ty);
     this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});
@@ -301,6 +309,100 @@ class World{
     }
   }
 
+  /* ---------- Torjagd: Ball ---------- */
+  ballCarrierId(){return this.ball&&this.ball.carrier?this.ball.carrier.id:0;}
+  /* Punkt vor dem Tor, auf das ein Team schießt (Team 0 startet unten und greift oben an) */
+  attackGoal(team){return{x:this.MW*T/2,y:team===0?T*1.6:this.MH*T-T*1.6};}
+  ownGoal(team){return this.attackGoal(1-team);}
+  ballSolid(x,y){
+    const r=BR_-1,d=r*.7;
+    for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r],[d,d],[-d,d],[d,-d],[-d,-d]]){const v=this.tileAt(x+dx,y+dy);if(v===1||v===3||v===4)return true;}
+    return false;
+  }
+  /* Ball rollen lassen: prallt von Mauern, Wasser und Kisten ab, wird langsamer. Gibt true zurück, wenn er abgeprallt ist. */
+  rollBall(B,dt){
+    const sp=Math.hypot(B.vx,B.vy);if(!sp)return false;
+    const n=Math.max(1,Math.ceil(sp*dt/8));let hit=false;
+    for(let i=0;i<n;i++){
+      const nx=B.x+B.vx*dt/n;if(this.ballSolid(nx,B.y)){B.vx*=-.6;hit=true;}else B.x=nx;
+      const ny=B.y+B.vy*dt/n;if(this.ballSolid(B.x,ny)){B.vy*=-.6;hit=true;}else B.y=ny;
+    }
+    const f=Math.exp(-BALL.friction*dt);B.vx*=f;B.vy*=f;if(Math.hypot(B.vx,B.vy)<12)B.vx=B.vy=0;
+    return hit;
+  }
+  kick(u,a,power){
+    const B=this.ball;if(!B||B.carrier!==u)return false;
+    const sp=power?BALL.power:BALL.kick;
+    let x=u.x+Math.cos(a)*18,y=u.y+Math.sin(a)*18;if(this.ballSolid(x,y)){x=u.x;y=u.y;}
+    B.carrier=null;B.last=u;B.noPick=u;B.noPickUntil=this.time+.35;
+    B.x=x;B.y=y;B.vx=Math.cos(a)*sp;B.vy=Math.sin(a)*sp;
+    u.ang=a;u.lastAtk=this.time;u.shieldUntil=0;
+    this.ev('kick',{id:u.id,x:Math.round(x),y:Math.round(y),p:power?1:0});
+    return true;
+  }
+  dropBall(u,push){
+    const B=this.ball;if(!B||B.carrier!==u)return;
+    const a=R()*6.28,s=push||120;
+    B.carrier=null;B.x=u.x;B.y=u.y;B.vx=Math.cos(a)*s;B.vy=Math.sin(a)*s;B.noPick=u;B.noPickUntil=this.time+.6;
+    this.ev('balldrop',{x:Math.round(u.x),y:Math.round(u.y)});
+  }
+  ballUpdate(dt){
+    const B=this.ball,t=this.time;
+    if(B.carrier){const c=B.carrier;
+      if(!c.alive||t<c.stunUntil)this.dropBall(c,140);
+      else{B.x=c.x+Math.cos(c.ang)*18;B.y=c.y+Math.sin(c.ang)*18;B.vx=c.vx;B.vy=c.vy;if(this.ballSolid(B.x,B.y)){B.x=c.x;B.y=c.y;}}
+    }
+    if(!B.carrier){
+      const sp=Math.hypot(B.vx,B.vy);
+      if(this.rollBall(B,dt)&&sp>260)this.ev('bounce',{x:Math.round(B.x),y:Math.round(B.y)});
+      if(t>=B.lockUntil){let best=null,bd=1e9;
+        for(const u of this.units){if(!u.alive||t<u.stunUntil||(B.noPick===u&&t<B.noPickUntil))continue;
+          const d=dist(u.x,u.y,B.x,B.y);if(d<u.r+BR_+6&&d<bd){bd=d;best=u;}}
+        if(best){B.carrier=best;B.last=best;B.vx=B.vy=0;this.ev('ballpick',{id:best.id});}
+      }
+    }
+    // Tor: Ball steckt in der Lücke der oberen oder unteren Randmauer
+    if(B.y<T-3)this.goal(0);else if(B.y>(this.MH-1)*T+3)this.goal(1);
+  }
+  goal(team){
+    const B=this.ball;this.score[team]++;
+    const sc=B.last&&B.last.team===team?B.last:null;if(sc)sc.goals++;
+    this.ev('goal',{t:team,id:sc?sc.id:0,x:Math.round(B.x),y:Math.round(B.y)});
+    if(this.score[team]>=BALL.goalsToWin){this.finish({winTeam:team});return;}
+    // Anstoß: alle zurück auf ihre Startplätze, Ball in die Mitte
+    B.x=this.MW*T/2;B.y=this.MH*T/2;B.vx=B.vy=0;B.carrier=null;B.last=null;B.lockUntil=this.time+1.5;
+    this.bullets=[];this.lobs=[];this.zones=[];this.sched=[];this.turrets=[];
+    for(const u of this.units)this.respawn(u);
+  }
+  /* Bot-Aufgabe in der Torjagd: die zwei nächsten fitten Bots holen den Ball, die anderen sichern das eigene Tor
+     oder laufen mit dem eigenen Ballträger mit. null = normales Verhalten (z. B. Rückzug zum Heilen). */
+  ballGoal(b){
+    const ai=b.ai,B=this.ball,own=this.ownGoal(b.team),opp=this.attackGoal(b.team);
+    if(!B.carrier){
+      const dB=dist(b.x,b.y,B.x,B.y);
+      if(ai.retreat&&dB>220)return null;
+      const mates=this.units.filter(u=>u.alive&&u.team===b.team&&(u===b||!u.ai.retreat)).sort((p,q)=>dist(p.x,p.y,B.x,B.y)-dist(q.x,q.y,B.x,B.y));
+      if(mates.indexOf(b)<=1||dB<220)return{x:B.x,y:B.y,stop:2,ball:true};
+      if(ai.retreat)return null;
+      return{x:(B.x+own.x)/2+ai.strafe*T,y:B.y*.4+own.y*.6,stop:40};
+    }
+    if(ai.retreat)return null;
+    const c=B.carrier;
+    if(c.team===b.team)return{x:c.x+(opp.x-c.x)*.5+ai.strafe*T*2,y:c.y+(opp.y-c.y)*.5,stop:60};
+    return{x:c.x+(own.x-c.x)*.3,y:c.y+(own.y-c.y)*.3,stop:20};
+  }
+  ballBotCarry(b){
+    const ai=b.ai,diff=this.diff,opp=this.attackGoal(b.team);
+    if(ai.aimOff===undefined||R()<.01)ai.aimOff=(R()-.5)*140;
+    const gx=opp.x+ai.aimOff,gy=b.team===0?T*.4:this.MH*T-T*.4,d=dist(b.x,b.y,gx,gy);
+    const clear=this.los(b.x,b.y,gx,gy),a=Math.atan2(gy-b.y,gx-b.x);
+    if(ai.react<=0&&clear){
+      if(b.sup>=1&&d<760){this.superAtk(b,a+(R()-.5)*[.2,.12,.06][diff],gx,gy);ai.react=.6;return[0,0];}
+      if(d<[300,380,440][diff]||(b.hp<b.maxHp*.35&&d<650)){this.kick(b,a+(R()-.5)*[.3,.18,.1][diff],false);ai.react=.6;return[0,0];}
+    }
+    const mv=this.steer(b,opp.x,opp.y);b.ang=Math.atan2(mv[1],mv[0]);return mv;
+  }
+
   /* ---------- Bots ---------- */
   steer(b,gx,gy){
     if(this.losMove(b.x,b.y,gx,gy)){const dx=gx-b.x,dy=gy-b.y,d=Math.hypot(dx,dy)||1;return[dx/d,dy/d];}
@@ -323,6 +425,7 @@ class World{
     const ai=b.ai,br=BR[b.type];
     // Verletzt: zurückziehen und heilen (Team: zum Startfeld, Showdown: in einen Busch). Mit Hysterese, damit sie nicht zappeln.
     if(b.hp<b.maxHp*.4)ai.retreat=true;else if(b.hp>b.maxHp*.85){ai.retreat=false;ai.rp=null;}
+    if(this.mode==='ball'){const g=this.ballGoal(b);if(g)return g;}
     if(ai.retreat){
       if(this.teams){if(!ai.rp){const d=dist(b.x,b.y,b.spawn.x,b.spawn.y),k=Math.min(1,T*7/(d||1));ai.rp={x:b.x+(b.spawn.x-b.x)*k,y:b.y+(b.spawn.y-b.y)*k};}
         return{x:ai.rp.x,y:ai.rp.y,stop:50,retreat:true};}
@@ -360,28 +463,40 @@ class World{
         const maxD=this.mode!=='showdown'?900:(this.time<20&&b.cubes<2?Math.max(330,BR[b.type].range):650);
         if(d>maxD)continue;
         let s=d*(u.hp<u.maxHp*.35?.7:1);if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
+        if(this.ball&&this.ball.carrier===u)s*=.4;
+        if(this.teams&&diff>0)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
         if(s<bs){bs=s;best=u;}
       }
       for(const t of this.turrets){if(t.team===b.team)continue;const d=dist(b.x,b.y,t.x,t.y)*1.4;if(d<700&&d<bs){bs=d;best=t;}}
       ai.tgt=best;
       ai.goal=this.botGoal(b);
+      // Gedächtnis (ab „Normal“): Verschwindet ein Gegner im Busch, sucht der Bot dort kurz nach ihm
+      if(best&&best.r){ai.seen={x:best.x,y:best.y,vx:best.vx||0,vy:best.vy||0,t:this.time,u:best};}
+      else if(ai.seen&&diff>0&&this.mode!=='ball'&&!ai.retreat&&!(ai.goal&&ai.goal.stop===4)){
+        const sn=ai.seen,el=Math.min(1,this.time-sn.t),hx=sn.x+sn.vx*el,hy=sn.y+sn.vy*el;
+        if(!sn.u.alive||this.time-sn.t>(diff===2?4:2.5)||dist(b.x,b.y,hx,hy)<50)ai.seen=null;
+        else ai.goal={x:hx,y:hy,stop:40,hunt:true};
+      }
       if(diff>0&&ai.dodgeT<=0){
         for(const bl of this.bullets){if(bl.team===b.team)continue;
           const dx=b.x-bl.x,dy=b.y-bl.y,d=Math.hypot(dx,dy);if(d>260||d<10)continue;
           const sp=Math.hypot(bl.vx,bl.vy);if((bl.vx*dx+bl.vy*dy)/(sp*d)>.94&&R()<(diff===2?.7:.3)){ai.dodgeT=.28;ai.dodge=Math.atan2(bl.vy,bl.vx)+(R()<.5?1:-1)*Math.PI/2;break;}}
       }
       if(R()<.1)ai.strafe*=-1;
-      if(b.type==='flora'&&b.sup>=1){
+      if(b.type==='flora'&&b.sup>=1&&!(this.ball&&this.ball.carrier===b)){
         for(const a of this.units)if(a.alive&&a.team===b.team&&a.hp<a.maxHp*.5&&dist(a.x,a.y,b.x,b.y)<420){this.superAtk(b,Math.atan2(a.y-b.y,a.x-b.x),a.x,a.y);break;}
       }
     }
     if(this.time<b.stunUntil){b.vx=b.vy=0;return;}
     let mx=0,my=0;
     const tg=ai.tgt&&ai.tgt.alive!==false&&ai.tgt.hp>0&&(ai.tgt.alive||this.turrets.includes(ai.tgt))?ai.tgt:null;
-    let grab=null;
+    let grab=null,carry=null;
+    if(this.ball&&this.ball.carrier===b)carry=this.ballBotCarry(b);
+    else if(this.mode==='ball'&&ai.goal&&ai.goal.ball&&!this.ball.carrier){const B=this.ball;grab={x:B.x+B.vx*.25,y:B.y+B.vy*.25};}
     if(this.mode==='gems'&&ai.goal&&!ai.goal.box&&ai.goal.stop===4){const gd=dist(b.x,b.y,ai.goal.x,ai.goal.y);
       if(gd<260&&(!tg||dist(b.x,b.y,tg.x,tg.y)>gd+60))grab=ai.goal;}
-    if(grab){[mx,my]=this.steer(b,grab.x,grab.y);b.ang=Math.atan2(my,mx);
+    if(carry){[mx,my]=carry;}
+    else if(grab){[mx,my]=this.steer(b,grab.x,grab.y);b.ang=Math.atan2(my,mx);
       if(tg&&b.ammo>=1&&ai.react<=0&&dist(b.x,b.y,tg.x,tg.y)<BR[b.type].range*.9&&(b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y))){
         this.attack(b,Math.atan2(tg.y-b.y,tg.x-b.x)+(R()-.5)*.3,tg.x,tg.y);ai.react=.6+R()*.5;}
     }else if(tg){
@@ -410,10 +525,13 @@ class World{
       const g=ai.goal,d=dist(b.x,b.y,g.x,g.y);
       if(d>(g.stop||40))[mx,my]=this.steer(b,g.x,g.y);
       if(mx||my)b.ang=Math.atan2(my,mx);
+      if(g.hunt&&diff===2&&d<br.range*.85&&b.ammo>=1.5&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
+        b.ang=Math.atan2(g.y-b.y,g.x-b.x);this.attack(b,b.ang+(R()-.5)*.2,g.x,g.y);ai.react=.7+R()*.5;}
       if(g.box){b.ang=Math.atan2(g.y-b.y,g.x-b.x);
         if(d<br.range*.85&&b.ammo>=1.5&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
     }
-    if(ai.dodgeT>0){mx=Math.cos(ai.dodge);my=Math.sin(ai.dodge);}
+    // Ausweichen, außer wenn der Bot gerade den Ball holt oder trägt (sonst kommt er nie an)
+    if(ai.dodgeT>0&&!carry&&!(grab&&this.mode==='ball')){mx=Math.cos(ai.dodge);my=Math.sin(ai.dodge);}
     // Gefahren meiden: gegnerische Lava- und Sturmfelder sowie einschlagende Bomben
     {let ax=0,ay=0;
       const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
@@ -455,7 +573,7 @@ class World{
       if(u.dash){
         const d=u.dash;u.x+=d.vx*dt;u.y+=d.vy*dt;this.collide(u);d.t-=dt;u.walk+=dt*30;
         for(const o of this.units)if(o!==u&&o.alive&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
-          d.hit.add(o);this.damage(o,d.dmg,u);const dd=dist(u.x,u.y,o.x,o.y)||1;o.x+=(o.x-u.x)/dd*55;o.y+=(o.y-u.y)/dd*55;o.ep++;this.collide(o);}
+          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u);const dd=dist(u.x,u.y,o.x,o.y)||1;o.x+=(o.x-u.x)/dd*55;o.y+=(o.y-u.y)/dd*55;o.ep++;this.collide(o);}
         for(const tr of this.turrets.slice())if(tr.team!==u.team&&!d.hit.has(tr)&&dist(u.x,u.y,tr.x,tr.y)<u.r+24){d.hit.add(tr);this.damageTurret(tr,d.dmg);}
         const fx=u.x+Math.cos(u.ang)*28,fy=u.y+Math.sin(u.ang)*28,tx=Math.floor(fx/T),ty=Math.floor(fy/T);
         if(this.tile(tx,ty)===4&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u);}
@@ -479,7 +597,7 @@ class World{
         else u.gems++;
         this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:0});
       }
-      u.inBush=this.tileAt(u.x,u.y)===2;u.reveal=t-u.lastAtk<1||t-u.lastHit<.6;
+      u.inBush=this.tileAt(u.x,u.y)===2;u.reveal=t-u.lastAtk<1||t-u.lastHit<.6||(this.ball!==null&&this.ball.carrier===u);
     }
     this.pickups=this.pickups.filter(p=>!p.taken);
     for(const p of this.pickups){
@@ -540,6 +658,8 @@ class World{
       }
     }
     this.zones=this.zones.filter(z=>t<z.until);
+    if(this.ball)this.ballUpdate(dt);
+    if(this.over)return;
     this.modeUpdate(dt);
   }
 
@@ -567,6 +687,10 @@ class World{
       if(this.timeLeft<=0){this.finish({winTeam:lead});}
       return;
     }
+    if(this.mode==='ball'){
+      if(this.timeLeft<=0){const s=this.score;this.finish({winTeam:s[0]>s[1]?0:s[1]>s[0]?1:-1});}
+      return;
+    }
     if(this.mode==='bounty'&&this.timeLeft<=0){
       const s=this.score;this.finish({winTeam:s[0]>s[1]?0:s[1]>s[0]?1:-1});
     }
@@ -574,7 +698,7 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;
-    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone)}));
+    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone),goals:u.goals}));
     if(res.winTeam===undefined)res.winTeam=-1;
     this.result=res;this.ev('over',{});
   }
@@ -592,6 +716,7 @@ class World{
       p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:0]),
       z:this.zones.map(z=>[r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team]),
       tr:this.turrets.map(t=>[t.id,r(t.x),r(t.y),r(t.ang*100),r(t.hp),r(t.maxHp),t.team]),
+      bl:this.ball?[r(this.ball.x),r(this.ball.y),this.ballCarrierId(),r(this.ball.vx),r(this.ball.vy)]:null,
       sc:this.score.slice(),cd:this.countdown?[this.countdown.team,r(this.countdown.left*10)]:null,tl:r(this.timeLeft*10)
     };
   }

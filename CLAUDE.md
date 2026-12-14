@@ -1,6 +1,6 @@
 # Arena Clash – Hinweise für Claude
 
-Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 8 Brawler, 3 Modi und Multiplayer per Raum-Code (PeerJS/WebRTC, kein eigener Server).
+Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 8 Brawler, 4 Modi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd) und Multiplayer per Raum-Code (PeerJS/WebRTC, kein eigener Server).
 
 - **Live:** https://meissnerb3427-hash.github.io/arena-clash/ (GitHub Pages, Branch `main`, Hauptordner)
 - **Sprache:** Antworten, UI-Texte und Kommentare auf Deutsch. Der Nutzer ist kein Profi-Entwickler: Erkläre Ergebnisse in einfachen Worten.
@@ -25,7 +25,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
 | `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `serve.cjs` (Mini-Webserver) |
-| `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien darin sind auf dem Stand vom 14.12.2026. Nach Änderungen dort `www/` ersetzen. |
+| `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien darin (`app/www/`, mit Unterordnern `js/`, `lib/`, `fonts/`, `icons/`) sind auf dem Stand von v2.2 (14.12.2026). Nach Änderungen dort `www/` ersetzen und die Pfade in `index.html` und `sw.js` anpassen. |
 
 ## Architektur in Kürze
 - Alles hängt am globalen Objekt `window.AC`. Die Reihenfolge der Scripts in `index.html` ist wichtig: data → world → audio → render → net → main.
@@ -36,18 +36,22 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Bei erzwungenen Bewegungen (Dash, Rückstoß, Teleport, Respawn) zählt der Host `unit.ep` hoch, und der Gast springt auf die Serverposition.
   - Wer neue Einheiten-Felder braucht, ergänzt sie in `World.snap()` **und** in `ClientView.apply()`.
 - **Spielgefühl (seit v2.1):** `FX.addTrauma(0..1)` für Bildschirmwackeln (abschaltbar über `settings.shake`), `FX.stop(s)` für den Treffer-Stopp (nur offline), `unit._kickT`/`_hitT` für Rückstoß und Stauchen (nur Grafik). Schadenszahlen mit gleichem Schlüssel werden in `FX.text` zusammengefasst.
+- **Torjagd (seit v2.2):** Werte in `AC.BALL` (`data.js`). Die Tore sind Lücken in der oberen und unteren Randwand (Spalten `goalX0..goalX1`); Team 0 greift oben an. In `world.js`: `ballUpdate` (rollen, aufheben, Tor), `kick`, `dropBall`, `goal`; Bots über `ballGoal`/`ballBotCarry` (die zwei nächsten jagen den Ball, die anderen verteidigen oder begleiten). Der Ballträger schießt mit dem normalen Angriff ohne Munition, der Super ist ein Powerschuss. Im Netz: `snap().bl=[x,y,trägerId,vx,vy]`; `ClientView` rollt den Ball zwischen den Schnappschüssen selbst weiter und sagt den eigenen Schuss 350 ms lang vorher (`predUntil`).
+- **Bots (seit v2.2):** Sie merken sich, wo sie einen Gegner zuletzt gesehen haben (`ai.seen`), und suchen ihn im Busch (Normal 2,5 s, Schwer 4 s, Schwer schießt auch hinein). Sie bevorzugen gemeinsam ein Ziel und weichen Gift, Feuer und Geschossen aus.
+- **Anzeige (seit v2.2):** Farbpaletten in `AC.PALETTES`, umschalten mit `AC.setPalette(i)` (`settings.cb`, Farbenblind: Blau gegen Orange, man selbst Gelb). `AC.lowFx` schaltet sich bei unter 38 FPS selbst ein (kein `shadowBlur`, Auflösung 1, weniger Partikel). Die Kamera schaut etwas in Zielrichtung. Im Ergebnis bekommt der beste Spieler einen ⭐.
 - **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser, 4 Kiste (nur Showdown). Kachelgröße `AC.T = 48`.
 - **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Aussehen in `drawBrawler` und `weaponOf` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`). Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
 
 ## Testen (vor jedem Push)
 ```
-node tests/sim.cjs            # Logik: 9 Bot-Matches in allen Modi, muss "Alle Simulationen ok" melden
+node tests/sim.cjs            # Logik: 12 Bot-Matches in allen 4 Modi, muss "Alle Simulationen ok" melden
 npm install && npx playwright install chromium   # einmalig
-npm run smoke                 # Browser: Menü, 3 Modi, Multiplayer mit 2 Tabs; Screenshots in test-output/
+npm run smoke                 # Browser: Menü, 4 Modi, Multiplayer (Torjagd) mit 2 Tabs; Screenshots in test-output/
 npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ```
 - Multiplayer lokal ausprobieren: zwei Tabs mit `http://localhost:8080/index.html?local=1`.
-- Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`).
+- Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`, `cam`). Mit `cam` lassen sich Weltpunkte in Bildschirmpunkte umrechnen: `(x-cam.x)*cam.scale+innerWidth/2`.
+- Touch mit Playwright: `Input.dispatchTouchEvent` über eine CDP-Sitzung. Achtung: `touchEnd` lässt genau die angegebenen Finger los, also beim Loslassen des rechten Daumens nur dessen Punkt mitgeben.
 - Wenn Skills wie `game-feel`, `game-ai`, `multiplayer`, `mobile-games`, `game-ui-ux`, `game-design` oder `web-game-playtest` verfügbar sind, bei passenden Aufgaben nutzen.
 
 ## Veröffentlichen
@@ -58,5 +62,5 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
-- Ideen: weitere Modi (z. B. Brawl Ball), Brawler-Level/Upgrades, Gadgets, Emotes, Sounds als Dateien, Bestenliste.
+- Ideen: weitere Modi (z. B. Hügel halten), Brawler-Level/Upgrades, Gadgets, Emotes, Sounds als Dateien, Bestenliste.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

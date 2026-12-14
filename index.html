@@ -132,7 +132,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <style>
 .modes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-content:center;max-width:1000px;margin:0 auto;width:100%}
 .mc{border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
-.mc canvas{width:90px;height:90px}
+.mc canvas{width:90px;height:90px;margin:0 auto}
 .mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .mc p{font-family:system-ui;font-weight:700;font-size:14px;margin:6px 0 0}
 .mc.sel{outline:4px solid var(--y)}
@@ -230,6 +230,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="tog">Sound <div class="seg" data-key="sound"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Vibration <div class="seg" data-key="vib"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Bildschirmwackeln <div class="seg" data-key="shake"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+  <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
   <div class="tog">Bots <div class="seg" data-key="diff"><button data-v="0">Leicht</button><button data-v="1">Normal</button><button data-v="2">Schwer</button></div></div>
   <div class="tog">Alle Brawler frei <div class="seg" data-key="all"><button data-v="1">Ja</button><button data-v="0">Nein</button></div></div>
   <button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
