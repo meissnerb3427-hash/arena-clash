@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Arena Clash</title>
+<meta name="claude:search" content="Arena Clash is a top-down multiplayer arena brawler for phone and desktop in the style of mobile brawler games. Pick one of eight original fighters and play Showdown, Gem Grab or Bounty against bots or friends via room code. Colorful cartoon characters, twin-stick touch controls, trophies and unlockable brawlers.">
+<meta name="theme-color" content="#1b1240">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Arena Clash">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Lilita One';src:url(https://cdn.jsdelivr.net/npm/@fontsource/lilita-one@5/files/lilita-one-latin-400-normal.woff2) format('woff2');font-display:swap}
+:root{--bg1:#2a1a6e;--bg2:#120a33;--y:#ffd23f;--y2:#ffb000;--ink:#1a0f3a;--blue:#3fa9ff;--red:#ff4d4d;--green:#5bea52;
+--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg2);font-family:'Lilita One',system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{display:block}
+#game{position:fixed;inset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(10px + var(--st)) calc(14px + var(--sr)) calc(10px + var(--sb)) calc(14px + var(--sl));
+background:radial-gradient(ellipse at 50% 0%,#4b2fb0 0%,var(--bg1) 40%,var(--bg2) 100%);overflow:auto;touch-action:pan-y}
+.scr::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.07;background:repeating-linear-gradient(45deg,#fff 0 2px,transparent 2px 26px)}
+.scr.on{display:flex}
+.scr>*{position:relative}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.4);border:3px solid rgba(0,0,0,.35);padding:4px 14px;border-radius:30px;font-size:20px}
+.pill svg{width:22px;height:22px}
+.grow{flex:1}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.btn{font-size:24px;color:var(--ink);background:linear-gradient(#ffe46b,var(--y2));border:3px solid #1a0f3a;border-radius:14px;padding:10px 26px;box-shadow:0 5px 0 #1a0f3a;min-height:48px;text-shadow:0 1px 0 #fff6}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1a0f3a}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn.blue{background:linear-gradient(#8fe4ff,#2a9be8);color:#06203a}
+.btn.purple{background:linear-gradient(#c79bff,#7b4ae6);color:#fff;text-shadow:0 2px 0 #3a1a80}
+.btn.green{background:linear-gradient(#a0ff8f,#3dbb3a);color:#0a2e08}
+.btn.red{background:linear-gradient(#ff9a8f,#e04040);color:#fff;text-shadow:0 2px 0 #7a1010}
+.btn.gray{background:linear-gradient(#e0dcf0,#9e97bd);color:#1a0f3a}
+.btn.big{font-size:34px;padding:12px 40px}
+.btn.sm{font-size:18px;padding:6px 14px;min-height:44px}
+.btn[disabled]{filter:grayscale(.8) brightness(.7);pointer-events:none}
+.icon-btn{width:48px;height:48px;border-radius:14px;background:rgba(0,0,0,.4);border:3px solid rgba(0,0,0,.35);display:grid;place-items:center;padding:0}
+.icon-btn svg{width:26px;height:26px;fill:#fff}
+h2{margin:0;font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.sub{font-family:system-ui,sans-serif;font-weight:700;opacity:.8;font-size:14px}
+input[type=text]{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:3px solid #1a0f3a;background:#fff;color:#1a0f3a;width:100%;min-height:48px;text-transform:none}
+input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<!-- ===== Hauptmenü ===== -->
+<style>
+#home .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
+#home h1{font-size:clamp(34px,6vw,64px);margin:0;color:var(--y);text-shadow:0 4px 0 #b3600f,0 8px 0 rgba(0,0,0,.35);transform:rotate(-2deg);line-height:1}
+#show{width:100%;max-width:360px;aspect-ratio:1;margin:0 auto}
+#home .bname{text-align:center;font-size:34px;margin-top:-10px}
+#home .brole{text-align:center;font-family:system-ui;font-weight:800;opacity:.8}
+#home .col{display:flex;flex-direction:column;gap:12px}
+#home .right{align-items:stretch}
+.modebtn{display:flex;align-items:center;gap:10px;text-align:left;background:linear-gradient(#3b2a85,#271a5e);border:3px solid #120a33;border-radius:14px;padding:8px 14px;box-shadow:0 5px 0 #120a33;color:#fff;font-size:22px;min-height:56px}
+.modebtn small{display:block;font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
+.modebtn canvas{width:40px;height:40px;flex:none}
+.road{background:rgba(0,0,0,.35);border-radius:14px;padding:10px 12px;font-size:16px}
+.road .bar{height:12px;background:#120a33;border-radius:8px;overflow:hidden;margin-top:6px}
+.road .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--y),#ff8a2f)}
+@media (max-width:760px),(max-height:430px){
+#home .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#home .left{display:none}
+#show{max-width:210px}
+#home .bname{font-size:26px}
+}
+</style>
+<div id="home" class="scr">
+<div class="top">
+<button class="pill" id="profBtn" aria-label="Name ändern"><span id="pName">Spieler</span></button>
+<span class="pill"><svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#7a4a00" stroke-width="1.5" d="M6 3h12v3h3v2a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.6V18h3v3H8v-3h3v-2.4A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V6h3z"/></svg><span id="pTro">0</span></span>
+<span class="grow"></span>
+<button class="icon-btn" id="setBtn" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+</div>
+<div class="main">
+<div class="col left">
+<h1>ARENA<br>CLASH</h1>
+<div class="road" id="road"></div>
+</div>
+<div>
+<canvas id="show" width="360" height="360"></canvas>
+<div class="bname" id="bName">Funke</div>
+<div class="brole" id="bRole">Kämpfer</div>
+</div>
+<div class="col right">
+<button class="btn purple" id="toBrawlers">BRAWLER</button>
+<button class="modebtn" id="toModes"><canvas id="modeIcon" width="80" height="80"></canvas><span><span id="modeName">Showdown</span><small id="modeShort">Jeder gegen jeden</small></span></button>
+<button class="btn big" id="playBtn">SPIELEN</button>
+<button class="btn blue" id="toFriends">MIT FREUNDEN</button>
+</div>
+</div>
+</div>
+<!-- ===== Brawler ===== -->
+<style>
+#brawlers .wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:10px;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;align-content:start;overflow:auto;padding:4px}
+.bc{position:relative;background:linear-gradient(#41308f,#2a1d63);border:3px solid #120a33;border-radius:14px;padding:6px 6px 8px;text-align:center;box-shadow:0 4px 0 #120a33;cursor:pointer}
+.bc.sel{border-color:var(--y);box-shadow:0 0 0 3px #ffd23f66,0 4px 0 #120a33}
+.bc canvas{width:96px;height:96px;display:block;margin:0 auto}
+.bc .n{font-size:20px}
+.bc .r{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
+.bc .lock{position:absolute;inset:0;background:rgba(10,5,30,.72);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;gap:2px}
+.detail{background:rgba(0,0,0,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.detail canvas{width:160px;height:160px;margin:0 auto}
+.stat{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;font-size:16px}
+.stat .b{height:12px;background:#120a33;border-radius:8px;overflow:hidden}
+.stat .b i{display:block;height:100%;background:linear-gradient(90deg,#7fe0ff,#3fa9ff)}
+.ab{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
+.ab b{color:var(--y);font-weight:400;font-size:17px}
+.ab p{margin:3px 0 0;font-family:system-ui;font-weight:600;font-size:14px;opacity:.9}
+@media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr)}.detail canvas{width:110px;height:110px}}
+</style>
+<div id="brawlers" class="scr">
+<div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span></div>
+<div class="wrap"><div class="grid" id="bgrid"></div><div class="detail" id="bdetail"></div></div>
+</div>
+<!-- ===== Modi ===== -->
+<style>
+.modes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-content:center;max-width:1000px;margin:0 auto;width:100%}
+.mc{border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
+.mc canvas{width:90px;height:90px}
+.mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.mc p{font-family:system-ui;font-weight:700;font-size:14px;margin:6px 0 0}
+.mc.sel{outline:4px solid var(--y)}
+</style>
+<div id="modes" class="scr">
+<div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2></div>
+<div class="modes" id="mgrid"></div>
+</div>
+<!-- ===== Freunde ===== -->
+<style>
+.fcol{max-width:520px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
+.card{background:rgba(0,0,0,.35);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center}
+.status{font-family:system-ui;font-weight:700;font-size:14px;min-height:20px;color:#ffd0d0;text-align:center}
+</style>
+<div id="friends" class="scr">
+<div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Mit Freunden spielen</h2></div>
+<div class="fcol">
+<div class="card"><label class="sub" for="fName">Dein Name</label><input type="text" id="fName" maxlength="12" autocomplete="off"></div>
+<div class="card"><div>Eigenen Raum öffnen</div><div class="sub">Du bist Gastgeber. Freunde treten mit dem Code bei. Freie Plätze füllen Bots.</div>
+<button class="btn green" id="createRoom">RAUM ERSTELLEN</button></div>
+<div class="card"><div>Raum beitreten</div>
+<div class="row"><input type="text" class="code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn blue" id="joinRoom">BEITRETEN</button></div></div>
+<div class="status" id="fStatus"></div>
+<div class="sub" style="text-align:center">Läuft über eine Direktverbindung zwischen euren Geräten. Funktioniert im WLAN und meist auch über mobile Daten.</div>
+</div>
+</div>
+<!-- ===== Lobby ===== -->
+<style>
+.lob{max-width:760px;width:100%;margin:auto;display:flex;flex-direction:column;gap:12px}
+.codebox{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.codebox .c{font-size:46px;letter-spacing:8px;color:var(--y);text-shadow:0 4px 0 #7a4a00;background:rgba(0,0,0,.4);padding:2px 18px;border-radius:14px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.pl{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:14px;padding:6px 10px;border-left:6px solid var(--blue)}
+.pl.t1{border-left-color:var(--red)}
+.pl.sd{border-left-color:var(--green)}
+.pl canvas{width:46px;height:46px;flex:none}
+.pl .n{font-size:19px}
+.pl .s{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
+.pl.empty{opacity:.45}
+</style>
+<div id="lobby" class="scr">
+<div class="lob">
+<div class="codebox"><span class="sub">Raum-Code</span><span class="c" id="lCode">-----</span><button class="btn sm gray" id="copyCode">KOPIEREN</button></div>
+<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span></button></div>
+<div class="plist" id="plist"></div>
+<div class="row" style="justify-content:center;flex-wrap:wrap">
+<button class="btn purple sm" id="lBrawler">BRAWLER WECHSELN</button>
+<button class="btn blue sm" id="lTeam">TEAM WECHSELN</button>
+<button class="btn red sm" id="lLeave">VERLASSEN</button>
+</div>
+<button class="btn big" id="lStart">START</button>
+<div class="status" id="lStatus" style="color:#fff"></div>
+</div>
+</div>
+<!-- ===== Ergebnis ===== -->
+<style>
+#result{align-items:center;justify-content:center;text-align:center;gap:10px}
+#rTitle{font-size:clamp(40px,9vw,84px);color:var(--y);text-shadow:0 5px 0 #b3600f,0 9px 0 rgba(0,0,0,.35)}
+#rDelta{font-size:30px}
+.rt{border-collapse:collapse;font-family:system-ui;font-weight:700;font-size:14px;background:rgba(0,0,0,.3);border-radius:12px;overflow:hidden;max-width:100%}
+.rt th,.rt td{padding:6px 10px;text-align:left}
+.rt th{opacity:.7;font-size:12px}
+.rt tr.me td{background:rgba(255,210,63,.18)}
+.rt td.t0{color:#9fd8ff}.rt td.t1{color:#ffadad}
+#rUnlock{color:#8dffa0;font-size:22px}
+</style>
+<div id="result" class="scr">
+<div id="rSub" class="sub"></div>
+<div id="rTitle">SIEG!</div>
+<div id="rDelta"></div>
+<div id="rUnlock"></div>
+<div style="overflow:auto;max-width:100%"><table class="rt" id="rTable"></table></div>
+<div class="row" style="justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="btn big" id="rAgain">NOCHMAL</button><button class="btn blue" id="rNext">WEITER</button></div>
+</div>
+<!-- ===== Einstellungen / Pause / Dialog ===== -->
+<style>
+.modal{position:fixed;inset:0;background:rgba(5,2,20,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:linear-gradient(#3b2a85,#22175a);border:4px solid #120a33;border-radius:20px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 #120a33;max-height:100%;overflow:auto}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}
+.seg{display:flex;gap:6px}
+.seg button{font-size:16px;padding:6px 10px;border-radius:10px;border:3px solid #120a33;background:#5a4a9a;color:#fff;min-height:44px}
+.seg button.on{background:var(--y);color:var(--ink)}
+#pauseBtn{position:fixed;top:calc(8px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none}
+#rotate{position:fixed;inset:0;z-index:30;background:var(--bg2);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
+</style>
+<div class="modal" id="settings"><div class="box">
+<h2>Einstellungen</h2>
+<label class="sub" for="sName">Name</label><input type="text" id="sName" maxlength="12" autocomplete="off">
+<div class="tog">Sound <div class="seg" data-key="sound"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+<div class="tog">Vibration <div class="seg" data-key="vib"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+<div class="tog">Bots <div class="seg" data-key="diff"><button data-v="0">Leicht</button><button data-v="1">Normal</button><button data-v="2">Schwer</button></div></div>
+<div class="tog">Alle Brawler frei <div class="seg" data-key="all"><button data-v="1">Ja</button><button data-v="0">Nein</button></div></div>
+<button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
+<button class="btn" id="setClose">FERTIG</button>
+</div></div>
+<div class="modal" id="pause"><div class="box" style="text-align:center">
+<h2>Pause</h2><div class="sub" id="pauseInfo"></div>
+<button class="btn" id="resume">WEITER SPIELEN</button>
+<button class="btn red" id="quit">AUFGEBEN</button>
+</div></div>
+<div class="modal" id="confirm"><div class="box" style="text-align:center">
+<div id="cText" style="font-size:22px"></div>
+<div class="row" style="justify-content:center"><button class="btn red" id="cYes">JA</button><button class="btn gray" id="cNo">NEIN</button></div>
+</div></div>
+<button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<div id="rotate"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 1 4-7M21 12a9 9 0 0 1-4 7"/></svg>
+<div style="font-size:26px">Dreh dein Handy quer</div><div class="sub">So siehst du mehr von der Arena.</div><button class="btn sm gray" id="rotOk">TROTZDEM SPIELEN</button></div>
+<div class="toast" id="toast"></div>
+<div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="audio.js"></script>
+<script src="render.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
