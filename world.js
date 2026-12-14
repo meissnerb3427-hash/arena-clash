@@ -117,7 +117,7 @@ class World{
   mkUnit(p,x,y){
     const b=BR[p.brawler];
     return{id:this.nid++,pid:p.pid||null,type:p.brawler,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
-      x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
+      x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?AC.BOT_AMMO[this.diff]:3,maxAmmo:p.isBot?AC.BOT_AMMO[this.diff]:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,
       kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
@@ -175,7 +175,7 @@ class World{
   /* ---------- Kampf ---------- */
   damage(u,dmg,src,noCharge){
     if(!u.alive||this.time<u.shieldUntil||this.over)return;
-    // Bots treffen echte Spieler schwächer (Leicht 45 %, Normal 60 %, Schwer 85 %)
+    // Bots treffen echte Spieler schwächer (Leicht 35 %, Normal 50 %, Schwer 75 %)
     if(src&&src.isBot&&!u.isBot)dmg*=AC.BOT_DMG[this.diff];
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
@@ -208,7 +208,7 @@ class World{
     }
   }
   respawn(u){
-    u.alive=true;u.hp=u.maxHp;u.x=u.spawn.x;u.y=u.spawn.y;u.ammo=3;u.ep++;u.shieldUntil=this.time+2.5;
+    u.alive=true;u.hp=u.maxHp;u.x=u.spawn.x;u.y=u.spawn.y;u.ammo=u.maxAmmo||3;u.ep++;u.shieldUntil=this.time+2.5;
     u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.respawnAt=0;u.lastHit=-9;
     u.ang=u.team===0?-Math.PI/2:Math.PI/2;
     this.ev('respawn',{id:u.id});
@@ -512,8 +512,8 @@ class World{
       if(d<rng&&b.ammo>=1&&ai.react<=0&&clear){
         const tt=b.type==='brocken'?.55+d/1400:d/br.bulletSpeed,lead=[.1,.45,.9][diff];
         const px=tg.x+(tg.vx||0)*tt*lead,py=tg.y+(tg.vy||0)*tt*lead;
-        this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*[.65,.42,.2][diff],px,py);
-        ai.react=[1.4,.8,.4][diff]+R()*[.9,.6,.35][diff];
+        this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*[.8,.5,.22][diff],px,py);
+        ai.react=[1.7,1,.45][diff]+R()*[1,.7,.35][diff];
       }
       if(b.sup>=1&&R()<.4*dt*10){
         const t=b.type;let ok=false;
@@ -527,10 +527,10 @@ class World{
       const g=ai.goal,d=dist(b.x,b.y,g.x,g.y);
       if(d>(g.stop||40))[mx,my]=this.steer(b,g.x,g.y);
       if(mx||my)b.ang=Math.atan2(my,mx);
-      if(g.hunt&&diff===2&&d<br.range*.85&&b.ammo>=1.5&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
+      if(g.hunt&&diff===2&&d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
         b.ang=Math.atan2(g.y-b.y,g.x-b.x);this.attack(b,b.ang+(R()-.5)*.2,g.x,g.y);ai.react=.7+R()*.5;}
       if(g.box){b.ang=Math.atan2(g.y-b.y,g.x-b.x);
-        if(d<br.range*.85&&b.ammo>=1.5&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
+        if(d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
     }
     // Ausweichen, außer wenn der Bot gerade den Ball holt oder trägt (sonst kommt er nie an)
     if(ai.dodgeT>0&&!carry&&!(grab&&this.mode==='ball')){mx=Math.cos(ai.dodge);my=Math.sin(ai.dodge);}
@@ -584,7 +584,7 @@ class World{
         if(u.isBot)this.bot(u,dt);else if(!u.remote)this.moveUnit(u,u.ctrl.mx,u.ctrl.my,dt);
       }else{u.vx=u.vy=0;}
       if(!u.alive)continue;
-      if(u.ammo<3)u.ammo=Math.min(3,u.ammo+dt/BR[u.type].reload);
+      {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*(u.isBot?AC.BOT_RELOAD[this.diff]:1)));}
       if(t-u.lastHit>3&&t-u.lastAtk>3&&u.hp<u.maxHp&&!u.burn)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.13*dt);
       if(u.burn){if(t>u.burn.until)u.burn=null;else{u.burnT+=dt;if(u.burnT>=.5){u.burnT=0;this.damage(u,u.burn.dps*.5,u.burn.src);}}}
       u.burning=!!u.burn;

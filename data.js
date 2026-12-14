@@ -25,8 +25,10 @@ AC.BRAWLERS = {
            atk:'Minigun: 8 Kugeln mit je 230 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
-/* Schaden von Bots gegen echte Spieler je Schwierigkeit (Leicht, Normal, Schwer) */
-AC.BOT_DMG = [.45,.6,.85];
+/* Bot-Abschwächung je Schwierigkeit (Leicht, Normal, Schwer) */
+AC.BOT_DMG    = [.35,.5,.75];   // Schaden gegen echte Spieler
+AC.BOT_AMMO   = [1,2,2];        // höchstens so viele Schuss auf einmal (Spieler haben 3)
+AC.BOT_RELOAD = [1.7,1.4,1.15]; // so viel langsamer laden Bots nach
 
 AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},
