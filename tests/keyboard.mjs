@@ -1,0 +1,114 @@
+// Tastatur- und Maustest mit echten Eingaben: Enter/Leertaste auf Brawler- und Modus-Karten, Escape (zurück, Dialoge, Pause an/aus),
+// gehaltene Enter-Taste startet nur ein Spiel, ein Mausklick = genau ein Schuss, gehaltene Maustaste = Dauerfeuer, Aufgeben mit Sicherheitsfrage.
+// Aufruf: npm run keys   oder   node tests/keyboard.mjs [breite] [höhe]   (Bilder in test-output/keyboard-BxH/)
+import { createRequire } from 'module';
+import fs from 'fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const start = require('./serve.cjs');
+const [W = '1280', H = '720'] = process.argv.slice(2);
+const OUT = `test-output/keyboard-${W}x${H}/`;
+fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+const PORT = 9000 + Math.floor(Math.random() * 100);
+const srv = await start(PORT);
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: +W, height: +H } });
+const pg = await ctx.newPage();
+const errs = [];
+pg.on('pageerror', e => errs.push('Seitenfehler: ' + e.message));
+pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
+let fails = 0;
+const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FEHL ') + msg); if (!cond) fails++; };
+const scr = () => pg.evaluate(() => (document.querySelector('.scr.on') || {}).id);
+const on = id => pg.evaluate(i => document.getElementById(i).classList.contains('on'), id);
+await pg.goto(`http://127.0.0.1:${PORT}/index.html`);
+await pg.waitForSelector('#playBtn', { state: 'visible' });
+await pg.waitForTimeout(300);
+
+// 1) Brawler-Menü nur mit Tastatur
+await pg.focus('#toBrawlers'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
+ok(await scr() === 'brawlers', 'Enter auf BRAWLER öffnet die Brawler-Liste');
+await pg.focus('#bgrid .bc:nth-child(2)'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(200);
+let st = await pg.evaluate(() => ({ sel: [...document.querySelectorAll('#bgrid .bc')].findIndex(c => c.classList.contains('sel')), foc: [...document.querySelectorAll('#bgrid .bc')].indexOf(document.activeElement), name: document.querySelector('#bdetail h2').textContent, role: document.querySelector('#bgrid .bc:nth-child(2)').getAttribute('role') }));
+ok(st.sel === 1 && st.foc === 1, `Enter auf Karte 2 wählt sie aus und der Fokus bleibt dort (sel=${st.sel}, fokus=${st.foc}, ${st.name})`);
+ok(st.role === 'button', 'Karten sind als Knopf ausgezeichnet (role=button)');
+await pg.keyboard.press('Tab'); await pg.keyboard.press(' '); await pg.waitForTimeout(200);
+st = await pg.evaluate(() => ({ sel: [...document.querySelectorAll('#bgrid .bc')].findIndex(c => c.classList.contains('sel')), name: document.querySelector('#bdetail h2').textContent }));
+ok(st.sel === 2, `Tab und Leertaste wählen Karte 3 (sel=${st.sel}, ${st.name})`);
+await pg.screenshot({ path: OUT + '01-brawler-tastatur.png' });
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(250);
+ok(await scr() === 'home', 'Escape geht zurück zum Startbildschirm');
+
+// 2) Modus mit Tastatur wählen
+const MK = await pg.evaluate(() => AC.MODE_KEYS);
+await pg.focus('#toModes'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
+ok(await scr() === 'modes', 'Enter auf MODUS öffnet die Modi');
+await pg.focus('#mgrid .mc:nth-child(2)'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
+st = await pg.evaluate(() => ({ s: (document.querySelector('.scr.on') || {}).id, mode: window.__ac.P.mode }));
+ok(st.s === 'home' && st.mode === MK[1], `Enter auf Modus 2 wählt ${MK[1]} und geht zurück (${st.s}, ${st.mode})`);
+
+// 3) Einstellungen mit Escape schließen
+await pg.click('#setBtn'); await pg.waitForTimeout(250);
+ok(await on('settings'), 'Einstellungen offen');
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+ok(!(await on('settings')), 'Escape schließt die Einstellungen');
+
+// 4) Enter auf SPIELEN gedrückt halten: genau ein Spielstart, keine Mehrfach-Klicks
+await pg.focus('#playBtn'); await pg.keyboard.down('Enter'); await pg.waitForTimeout(300);
+await pg.evaluate(() => { window.__s0 = window.__ac.S; });
+for (let i = 0; i < 6; i++) { await pg.keyboard.down('Enter'); await pg.waitForTimeout(120); }   // Wiederholungen (repeat=true)
+await pg.keyboard.up('Enter'); await pg.waitForTimeout(200);
+st = await pg.evaluate(() => ({ s: (document.querySelector('.scr.on') || {}).id || 'game', same: window.__s0 === window.__ac.S && !!window.__ac.S, act: document.activeElement && document.activeElement.tagName }));
+ok(st.s === 'game' && st.same, `Gehaltenes Enter startet genau ein Spiel (${st.s}, gleiche Sitzung: ${st.same}, Fokus: ${st.act})`);
+
+// 5) Escape: Pause an und aus
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+st = await pg.evaluate(() => ({ p: document.getElementById('pause').classList.contains('on'), paused: window.__ac.S.paused, t: window.__ac.S.view.time }));
+ok(st.p && st.paused, 'Escape öffnet die Pause und hält das Spiel an');
+await pg.waitForTimeout(500);
+const t2 = await pg.evaluate(() => window.__ac.S.view.time);
+ok(Math.abs(t2 - st.t) < .05, `Spielzeit steht in der Pause (${st.t.toFixed(2)} → ${t2.toFixed(2)})`);
+await pg.screenshot({ path: OUT + '02-pause.png' });
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+st = await pg.evaluate(() => ({ p: document.getElementById('pause').classList.contains('on'), paused: window.__ac.S.paused, t: window.__ac.S.view.time }));
+ok(!st.p && !st.paused && st.t > t2, 'Zweites Escape setzt das Spiel fort');
+
+// 6) Dauerfeuer: Maustaste 1,2 s halten
+const me0 = await pg.evaluate(() => { const c = window.__ac.cam, m = window.__ac.S.me; return { x: (m.x + 200 - c.x) * c.scale + innerWidth / 2, y: (m.y - c.y) * c.scale + innerHeight / 2, ammo: m.ammo }; });
+await pg.mouse.move(me0.x, me0.y);
+// Einzelner Klick wie ein Mensch (Taste 120 ms gedrückt) = genau ein Schuss
+await pg.waitForTimeout(2200);
+const a0 = await pg.evaluate(() => window.__ac.S.me.ammo);
+await pg.mouse.down(); await pg.waitForTimeout(120); await pg.mouse.up(); await pg.waitForTimeout(60);
+const a1 = await pg.evaluate(() => window.__ac.S.me.ammo);
+ok(a0 - a1 > .6 && a0 - a1 < 1.4, `Ein Klick (120 ms) verbraucht genau 1 Munition (${a0.toFixed(2)} → ${a1.toFixed(2)})`);
+await pg.waitForTimeout(2200);
+const ammoTrace = [];
+const aStart = await pg.evaluate(() => window.__ac.S.me.ammo);
+await pg.mouse.down();
+for (let i = 0; i < 12; i++) { await pg.waitForTimeout(100); ammoTrace.push(await pg.evaluate(() => +window.__ac.S.me.ammo.toFixed(2))); }
+await pg.mouse.up();
+let drops = 0; let prev = aStart; for (const a of ammoTrace) { if (a < prev - .5) drops++; prev = a; }
+ok(drops >= 3 && ammoTrace[0] > aStart - 1.5, `Gehaltene Maustaste: 1 Schuss sofort, dann Dauerfeuer (${drops} Schüsse in 1,2 s, Munition ${aStart.toFixed(2)} → ${ammoTrace.join(' ')})`);
+
+// 7) Aufgeben mit Sicherheitsfrage (Testprofil mit Trophäen)
+await pg.evaluate(() => window.__ac.setP({ trophies: 20 }));
+const tro0 = await pg.evaluate(() => window.__ac.P.trophies);
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+await pg.click('#quit'); await pg.waitForTimeout(250);
+st = await pg.evaluate(() => ({ c: document.getElementById('confirm').classList.contains('on'), txt: document.getElementById('cText').textContent, paused: window.__ac.S && window.__ac.S.paused }));
+ok(st.c && /aufgeben/i.test(st.txt) && st.paused, `AUFGEBEN fragt nach und das Spiel bleibt angehalten („${st.txt.replace(/\n/g, ' / ')}“)`);
+await pg.screenshot({ path: OUT + '03-aufgeben-frage.png' });
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(250);
+st = await pg.evaluate(() => ({ c: document.getElementById('confirm').classList.contains('on'), p: document.getElementById('pause').classList.contains('on'), s: (document.querySelector('.scr.on') || {}).id || 'game', tro: window.__ac.P.trophies }));
+ok(!st.c && st.p && st.s === 'game' && st.tro === tro0, 'Escape bei der Frage = Nein: zurück in die Pause, keine Trophäen verloren');
+await pg.click('#quit'); await pg.waitForTimeout(250);
+await pg.click('#cYes'); await pg.waitForTimeout(400);
+st = await pg.evaluate(() => ({ s: (document.querySelector('.scr.on') || {}).id, tro: window.__ac.P.trophies, S: !!window.__ac.S }));
+ok(st.s === 'home' && !st.S && st.tro === tro0 - 4, `JA: zurück zum Start, ${tro0} → ${st.tro} Trophäen`);
+await pg.screenshot({ path: OUT + '04-nach-aufgeben.png' });
+
+console.log('Fehler im Browser:', errs.length ? JSON.stringify(errs) : 'keine');
+console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alle Tastatur-Prüfungen ok');
+await ctx.close(); await browser.close(); srv.close();
+process.exit(fails ? 1 : 0);

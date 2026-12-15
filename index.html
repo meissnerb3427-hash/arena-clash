@@ -45,7 +45,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 button{font-family:inherit;cursor:pointer;color:inherit}
 .btn{font-size:24px;color:var(--ink);background:linear-gradient(#ffe46b,var(--y2));border:3px solid #1a0f3a;border-radius:14px;padding:10px 26px;box-shadow:0 5px 0 #1a0f3a;min-height:48px;text-shadow:0 1px 0 #fff6}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1a0f3a}
-.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn:focus-visible,.bc:focus-visible,.mc:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .btn.blue{background:linear-gradient(#8fe4ff,#2a9be8);color:#06203a}
 .btn.purple{background:linear-gradient(#c79bff,#7b4ae6);color:#fff;text-shadow:0 2px 0 #3a1a80}
 .btn.green{background:linear-gradient(#a0ff8f,#3dbb3a);color:#0a2e08}
@@ -87,6 +87,26 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #show{max-width:210px}
   #home .bname{font-size:26px}
 }
+/* Größere Trefferfläche für kleine Knöpfe (Daumen), ohne das Aussehen zu ändern */
+.lvlchip button,#profBtn{position:relative}
+.lvlchip button::after{content:'';position:absolute;inset:-6px}
+#profBtn::after{content:'';position:absolute;inset:-7px -2px}
+/* Kleine Handys quer (z. B. 568×320 oder 640×360): Kopfzeile bleibt einzeilig, Knöpfe etwas flacher, damit SPIELEN und MIT FREUNDEN ganz sichtbar sind */
+@media (max-height:400px){
+  #home .top{flex-wrap:nowrap;gap:6px}
+  #home .top .pill{font-size:17px;padding:2px 10px}
+  #home .top .lvlchip{padding:2px 4px}
+  #profBtn{max-width:130px}#profBtn::after{inset:-10px -5px}#pName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #home .icon-btn{width:44px;height:44px}
+  #installBtn{height:44px}
+  #home .main{gap:8px}#home .col{gap:8px}
+  #show{max-width:min(210px,50vh)}
+  #home .bname{font-size:22px;margin-top:-6px}
+  #home .right .btn{font-size:20px;padding:5px 16px;min-height:44px}
+  #home .right .btn.big{font-size:28px;padding:4px 16px}
+  #home .modebtn{min-height:48px;padding:3px 12px;font-size:19px}
+}
+@media (max-width:640px){#installBtn{font-size:0;gap:0;padding:4px 10px}}
 </style>
 <div id="home" class="scr">
   <div class="top">
@@ -141,6 +161,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   .bc .n{font-size:15px}.bc .r{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bc .lock{font-size:13px;text-align:center}}
 @media (max-height:430px){.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}.bc{padding:3px 3px 5px}.bc canvas{width:56px;height:56px}
   .bc .n{font-size:14px}.bc .r{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bc .lock{font-size:12px;text-align:center}.detail canvas{width:84px;height:84px}}
+/* Handy quer: Liste links, Details rechts, beide scrollen getrennt. Der AUSWÄHLEN-Knopf bleibt immer unten sichtbar */
+@media (max-height:500px) and (min-width:520px){#brawlers .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;margin-top:6px}
+  #brawlers .top h2{font-size:26px}.detail{padding:10px;gap:6px}.detail h2{font-size:24px}.stat{font-size:14px}.ab p{font-size:13px}}
+#bdetail>.btn{position:sticky;bottom:0;flex:none;z-index:1}
 </style>
 <div id="brawlers" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span></div>
@@ -164,6 +188,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <!-- ===== Freunde ===== -->
 <style>
 .fcol{max-width:520px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
+@media (max-height:500px) and (min-width:560px){.fcol{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px auto auto}
+  .fcol>.card:first-child,.fcol>.status,.fcol>.sub{grid-column:1 / -1}.fcol .card{padding:10px 12px;gap:8px}}
+.fcol .row input{flex:1 1 0;width:0;min-width:0}.fcol .row .btn{flex:none;padding-left:16px;padding-right:16px}
 .card{background:rgba(0,0,0,.35);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px;align-items:center}
 .status{font-family:system-ui;font-weight:700;font-size:14px;min-height:20px;color:#ffd0d0;text-align:center}
@@ -214,7 +241,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <style>
 #result{align-items:center;justify-content:center;text-align:center;gap:10px}
 #rCv{width:min(130px,24vh);height:min(130px,24vh);margin-bottom:-14px;flex:none}
-#rTitle{font-size:clamp(40px,9vw,84px);color:var(--y);text-shadow:0 5px 0 #b3600f,0 9px 0 rgba(0,0,0,.35)}
+#rTitle{font-size:clamp(28px,min(9vw,13vh),84px);color:var(--y);text-shadow:0 5px 0 #b3600f,0 9px 0 rgba(0,0,0,.35)}
 #rDelta{font-size:30px}
 .rt{border-collapse:collapse;font-family:system-ui;font-weight:700;font-size:14px;background:rgba(0,0,0,.3);border-radius:12px;overflow:hidden;max-width:100%}
 .rt th,.rt td{padding:6px 10px;text-align:left}
@@ -222,6 +249,17 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .rt tr.me td{background:rgba(255,210,63,.18)}
 .rt td.t0{color:#9fd8ff}.rt td.t1{color:#ffadad}
 #rUnlock{color:#8dffa0;font-size:22px}
+/* Niedrige Bildschirme (Laptop 1024×600, Handy quer): alles etwas kompakter, damit die ganze Tabelle ohne Scrollen sichtbar ist */
+@media (max-height:700px){#result{gap:6px}#rCv{width:min(96px,16vh);height:min(96px,16vh);margin-bottom:-8px}
+  #rTitle{font-size:clamp(28px,min(11vh,10vw),84px)}#rDelta{font-size:24px}#rUnlock{font-size:18px}.rt th,.rt td{padding:3px 10px}}
+@media (max-height:430px){#result{gap:4px}#rCv{display:none}#rTitle{font-size:44px}#rDelta{font-size:20px}#rUnlock{font-size:15px}
+  .rt{font-size:12px}.rt th{font-size:11px}.rt th,.rt td{padding:2px 8px}#result .btn.big{padding:8px 22px;font-size:22px}}
+/* Sehr schmal (Handy hoch): Team als farbiger Punkt statt Text, keine Zeilenumbrüche, damit die Tabelle hineinpasst */
+@media (max-width:420px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:3px 4px;white-space:nowrap}#rCv{width:84px;height:84px}
+  .rt td.t0,.rt td.t1{font-size:0}.rt td.t0::before,.rt td.t1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor}
+  .rt th:first-child{font-size:0}}
+@media (max-height:340px){#result{gap:3px}#rSub{font-size:12px}#rTitle{font-size:38px}#rDelta{font-size:18px}#rUnlock{font-size:13px}.rt th,.rt td{padding:1px 8px}
+  #result .btn{min-height:40px;padding:4px 18px;font-size:19px}#result .btn.big{font-size:22px;padding:4px 22px}}
 </style>
 <div id="result" class="scr">
   <canvas id="rCv" width="240" height="240" aria-hidden="true"></canvas>
@@ -239,6 +277,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .modal.on{display:flex}
 .box{background:linear-gradient(#3b2a85,#22175a);border:4px solid #120a33;border-radius:20px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 #120a33;max-height:100%;overflow:auto}
 .tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}
+/* Fußleiste mit FERTIG bleibt unten sichtbar und verdeckt den Inhalt darunter sauber */
+.mfoot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px 18px;background:linear-gradient(rgba(34,23,90,0),#22175a 30%);z-index:1;display:flex;flex-direction:column;flex:none}
+@media (max-height:500px){#settings .box{gap:8px;padding:12px 16px}#settings h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}}
 .seg{display:flex;gap:6px}
 .seg button{font-size:16px;padding:6px 10px;border-radius:10px;border:3px solid #120a33;background:#5a4a9a;color:#fff;min-height:44px}
 .seg button.on{background:var(--y);color:var(--ink)}
@@ -258,7 +299,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
   <div class="sub" id="verInfo"></div>
   <button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
-  <button class="btn" id="setClose">FERTIG</button>
+  <div class="mfoot"><button class="btn" id="setClose">FERTIG</button></div>
 </div></div>
 <div class="modal" id="pause"><div class="box" style="text-align:center">
   <h2>Pause</h2><div class="sub" id="pauseInfo"></div>

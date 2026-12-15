@@ -10,10 +10,10 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 *Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum. Freie Plätze füllen Bots.
 
 ## Steuerung
-- PC: WASD laufen, Maus zielen, Klick schießen, Leertaste Super
+- PC: WASD laufen, Maus zielen, Klick schießen (gedrückt halten = Dauerfeuer), Leertaste oder Rechtsklick Super, Escape Pause
 - Handy: linker Daumen laufen, rechter Daumen ziehen und loslassen zum Schießen (antippen = automatisch zielen), Stern-Knopf für den Super
 - Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss.
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `node tests/sim.cjs` und `npm run smoke` testen. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `node tests/sim.cjs`, `npm run smoke` und `npm run keys` testen. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

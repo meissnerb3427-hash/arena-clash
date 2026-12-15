@@ -116,7 +116,8 @@ function renderBrawlers(){
     const r=document.createElement('div');r.className='r';r.textContent=un?b.role+' · '+(P.bt[k]||0):b.role;d.append(r);
     if(!un){const l=document.createElement('div');l.className='lock';l.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="#ffd23f"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
       const s=document.createElement('span');s.textContent=b.unlock+' Trophäen';l.append(s);d.append(l);}
-    d.onclick=()=>{detailSel=k;renderBrawlers();};
+    d.setAttribute('role','button');d.setAttribute('aria-label',b.name+', '+b.role+(un?'':', gesperrt bis '+b.unlock+' Trophäen'));
+    d.onclick=()=>{const kb=document.activeElement===d;detailSel=k;renderBrawlers();if(kb){const c=$('bgrid').children[AC.BRAWLER_KEYS.indexOf(k)];if(c)c.focus();}};
     grid.append(d);portrait(cv,k,.6,!un);
   }
   renderDetail();
@@ -147,6 +148,7 @@ function renderModes(){
     const cv=document.createElement('canvas');cv.width=180;cv.height=180;d.append(cv);modeIcon(cv,k);
     const n=document.createElement('div');n.className='n';n.textContent=m.name;const s=document.createElement('div');s.textContent=m.short;
     const p=document.createElement('p');p.textContent=m.desc;d.append(n,s,p);
+    d.setAttribute('role','button');d.setAttribute('aria-label',m.name+': '+m.short);
     d.onclick=()=>{P.mode=k;save();back();};g.append(d);}
 }
 
@@ -184,14 +186,22 @@ addEventListener('resize',resize);resize();
 const keys=new Set(),mouse={x:0,y:0,down:false,seen:false};
 const sticks={move:null,aim:null};let superTouch=null;
 const superBtn={x:0,y:0,r:40};
+addEventListener('keydown',e=>{const act=e.key==='Enter'||e.key===' ',el=e.target;
+  if(act&&e.repeat&&el.closest&&el.closest('button,a,.bc,.mc')){e.preventDefault();return;}  // gehaltene Taste = nur ein Klick
+  if(act&&!S&&el.classList&&(el.classList.contains('bc')||el.classList.contains('mc'))){e.preventDefault();el.click();}},true);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.code);
   if(e.code==='Space'&&S){e.preventDefault();doSuper(mouseAim());}
-  if(e.code==='Escape'&&S)openPause();});
+  if(e.code==='Escape'&&!e.repeat){const on=id=>$(id).classList.contains('on');
+    if(on('confirm'))($('cNo').style.display==='none'?$('cYes'):$('cNo')).click();   // Dialog: Nein bzw. OK
+    else if(on('settings'))$('setClose').click();
+    else if(S){if(on('pause'))$('resume').click();else openPause();}                    // im Spiel: Pause an/aus
+    else if(['brawlers','modes','friends'].includes(screen))back();}});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;});
 cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;});
 cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;if(!S)return;
-  if(e.button===2)doSuper(mouseAim());else{mouse.down=true;doFire(mouseAim());}});
+  // Klick = ein Schuss; erst wer die Taste hält, bekommt nach 340 ms das Dauerfeuer (vorher feuerte ein Klick oft doppelt)
+  if(e.button===2)doSuper(mouseAim());else{mouse.down=true;S.lastAuto=performance.now();doFire(mouseAim());}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function toWorld(sx,sy){return{x:(sx-W/2)/cam.scale+cam.x,y:(sy-H/2)/cam.scale+cam.y};}
@@ -210,16 +220,16 @@ function autoAim(sup){
   if(sup&&me.type==='flora')return{a:me.ang,d:0};
   return{a:me.ang,d:range*.8};
 }
-cv.addEventListener('touchstart',e=>{e.preventDefault();touchMode=true;mouse.seen=false;Audio.resume();if(!S)return;
+cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();touchMode=true;mouse.seen=false;Audio.resume();if(!S)return;
   for(const t of e.changedTouches){const x=t.clientX,y=t.clientY,o={id:t.identifier,ox:x,oy:y,x,y,t0:performance.now()};
     if(dist(x,y,superBtn.x,superBtn.y)<superBtn.r+16&&!superTouch)superTouch=o;
     else if(x<W*.45){if(!sticks.move)sticks.move=o;}
     else if(!sticks.aim)sticks.aim=o;}
 },{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();
+cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();
   for(const t of e.changedTouches)for(const s of[sticks.move,sticks.aim,superTouch])if(s&&s.id===t.identifier){s.x=t.clientX;s.y=t.clientY;}
 },{passive:false});
-function touchEnd(e){e.preventDefault();
+function touchEnd(e){if(e.cancelable)e.preventDefault();
   for(const t of e.changedTouches){const id=t.identifier;
     if(sticks.move&&sticks.move.id===id)sticks.move=null;
     if(sticks.aim&&sticks.aim.id===id){const s=sticks.aim;sticks.aim=null;if(S&&S.me){const a=stickAim(s,BR[S.me.type].range);doFire(a.l>20?a:autoAim(false));}}
@@ -255,6 +265,7 @@ function beginGame(view,me,kind,extra={}){
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   ui.banner={text:'LOS!',sub:view.mapName||'',color:'#ffd23f',life:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');requestWake();
 }
@@ -287,7 +298,7 @@ function stepGame(dt){
   if(fx.banner){ui.banner=fx.banner;fx.banner=null;}
   // Super bereit: einmal deutlich melden
   const rdy=me.alive&&me.sup>=1;
-  if(rdy&&!S.supReady){fx.text(me.x,me.y-72,'SUPER BEREIT!','#ffd23f',true);Audio.play('ready',.8);AC.vibrate(40);}
+  if(rdy&&!S.supReady){fx.text(me.x,me.y-84,'SUPER BEREIT!','#ffd23f',true,'st'+me.id);Audio.play('ready',.8);AC.vibrate(40);}
   S.supReady=rdy;
   // Herzschlag bei wenig Leben
   if(me.alive&&me.hp<me.maxHp*.35&&!v.over){S.beatT=(S.beatT||0)-dt;if(S.beatT<=0){S.beatT=.85;Audio.play('beat',.7);}}else S.beatT=0;
@@ -300,7 +311,9 @@ function stepGame(dt){
     if(!touchMode&&mouse.seen){lx=clamp((mouse.x-W/2)/cam.scale*.22,-170,170);ly=clamp((mouse.y-H/2)/cam.scale*.22,-120,120);}
     else if(sticks.aim&&performance.now()-sticks.aim.t0>250){const a=stickAim(sticks.aim,1);if(a.l>20){const r=Math.min(BR[me.type].range,650)*.28;lx=Math.cos(a.a)*r;ly=Math.sin(a.a)*r;}}}
   cam.x+=(t.x+lx-cam.x)*k;cam.y+=(t.y+ly-cam.y)*k;
-  cam.scale=Math.max(W,H)/(v.teams?1000:1150);
+  // Zoom: die lange Seite zeigt etwa 1000 (Team) bzw. 1150 (Showdown) Pixel der Welt. Auf sehr breiten Handys quer
+  // wäre der Blick nach oben/unten sonst zu kurz, deshalb zeigt die kurze Seite immer mindestens 480 bzw. 520 Pixel (10–11 Kacheln)
+  cam.scale=Math.min(Math.max(W,H)/(v.teams?1000:1150),Math.min(W,H)/(v.teams?480:520));
   // In der Torjagd darf die Kamera weiter über den Rand, damit die Tore nicht unter der Anzeige oben verschwinden
   const hw=W/2/cam.scale,hh=H/2/cam.scale,mw=v.MW*T,mh=v.MH*T,pad=T*.5,padY=v.mode==='ball'?T*2.2:pad;
   cam.x=mw+2*pad<=2*hw?mw/2:clamp(cam.x,hw-pad,mw-hw+pad);cam.y=mh+2*padY<=2*hh?mh/2:clamp(cam.y,hh-padY,mh-hh+padY);
@@ -319,13 +332,18 @@ function drawGame(time){
 }
 
 /* ----- Offline ----- */
-function botPlayers(n,team,taken){const out=[];const names=[...AC.BOT_NAMES].sort(()=>Math.random()-.5).filter(x=>!taken.includes(x));
-  for(let i=0;i<n;i++)out.push({name:names[i]||'Bot'+i,brawler:AC.BRAWLER_KEYS[Math.floor(Math.random()*AC.BRAWLER_KEYS.length)],team,isBot:true});return out;}
+// Bots für eine Runde: Namen und Brawler kommen pro Runde nur einmal vor (taken/usedB werden zwischen den Teams geteilt)
+function botPlayers(n,team,taken=[],usedB=[]){const out=[];const names=[...AC.BOT_NAMES].sort(()=>Math.random()-.5).filter(x=>!taken.includes(x));
+  for(let i=0;i<n;i++){const name=names[i]||'Bot'+(taken.length+1);taken.push(name);
+    let pool=AC.BRAWLER_KEYS.filter(k=>!usedB.includes(k));if(!pool.length)pool=AC.BRAWLER_KEYS;
+    const brawler=pool[Math.floor(Math.random()*pool.length)];usedB.push(brawler);
+    out.push({name,brawler,team,isBot:true});}return out;}
 function startOffline(opt={}){
   if(!isUnlocked(P.sel))P.sel='funke';
   const mode=P.mode,me={name:P.name,brawler:P.sel,team:0,pid:'me'};let players;
-  if(MODES[mode].teams)players=[me,...botPlayers(2,0,[]),...botPlayers(3,1,[])];
-  else{players=[me,...botPlayers(5,0,[])];players.forEach((p,i)=>p.team=i);}
+  const taken=[P.name],usedB=[P.sel];
+  if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
+  else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{
     fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);}
@@ -339,11 +357,15 @@ function openPause(){if(!S)return;
   $('quit').textContent=S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
   if(S.kind==='offline')S.paused=true;$('pause').classList.add('on');}
 $('resume').onclick=()=>{$('pause').classList.remove('on');if(S)S.paused=false;};
-$('quit').onclick=()=>{$('pause').classList.remove('on');if(!S)return;
+$('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const s0=S;
   if(S.kind==='offline'){const v=S.view,me=S.me;let d;
     if(v.mode==='showdown'){const rank=me.alive?v.units.filter(u=>u.alive).length:me.rank||6;d=AC.SD_TROPHIES[clamp(rank,1,6)-1];}else d=AC.TEAM_TROPHIES.loss;
-    if(d<0){applyTrophies(me.type,d);toast('Aufgegeben: '+d+' Trophäen');}
+    // Sicherheitsfrage, weil Aufgeben Trophäen kostet (das Spiel bleibt solange angehalten)
+    if(d<0&&P.trophies>0&&!(await confirmBox('Wirklich aufgeben?\nDu verlierst dann '+Math.min(-d,P.trophies)+' Trophäen.'))){if(S===s0)openPause();return;}
+    if(S!==s0)return;
+    if(d<0){const t0=P.trophies;applyTrophies(me.type,d);toast(P.trophies<t0?'Aufgegeben: '+(P.trophies-t0)+' Trophäen':'Aufgegeben');}
     S=null;releaseWake();show('home',false);navStack.length=0;}
+  else if(S.kind==='host'){if(await confirmBox('Raum schließen?\nDas Spiel endet dann für alle.'))leaveRoom();else if(S===s0)openPause();}
   else leaveRoom();};
 
 /* ================= Ergebnis ================= */
@@ -358,7 +380,7 @@ function showResult(res){
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
   P.games++;if(win)P.wins++;
-  const unl=applyTrophies(me.type,d);
+  const t0=P.trophies,unl=applyTrophies(me.type,d);d=P.trophies-t0;   // echte Änderung (unter 0 kann man nicht fallen)
   $('rSub').textContent=sub;$('rTitle').textContent=title;$('rTitle').style.color=win?'#ffd23f':title==='UNENTSCHIEDEN'?'#fff':'#ff8a8a';
   $('rDelta').textContent=(d>0?'+':'')+d+' Trophäen · gesamt '+P.trophies;$('rDelta').style.color=d>0?'#8dffa0':d<0?'#ff8a8a':'#fff';
   // Bester Spieler der Runde: Besiegte, Schaden, Tore, Platzierung und Sieg zählen
@@ -478,9 +500,10 @@ function hostStart(){
   const mode=L.mode,teams=MODES[mode].teams;reteam();
   const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,team:p.team,pid:p.pid,remote:p.pid!=='host'}));
   let players;
-  if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);const taken=humans.map(h=>h.name);
-    players=[...humans,...botPlayers(3-c[0],0,taken),...botPlayers(3-c[1],1,taken)];}
-  else{players=[...humans,...botPlayers(6-humans.length,0,humans.map(h=>h.name))];players.forEach((p,i)=>p.team=i);}
+  const taken=humans.map(h=>h.name),usedB=humans.map(h=>h.brawler);
+  if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);
+    players=[...humans,...botPlayers(3-c[0],0,taken,usedB),...botPlayers(3-c[1],1,taken,usedB)];}
+  else{players=[...humans,...botPlayers(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   const w=new AC.World(mode,players,{lvl:P.settings.lvl});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host')uOf[u.pid]=u;
   const roster=w.units.map(u=>({id:u.id,name:u.name,type:u.type,team:u.team,pid:u.pid,isBot:u.isBot,x:Math.round(u.x),y:Math.round(u.y)}));

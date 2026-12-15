@@ -24,7 +24,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) |
 | `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
-| `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `serve.cjs` (Mini-Webserver) |
+| `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy), `serve.cjs` (Mini-Webserver) |
 | `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien liegen seit v3.0 flach in `app/www/` (gleiche Dateien wie im Hauptordner, keine Pfade anpassen). |
 | `.github/workflows/android.yml` | Baut bei jedem Push auf `main` (Spieldateien geändert) aus der ZIP und den aktuellen Dateien eine APK und veröffentlicht sie als Release `android` (`…/releases/download/android/ArenaClash.apk`). Die Signatur liegt im privaten Entwurfs-Release „Signatur“: nicht löschen, sonst lassen sich Updates nicht über die alte App installieren. |
 
@@ -45,6 +45,21 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 - **Neue Brawler (seit v3.0):** Junkie (Rauch, Nebelbank-Zone `smoke` = Busch für sein Team), Gummi (abprallende Kugeln, `reflect`), Mira (zielsuchend, `homing`), Wirbel (Rundumschlag, Tornado-Zone `tornado`), Schatten (unsichtbar + schnell), Bumm (Raketen mit `splash`, Raketenhagel), Bollwerk (Schildwelle mit `knock`, Schutz halbiert Schaden), Stachel (Kugel mit `split`, Kaktuswand). Hilfsfunktionen in `world.js`: `blast`, `knock`, `homing`, `reflect`, `bulletEnd`, `growCactus`/`tempWalls`, `inSmoke`. Neue Zustände im Netz als Bits in `snap()`: 512 unsichtbar, 1024 schnell, 2048 Schutz.
 - **Welten und Items (seit v3.0):** Jede Runde lost `World` eine Welt (`theme`) und einen Kartennamen (`mapName`) aus, mit `opts.theme` lässt sie sich festlegen; beides geht in der `start`-Nachricht an die Gäste. Heilpilze wachsen an spiegelgleichen Stellen (`findHealSpots`, `healSpots`) alle `AC.HEAL_ITEM.every` Sekunden nach (Pickup `kind:'heal'`, im Netz Typ 2, Event `sprout`). Items haben Leuchtringe und stehen auf der Minikarte, Kisten zeigen einen Kraftwürfel.
 - **Teilen und App (seit v3.0):** Einladungslink `?raum=CODE` tritt automatisch bei (Knopf *Freunde einladen* in der Lobby, `navigator.share` oder Zwischenablage). *APP*-Knopf über `beforeinstallprompt` (iPhone: Anleitung), Teilen-Knopf auf dem Startbildschirm, APK-Link in den Einstellungen (nur auf github.io). `?go=friends` öffnet direkt *Mit Freunden*.
+- **Bedienung und Anzeige (seit v3.1):**
+  - PC: Ein Mausklick ist genau ein Schuss. Beim `mousedown` wird `S.lastAuto` gesetzt, das Dauerfeuer beim Halten setzt erst nach 340 ms ein.
+  - Escape schließt Dialoge und Einstellungen, geht in Menüs zurück und schaltet im Spiel die Pause an und aus.
+  - Brawler- und Modus-Karten sind `role=button` und reagieren auf Enter und Leertaste. Eine gehaltene Taste löst nur einmal aus (Capture-Listener mit `e.repeat`).
+  - *AUFGEBEN* fragt nach, wenn es Trophäen kostet, und *RAUM SCHLIESSEN* fragt beim Gastgeber nach. Das Ergebnis zeigt die echte Trophäen-Änderung (nie unter 0).
+  - Statustexte über dem Kopf (SUPER BEREIT!, SUPER!, BALL!) laufen über `FX.text(..., key)` mit Text-Schlüssel `'st'+id` und ersetzen sich gegenseitig, statt sich zu überlagern.
+  - Bot-Namen und Bot-Brawler sind pro Runde eindeutig (gemeinsame Listen `taken` und `usedB` in `botPlayers`, auch beim Gastgeber). Nur echte Spieler dürfen denselben Brawler wählen.
+  - Kamera: `cam.scale=min(lange Seite/1000|1150, kurze Seite/480|520)`, damit man auf breiten Handys quer genug nach oben und unten sieht.
+  - Die Abschussliste rutscht bei Breite unter 760 unter die Punkteanzeige. Steuerkreise skalieren mit der Bildschirmgröße und werden nach 8 s im Ruhezustand blasser.
+  - Startzonen und Minenbereich haben einen gestrichelten Rand in Team- bzw. Lila-Farbe.
+  - CSS für kleine Bildschirme (`index.html`):
+    - Startbildschirm kompakt bei max-height 400px.
+    - Brawler-Liste und Freunde zweispaltig im Querformat (max-height 500px).
+    - Einstellungen mit fester Fußleiste `.mfoot` (FERTIG immer sichtbar).
+    - Ergebnis kompakt bei max-height 700/430/340px und schmal bei max-width 420px.
 - **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser (im Vulkan als Lava gezeichnet), 4 Kiste (nur Showdown), 5 Kaktuswand (von Stachel, verschwindet nach 7 s). Kachelgröße `AC.T = 48`.
 - **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Bot-Bedingung für den Super in `World.bot`, Aussehen in `drawBrawler` (Gesicht/Hut) und `weaponOf` plus Hände in `HANDS` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`), Test-Eintrag läuft in `tests/sim.cjs` automatisch mit. Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
 
@@ -53,8 +68,10 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 node tests/sim.cjs            # Logik: 12 Bot-Matches in allen 4 Modi, muss "Alle Simulationen ok" melden
 npm install && npx playwright install chromium   # einmalig
 npm run smoke                 # Browser: Menü, 4 Modi, Multiplayer (Torjagd) mit 2 Tabs; Screenshots in test-output/
+npm run keys                  # Tastatur/Maus: Enter/Escape in Menüs, Pause, 1 Klick = 1 Schuss, Dauerfeuer, Aufgeben-Frage
 npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ```
+- **Selbst spielen (seit v3.1):** `node tests/playtest.mjs <modus> <brawler> <breite> <höhe> <stufe> <name>` spielt eine ganze Runde mit echter Tastatur und Maus, `node tests/playtest-touch.mjs <modus> <brawler> "<Playwright-Gerät>" <stufe> <name>` mit echten Touch-Gesten (z. B. `"iPhone SE landscape"`). Log, Bilder (auch `stuck-N.png`, wenn die Figur hängt) und Bilder/s in `test-output/playtest/`. Ein „hängt fest“ im Kampf ist meist nur das Testgehirn, das seitlich gegen eine Wand läuft. Optionen: `VIDEO=1`, `HOLD=1`, `SUPKEY=right`, `CPU=4`.
 - Multiplayer lokal ausprobieren: zwei Tabs mit `http://localhost:8080/index.html?local=1`.
 - Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`, `cam`). Mit `cam` lassen sich Weltpunkte in Bildschirmpunkte umrechnen: `(x-cam.x)*cam.scale+innerWidth/2`.
 - Touch mit Playwright: `Input.dispatchTouchEvent` über eine CDP-Sitzung. Achtung: `touchEnd` lässt genau die angegebenen Finger los, also beim Loslassen des rechten Daumens nur dessen Punkt mitgeben.

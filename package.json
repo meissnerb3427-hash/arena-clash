@@ -1,12 +1,15 @@
 {
   "name": "arena-clash",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Arena Clash: Arena-Brawler im Browser und als Handy-App mit 16 Brawlern, 4 Modi, Bots in 10 Stufen und Multiplayer",
   "scripts": {
     "start": "node tests/serve.cjs 8080",
     "test": "node tests/sim.cjs",
-    "smoke": "node tests/smoke.mjs"
+    "smoke": "node tests/smoke.mjs",
+    "keys": "node tests/keyboard.mjs",
+    "playtest": "node tests/playtest.mjs",
+    "playtest:touch": "node tests/playtest-touch.mjs"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
