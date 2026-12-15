@@ -912,6 +912,8 @@ class Renderer{
   drawHUD(v,me,fx,ui){
     const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,small=Math.min(W,H)<500;
     g.setTransform(this.dpr,0,0,this.dpr,0,0);
+    // Oberkante des großen Banners (LOS!, TOR! …): Texte oben in der Mitte dürfen nicht darunter liegen
+    const bTop=ui.banner?H*.32-(small?40:58)*.75:1e9;
     const mt=me?me.team:0,ot=1-mt;
     // Roter Bildschirmrand: kurz bei Treffern, pulsierend bei wenig Leben
     if(me&&me.alive){const low=me.hp<me.maxHp*.35?(.45+.13*Math.sin(v.time*5))*(1-me.hp/(me.maxHp*.35)*.5):0,a=Math.max(low,fx.hurtT/.35*.3);
@@ -940,7 +942,8 @@ class Renderer{
     if(v.mode==='showdown'){
       panel(190);const alive=v.units.filter(u=>u.alive).length;
       skull(g,W/2-58,32,11);this.hudText(alive+' übrig',W/2+12,41,26,'#fff');
-      const gs=v.gasStart-v.time;this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':'Giftgas rückt vor!',W/2,76,17,gs>0?'#b9ffb9':'#6dff6d');
+      const gs=v.gasStart-v.time;   // auf kleinen Handys erst nach dem LOS!-Banner, sonst überlappen sich beide
+      if(bTop>86)this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':'Giftgas rückt vor!',W/2,76,17,gs>0?'#b9ffb9':'#6dff6d');
     }else{
       panel(300);
       const s=v.score,isGems=v.mode==='gems';
@@ -999,7 +1002,8 @@ class Renderer{
       if(v.teams){const t=Math.max(0,me.respawnIn??0);this.hudText('Wiederbelebung in '+Math.ceil(t),W/2,H/2,38,'#fff');}
       else this.hudText(ui.spectating?'Du schaust zu · Platz #'+(me.rank||'?'):'BESIEGT!',W/2,H/2-20,ui.spectating?28:56,ui.spectating?'#fff':'#ff5d5d');
     }
-    if(ui.banner){g.globalAlpha=clamp(ui.banner.life,0,1);this.hudText(ui.banner.text,W/2,H*.32,small?40:58,ui.banner.color);
+    // Banner nicht über den Edelstein-Countdown legen (der zeigt dann dasselbe an)
+    if(ui.banner&&!(v.countdown&&bTop<(small?136:146)+6)){g.globalAlpha=clamp(ui.banner.life,0,1);this.hudText(ui.banner.text,W/2,H*.32,small?40:58,ui.banner.color);
       if(ui.banner.sub)this.hudText(ui.banner.sub,W/2,H*.32+(small?34:46),small?20:26,'#fff');g.globalAlpha=1;}
     if(ui.net)this.hudText(ui.net,W/2,H-14,13,'#ddd','center',3);
   }

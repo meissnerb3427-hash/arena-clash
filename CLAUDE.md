@@ -51,6 +51,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Brawler- und Modus-Karten sind `role=button` und reagieren auf Enter und Leertaste. Eine gehaltene Taste löst nur einmal aus (Capture-Listener mit `e.repeat`).
   - *AUFGEBEN* fragt nach, wenn es Trophäen kostet, und *RAUM SCHLIESSEN* fragt beim Gastgeber nach. Das Ergebnis zeigt die echte Trophäen-Änderung (nie unter 0).
   - Statustexte über dem Kopf (SUPER BEREIT!, SUPER!, BALL!) laufen über `FX.text(..., key)` mit Text-Schlüssel `'st'+id` und ersetzen sich gegenseitig, statt sich zu überlagern.
+  - Das große Banner (`ui.banner`, z. B. LOS!, TOR!) steht bei `H*.32`. `drawHUD` berechnet seine Oberkante `bTop`: Die Giftgas-Zeile erscheint nur, wenn darüber Platz ist, und über dem Edelstein-Countdown entfällt das Banner.
   - Bot-Namen und Bot-Brawler sind pro Runde eindeutig (gemeinsame Listen `taken` und `usedB` in `botPlayers`, auch beim Gastgeber). Nur echte Spieler dürfen denselben Brawler wählen.
   - Kamera: `cam.scale=min(lange Seite/1000|1150, kurze Seite/480|520)`, damit man auf breiten Handys quer genug nach oben und unten sieht.
   - Die Abschussliste rutscht bei Breite unter 760 unter die Punkteanzeige. Steuerkreise skalieren mit der Bildschirmgröße und werden nach 8 s im Ruhezustand blasser.

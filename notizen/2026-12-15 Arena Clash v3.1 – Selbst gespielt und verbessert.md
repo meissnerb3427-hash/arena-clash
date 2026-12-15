@@ -1,11 +1,13 @@
 ---
 datum: 2026-12-15
 projekt: Arena Clash
-version: 3.1.0
+version: 3.1.1
 tags: [arena-clash, spieleentwicklung, playtest, bedienung, handy]
 ---
 
 # Arena Clash v3.1 – Selbst gespielt und verbessert
+
+Live als Version 3.1.1 (Offline-Cache `ac2-v9`). Die Android-App (APK) baut GitHub dabei automatisch neu.
 
 Aufgabe: „Spiel das Spiel selber und verbessere alles, was nicht perfekt ist, und programmiere es, wenn nötig. Mache alles auf dem Laptop.“
 
@@ -37,6 +39,7 @@ Claude hat das Spiel in einem echten Browser (Chromium, gesteuert mit Playwright
 - Die Abschussliste lag auf schmalen Bildschirmen über der Punkteanzeige. Sie rutscht jetzt darunter.
 - Die Steuerkreise auf dem Handy waren auf kleinen Geräten zu groß. Sie passen sich jetzt der Bildschirmgröße an und werden nach 8 s blasser.
 - Auf breiten Handys sah man nach oben und unten nur etwa 208 Pixel der Karte. Die Kamera zoomt jetzt so, dass es etwa 240 sind.
+- Auf kleinen Handys lag beim Start „LOS!“ halb über „Giftgas in 23 s“, und in der Edelsteinjagd lag „Haltet durch!“ über dem großen Countdown. Jetzt erscheint die Giftgas-Zeile erst nach dem Banner, und über dem Countdown liegt kein zweiter Text (auf großen Bildschirmen bleibt beides sichtbar).
 
 ### Menüs auf kleinen Bildschirmen
 - Startbildschirm auf kleinen Handys (568×320): *SPIELEN* war abgeschnitten, *MIT FREUNDEN* lag außerhalb. Jetzt passt alles.
