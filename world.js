@@ -3,7 +3,7 @@
 'use strict';
 const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC;
 const T=AC.T,BR=AC.BRAWLERS,clamp=AC.clamp,dist=AC.dist,R=Math.random;
-const solidMove=v=>v===1||v===3||v===4, solidShot=v=>v===1||v===4;
+const solidMove=v=>v===1||v===3||v===4||v===5, solidShot=v=>v===1||v===4||v===5;
 AC.solidMove=solidMove;AC.solidShot=solidShot;
 const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
@@ -15,7 +15,7 @@ class World{
   constructor(mode,players,opts={}){
     this.mode=mode;this.teams=AC.MODES[mode].teams;this.time=0;
     this.events=[];this.tileChanges=[];
-    this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];
+    this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];this.tempWalls=[];
     this.nid=1;this.pid=1;this.lvl=Math.min(10,Math.max(1,Math.round(opts.lvl??AC.levelOfDiff(opts.diff??1))));this.bs=AC.botSkill(this.lvl);this.diff=this.lvl>=7?2:this.lvl>=4?1:0;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
     this.gasStart=24;this.gasDur=95;
     this.timeLeft=mode==='gems'?150:mode==='bounty'?120:mode==='ball'?BALL.time:0;
@@ -119,7 +119,7 @@ class World{
     return{id:this.nid++,pid:p.pid||null,type:p.brawler,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
       x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
-      ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,
+      ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
       kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
@@ -141,7 +141,7 @@ class World{
   }
   moveUnit(u,mx,my,dt){
     const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
-    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.isBot?this.bs.speed:1);
+    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.isBot&&this.bs?this.bs.speed:1);
     u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;this.collide(u);
     if(l>.1)u.walk+=dt*14;
   }
@@ -163,10 +163,12 @@ class World{
   }
   visibleTo(u,v){
     if(!v||u.team===v.team)return true;
-    if(!u.inBush||u.reveal)return true;
-    for(const a of this.units)if(a.alive&&a.team===v.team&&dist(a.x,a.y,u.x,u.y)<150)return true;
+    if((!u.inBush&&!u.invis)||u.reveal)return true;
+    const rr=u.invis?90:150;   // Unsichtbare (Schatten) erst ganz aus der Nähe erkennbar
+    for(const a of this.units)if(a.alive&&a.team===v.team&&dist(a.x,a.y,u.x,u.y)<rr)return true;
     return false;
   }
+  inSmoke(u){for(const z of this.zones)if(z.kind==='smoke'&&z.team===u.team&&dist(u.x,u.y,z.x,z.y)<z.r)return true;return false;}
   safeHalf(){
     if(this.mode!=='showdown'||this.time<this.gasStart)return this.MW*T/2;
     const k=clamp((this.time-this.gasStart)/this.gasDur,0,1);return this.MW*T/2-(this.MW*T/2-T*3)*k;
@@ -177,6 +179,7 @@ class World{
     if(!u.alive||this.time<u.shieldUntil||this.over)return;
     // Bots treffen echte Spieler schwächer (je nach Bot-Stufe 25 % bis 100 %)
     if(src&&src.isBot&&!u.isBot)dmg*=this.bs.dmg;
+    if(this.time<u.guardUntil)dmg*=.5;   // Schutzwall von Bollwerk
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
     if(src&&src!==u&&!noCharge){src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost);src.dmgDone+=dmg;}
@@ -189,7 +192,7 @@ class World{
     if(src&&src!==u)src.sup=Math.min(1,src.sup+a/BR[src.type].superCost*.6);
   }
   die(u,src){
-    u.alive=false;u.hp=0;u.deaths++;u.dash=null;u.burn=null;
+    u.alive=false;u.hp=0;u.deaths++;u.dash=null;u.burn=null;u.invisUntil=u.hasteUntil=u.guardUntil=0;u.invis=u.haste=u.guard=false;
     if(this.ball&&this.ball.carrier===u)this.dropBall(u,150);
     this.ev('die',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),t:u.type});
     this.ev('kill',{a:src&&src!==u?src.id:0,b:u.id});
@@ -209,7 +212,7 @@ class World{
   }
   respawn(u){
     u.alive=true;u.hp=u.maxHp;u.x=u.spawn.x;u.y=u.spawn.y;u.ammo=u.maxAmmo||3;u.ep++;u.shieldUntil=this.time+2.5;
-    u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.respawnAt=0;u.lastHit=-9;
+    u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.respawnAt=0;u.lastHit=-9;u.invisUntil=u.hasteUntil=u.guardUntil=0;
     u.ang=u.team===0?-Math.PI/2:Math.PI/2;
     this.ev('respawn',{id:u.id});
   }
@@ -228,7 +231,63 @@ class World{
 
   shoot(u,a,style,speed,range,dmg,o={},ox,oy){
     const sx=(ox??u.x)+Math.cos(a)*24,sy=(oy??u.y)+Math.sin(a)*24;
-    this.bullets.push(Object.assign({x:sx,y:sy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,dist:0,max:range,dmg,owner:u,team:u.team,style,r:7,pierce:false,wall:false,hit:null},o));
+    const b=Object.assign({x:sx,y:sy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,dist:0,max:range,dmg,owner:u,team:u.team,style,r:7,pierce:false,wall:false,hit:null},o);
+    if(b.wob){b.bx=b.x;b.by=b.y;}if(b.grow)b.r0=b.r;
+    this.bullets.push(b);
+  }
+  lobTo(u,x,y,kind,dmg,rad,dur){this.lob(u,Math.atan2(y-u.y,x-u.x),dist(u.x,u.y,x,y),kind,dmg,rad,dur);}
+  /* Explosion (Raketen, Stachelkugeln): Schaden ringsum, auch an Kisten und Türmen */
+  blast(x,y,rad,dmg,owner,team,c){
+    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c});
+    for(const u of this.units)if(u.alive&&u.team!==team&&dist(u.x,u.y,x,y)<rad+u.r)this.damage(u,dmg,owner);
+    this.hitTurretsIn(x,y,rad,dmg,{team});this.hitBoxesIn(x,y,rad,dmg,owner);
+  }
+  hitBoxesIn(x,y,rad,dmg,src){
+    const tr=Math.ceil(rad/T)+1,cx=Math.floor(x/T),cy=Math.floor(y/T);
+    for(let dx=-tr;dx<=tr;dx++)for(let dy=-tr;dy<=tr;dy++){const tx=cx+dx,ty=cy+dy;if(this.tile(tx,ty)!==4)continue;
+      if(dist(x,y,tx*T+T/2,ty*T+T/2)>rad+T*.3)continue;this.hitBox(ty*this.MW+tx,dmg,src);}
+  }
+  /* Rückstoß/Ziehen (Bollwerk, Tornado): Position springt, darum ep++ für Gäste */
+  knock(u,dx,dy,d,keepBall){
+    if(!keepBall&&this.ball&&this.ball.carrier===u)this.dropBall(u,200);
+    u.x+=dx*d;u.y+=dy*d;this.collide(u);u.ep++;
+  }
+  /* Zielsuchende Geschosse (Mira): drehen sich langsam zum nächsten sichtbaren Gegner vor ihnen */
+  homing(b,dt){
+    const sp=Math.hypot(b.vx,b.vy)||1,ca=Math.atan2(b.vy,b.vx);let best=null,bd=380;
+    for(const o of this.units){if(!o.alive||o.team===b.team||!this.visibleTo(o,b.owner))continue;
+      const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)/(d*sp+1e-6)>.15){bd=d;best=o;}}
+    if(!best)return;
+    const ta=Math.atan2(best.y-b.y,best.x-b.x),mx=b.home*dt;let da=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));da=clamp(da,-mx,mx);
+    b.vx=Math.cos(ca+da)*sp;b.vy=Math.sin(ca+da)*sp;
+  }
+  /* Abprallen von Wänden (Gummi): Richtung je nach getroffener Seite spiegeln */
+  reflect(b,px,py){
+    const hx=solidShot(this.tileAt(b.x,py)),hy=solidShot(this.tileAt(px,b.y));
+    if(hx)b.vx=-b.vx;if(hy)b.vy=-b.vy;if(!hx&&!hy){b.vx=-b.vx;b.vy=-b.vy;}
+    b.x=px;b.y=py;b.bounce--;
+    if(b.rehit&&b.hit){b.hit.clear();b.dmg*=.85;}
+    this.ev('bounce',{x:Math.round(b.x),y:Math.round(b.y)});
+  }
+  /* Ende eines Geschosses: Rakete explodiert, Stachelkugel platzt in Stacheln */
+  bulletEnd(b,out,hitU){
+    if(b.splash)this.blast(b.x,b.y,b.splash,b.dmg,b.owner,b.team,6);
+    if(b.split){const n=b.split,a0=R()*6.28;
+      for(let k=0;k<n;k++){const a=a0+k/n*Math.PI*2;
+        out.push({x:b.x+Math.cos(a)*8,y:b.y+Math.sin(a)*8,vx:Math.cos(a)*900,vy:Math.sin(a)*900,dist:0,max:140,dmg:b.dmg*.23,owner:b.owner,team:b.team,style:'needle',r:5,pierce:false,wall:false,hit:null,skip:hitU||null});}
+      this.ev('boom',{x:Math.round(b.x),y:Math.round(b.y),r:36,c:5});}
+  }
+  /* Kaktuswand (Stachel): 3 Kacheln quer zur Wurfrichtung, nur auf freiem Boden oder Busch */
+  growCactus(l){
+    const a=Math.atan2(l.y1-l.y0,l.x1-l.x0),px=-Math.sin(a),py=Math.cos(a),cells=new Set();
+    for(const k of[-1,0,1])cells.add(Math.floor((l.y1+py*k*T)/T)*this.MW+Math.floor((l.x1+px*k*T)/T));
+    for(const i of cells){const tx=i%this.MW,ty=(i/this.MW)|0,cx=tx*T+T/2,cy=ty*T+T/2;
+      if(tx<0||ty<0||tx>=this.MW||ty>=this.MH||this.isBorder(tx,ty))continue;
+      const v=this.map[i];if(v!==0&&v!==2)continue;
+      const near=(x,y,r)=>Math.abs(x-cx)<T/2+r&&Math.abs(y-cy)<T/2+r;
+      if(this.units.some(u=>u.alive&&near(u.x,u.y,u.r))||this.turrets.some(t=>near(t.x,t.y,18))||this.pickups.some(p=>near(p.x,p.y,10))||(this.ball&&near(this.ball.x,this.ball.y,BR_)))continue;
+      this.tempWalls.push({i,prev:v,until:this.time+7});this.setTile(i,5);this.ev('grow',{x:cx,y:cy});
+    }
   }
   later(d,u,fn){this.sched.push({at:this.time+d,u,fn});}
   lob(u,a,d,kind,dmg,rad,dur){
@@ -240,7 +299,7 @@ class World{
     if(!u.alive||u.dash||this.time<u.stunUntil||this.over)return false;
     if(this.ball&&this.ball.carrier===u)return this.kick(u,a,false);
     if(u.ammo<1)return false;
-    u.ammo-=1;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;
+    u.ammo-=1;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;u.invisUntil=0;
     const m=this.mult(u);
     this.ev('shot',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y),a:Math.round(a*100)});
     switch(u.type){
@@ -252,13 +311,23 @@ class World{
       case 'glut':for(let i=0;i<7;i++)this.shoot(u,a+(R()-.5)*.6,'flame',600+R()*120,225+R()*40,140*m,{r:13,pierce:true,hit:new Set(),burn:170*m});break;
       case 'frost':this.shoot(u,a,'ice',1000,560,820*m,{r:8,slow:1.6});break;
       case 'rex':for(let i=0;i<8;i++)this.later(i*.07,u,()=>this.shoot(u,u.ang+(R()-.5)*.16,'mini',1100,500,230*m,{r:6}));break;
+      case 'junkie':for(const k of[-1,0,1])this.shoot(u,a+k*.12,'smoke',760,460,400*m,{r:9,grow:9,wob:k?13:7,ph:k*2+R()});break;
+      case 'schatten':for(const k of[-1,0,1])this.shoot(u,a+k*.16,'shuriken',1150,430,420*m,{r:8});break;
+      case 'bumm':this.shoot(u,a,'rocket',900,540,950*m,{r:9,splash:75});break;
+      case 'mira':for(const o of[-.07,.07])this.shoot(u,a+o,'wisp',620,520,560*m,{r:10,home:3.4});break;
+      case 'gummi':for(const o of[-.06,.06])this.shoot(u,a+o,'gum',1000,620,520*m,{r:8,bounce:2});break;
+      case 'wirbel':{const RR=125;this.ev('spin',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:RR});
+        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<RR+o.r)this.damage(o,1100*m,u);
+        this.hitTurretsIn(u.x,u.y,RR,1100*m,u);this.hitBoxesIn(u.x,u.y,RR,800*m,u);break;}
+      case 'bollwerk':this.shoot(u,a,'shieldwave',800,300,900*m,{r:24,pierce:true,hit:new Set(),knock:34});break;
+      case 'stachel':this.shoot(u,a,'cball',950,500,700*m,{r:9,split:6});break;
     }
     return true;
   }
   superAtk(u,a,tx,ty){
     if(!u.alive||u.sup<1||u.dash||this.time<u.stunUntil||this.over)return false;
     if(this.ball&&this.ball.carrier===u){u.sup=0;this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});return this.kick(u,a,true);}
-    u.sup=0;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;
+    u.sup=0;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;u.invisUntil=0;
     const m=this.mult(u),d=dist(u.x,u.y,tx,ty);
     this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});
     switch(u.type){
@@ -281,14 +350,28 @@ class World{
       case 'rex':{this.turrets=this.turrets.filter(t=>t.owner!==u);
         const x=u.x+Math.cos(a)*44,y=u.y+Math.sin(a)*44,p=this.freeSpot(x,y,18)?{x,y}:{x:u.x,y:u.y};
         this.turrets.push({id:this.nid++,x:p.x,y:p.y,ang:a,team:u.team,owner:u,hp:3000*m,maxHp:3000*m,until:this.time+14,cd:.6,dmg:320*m});break;}
+      case 'junkie':this.lob(u,a,clamp(d,0,440),'smokebomb',0,170,.6);break;
+      case 'schatten':u.invisUntil=this.time+3.5;u.hasteUntil=this.time+3.5;u.lastAtk=-9;u.invis=u.haste=true;u.reveal=false;
+        this.ev('vanish',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});break;
+      case 'bumm':{const D=clamp(d,80,540),cx=clamp(u.x+Math.cos(a)*D,T,this.MW*T-T),cy=clamp(u.y+Math.sin(a)*D,T,this.MH*T-T);
+        for(let i=0;i<6;i++){const rr=i===0?0:55+R()*85,aa=R()*6.28,x=cx+Math.cos(aa)*rr,y=cy+Math.sin(aa)*rr;
+          this.later(i*.11,u,()=>this.lobTo(u,x,y,'rocket',650*m,72,.6+R()*.15));}break;}
+      case 'mira':for(let i=0;i<10;i++)this.shoot(u,a+i/10*Math.PI*2,'bat',700,560,420*m,{r:9,home:4.6});break;
+      case 'gummi':this.shoot(u,a,'megagum',800,1100,1200*m,{r:22,bounce:4,pierce:true,hit:new Set(),rehit:1});break;
+      case 'wirbel':this.zones.push({kind:'tornado',x:u.x+Math.cos(a)*40,y:u.y+Math.sin(a)*40,r:88,vx:Math.cos(a)*230,vy:Math.sin(a)*230,
+        until:this.time+2.6,dur:2.6,team:u.team,owner:u,dps:1300*m,tick:0,f:1,pull:20});break;
+      case 'bollwerk':for(const o of this.units)if(o.alive&&o.team===u.team&&dist(o.x,o.y,u.x,u.y)<280){o.guardUntil=this.time+4;o.guard=true;this.heal(o,600*m,u);}
+        this.ev('guard',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:280});break;
+      case 'stachel':this.lob(u,a,clamp(d,60,480),'cactus',800*m,110,.6);break;
     }
     return true;
   }
   land(l){
     const{x1:x,y1:y,rad}=l;
     if(l.kind==='seed'){this.zones.push({kind:'heal',x,y,r:rad,until:this.time+4.5,dur:4.5,team:l.team,owner:l.owner,dps:900*l.m,tick:0,f:1});this.ev('bloom',{x:Math.round(x),y:Math.round(y)});return;}
+    if(l.kind==='smokebomb'){this.zones.push({kind:'smoke',x,y,r:rad,until:this.time+5.5,dur:5.5,team:l.team,owner:l.owner,dps:360*l.m,tick:0,f:1});this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:4});return;}
     if(l.kind==='lava')this.zones.push({kind:'lava',x,y,r:rad,until:this.time+4,dur:4,team:l.team,owner:l.owner,dps:750*l.m,tick:0,f:1});
-    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:0});
+    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:l.kind==='cactus'?5:l.kind==='rocket'?6:0});
     for(const u of this.units)if(u.alive&&u.team!==l.team&&dist(u.x,u.y,x,y)<rad+u.r)this.damage(u,l.dmg,l.owner);
     this.hitTurretsIn(x,y,rad,l.dmg,l.owner);
     const tr=Math.ceil(rad/T)+1,cx=Math.floor(x/T),cy=Math.floor(y/T);
@@ -297,8 +380,9 @@ class World{
       if(dist(x,y,tx*T+T/2,ty*T+T/2)>rad+T*.3)continue;
       const i=ty*this.MW+tx,v=this.map[i];
       if(v===4)this.hitBox(i,l.dmg,l.owner);
-      else if(l.kind==='mega'&&(v===1||v===2)){this.setTile(i,0);this.ev('rubble',{x:tx*T+T/2,y:ty*T+T/2});}
+      else if(l.kind==='mega'&&(v===1||v===2||v===5)){this.setTile(i,0);this.ev('rubble',{x:tx*T+T/2,y:ty*T+T/2});}
     }
+    if(l.kind==='cactus')this.growCactus(l);
   }
   chain(first,b){
     let cur=first;const hit=new Set([first]);
@@ -318,7 +402,7 @@ class World{
   ownGoal(team){return this.attackGoal(1-team);}
   ballSolid(x,y){
     const r=BR_-1,d=r*.7;
-    for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r],[d,d],[-d,d],[d,-d],[-d,-d]]){const v=this.tileAt(x+dx,y+dy);if(v===1||v===3||v===4)return true;}
+    for(const[dx,dy]of[[r,0],[-r,0],[0,r],[0,-r],[d,d],[-d,d],[d,-d],[-d,-d]]){const v=this.tileAt(x+dx,y+dy);if(v===1||v===3||v===4||v===5)return true;}
     return false;
   }
   /* Ball rollen lassen: prallt von Mauern, Wasser und Kisten ab, wird langsamer. Gibt true zurück, wenn er abgeprallt ist. */
@@ -458,7 +542,7 @@ class World{
     ai.think-=dt;ai.react-=dt;ai.dodgeT-=dt;
     if(ai.think<=0){
       ai.think=.15+R()*.15;
-      let best=null,bs=1e9;
+      let best=null,bsc=1e9;
       for(const u of this.units){
         if(!u.alive||u.team===b.team||!this.visibleTo(u,b))continue;
         const d=dist(b.x,b.y,u.x,u.y);
@@ -467,9 +551,9 @@ class World{
         let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
         if(this.ball&&this.ball.carrier===u)s*=.4;
         if(this.teams&&bs.focus)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
-        if(s<bs){bs=s;best=u;}
+        if(s<bsc){bsc=s;best=u;}
       }
-      for(const t of this.turrets){if(t.team===b.team)continue;const d=dist(b.x,b.y,t.x,t.y)*1.4;if(d<700&&d<bs){bs=d;best=t;}}
+      for(const t of this.turrets){if(t.team===b.team)continue;const d=dist(b.x,b.y,t.x,t.y)*1.4;if(d<700&&d<bsc){bsc=d;best=t;}}
       ai.tgt=best;
       ai.goal=this.botGoal(b);
       // Gedächtnis (ab Stufe 3): Verschwindet ein Gegner im Busch, sucht der Bot dort kurz nach ihm
@@ -509,7 +593,7 @@ class World{
       else{const f=d>want?1:(d<want*.6?-1:0);mx=dx/d*f+(-dy/d)*ai.strafe*.75;my=dy/d*f+(dx/d)*ai.strafe*.75;}
       if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-dx/d+(-dy/d)*ai.strafe*.5;my=-dy/d+(dx/d)*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95);
-      if(d<rng&&b.ammo>=1&&ai.react<=0&&clear){
+      if(d<rng&&b.ammo>=1&&ai.react<=0&&clear&&!(b.invis&&d>200)){
         const tt=b.type==='brocken'?.55+d/1400:d/br.bulletSpeed,lead=bs.lead;
         const px=tg.x+(tg.vx||0)*tt*lead,py=tg.y+(tg.vy||0)*tt*lead;
         this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*bs.spread,px,py);
@@ -520,7 +604,11 @@ class World{
         if(t==='funke')ok=d<330&&clear;else if(t==='nova')ok=d<800;else if(t==='brocken')ok=d<500;
         else if(t==='flora')ok=b.hp<b.maxHp*.6;else if(t==='volt')ok=d<380;else if(t==='glut')ok=d<400;
         else if(t==='frost')ok=d<500;else if(t==='rex')ok=d<520;
-        if(ok){if(t==='flora')this.superAtk(b,0,b.x,b.y);else this.superAtk(b,Math.atan2(dy,dx),tg.x,tg.y);}
+        else if(t==='junkie')ok=d<440||b.hp<b.maxHp*.35;else if(t==='schatten')ok=d<650&&d>160;else if(t==='bumm')ok=d<540&&d>110;
+        else if(t==='mira')ok=d<400;else if(t==='gummi')ok=d<700&&clear;else if(t==='wirbel')ok=d<480&&clear;
+        else if(t==='bollwerk')ok=d<420||b.hp<b.maxHp*.5;else if(t==='stachel')ok=d<480;
+        const self=t==='flora'||t==='bollwerk'||(t==='junkie'&&b.hp<b.maxHp*.35);
+        if(ok){if(self)this.superAtk(b,0,b.x,b.y);else this.superAtk(b,Math.atan2(dy,dx),tg.x,tg.y);}
       }
       b.ang=Math.atan2(dy,dx);
     }else if(ai.goal){
@@ -571,7 +659,7 @@ class World{
     for(const u of this.units){
       if(!u.alive){if(this.teams&&u.respawnAt>0&&t>=u.respawnAt)this.respawn(u);continue;}
       u.flash=Math.max(0,u.flash-dt);
-      u.stun=t<u.stunUntil;u.slow=t<u.slowUntil;u.shield=t<u.shieldUntil;
+      u.stun=t<u.stunUntil;u.slow=t<u.slowUntil;u.shield=t<u.shieldUntil;u.invis=t<u.invisUntil;u.haste=t<u.hasteUntil;u.guard=t<u.guardUntil;
       if(u.dash){
         const d=u.dash;u.x+=d.vx*dt;u.y+=d.vy*dt;this.collide(u);d.t-=dt;u.walk+=dt*30;
         for(const o of this.units)if(o!==u&&o.alive&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
@@ -599,7 +687,7 @@ class World{
         else u.gems++;
         this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:0});
       }
-      u.inBush=this.tileAt(u.x,u.y)===2;u.reveal=t-u.lastAtk<1||t-u.lastHit<.6||(this.ball!==null&&this.ball.carrier===u);
+      u.inBush=this.tileAt(u.x,u.y)===2||this.inSmoke(u);u.reveal=t-u.lastAtk<1||t-u.lastHit<.6||(this.ball!==null&&this.ball.carrier===u);
     }
     this.pickups=this.pickups.filter(p=>!p.taken);
     for(const p of this.pickups){
@@ -617,49 +705,69 @@ class World{
         if(tr.cd<=0){tr.cd=.5;this.shoot(tr.owner,tr.ang,'turret',1000,520,tr.dmg,{r:6,noCharge:1},tr.x,tr.y);this.ev('shot',{id:0,t:'turret',x:Math.round(tr.x),y:Math.round(tr.y)});}}
     }
     // Geschosse
+    const spawned=[];
     for(const b of this.bullets){
-      const sp=Math.hypot(b.vx,b.vy),step=sp*dt,n=Math.ceil(step/12);
+      if(b.home)this.homing(b,dt);
+      const sp=Math.hypot(b.vx,b.vy)||1,step=sp*dt,n=Math.ceil(step/12);
       for(let i=0;i<n&&!b.dead;i++){
-        b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;b.dist+=step/n;
-        if(b.dist>b.max){b.dead=true;break;}
+        const px=b.x,py=b.y;
+        if(b.wob){b.bx+=b.vx*dt/n;b.by+=b.vy*dt/n;const off=Math.sin(b.dist*.024+b.ph)*b.wob*Math.min(1,b.dist/140);b.x=b.bx-b.vy/sp*off;b.y=b.by+b.vx/sp*off;}
+        else{b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;}
+        b.dist+=step/n;
+        if(b.grow)b.r=b.r0+b.grow*Math.min(1,b.dist/b.max);
+        if(b.dist>b.max){b.dead=true;this.bulletEnd(b,spawned);break;}
         const tx=Math.floor(b.x/T),ty=Math.floor(b.y/T),tv=this.tile(tx,ty),ti=ty*this.MW+tx;
         if(solidShot(tv)){
+          if(b.bounce>0){if(tv===4)this.hitBox(ti,b.dmg*.5,b.owner);this.reflect(b,px,py);continue;}
           if(b.wall&&!this.isBorder(tx,ty)){if(tv===4&&!b.hit.has('b'+ti)){b.hit.add('b'+ti);this.hitBox(ti,b.dmg,b.owner);}}
-          else{if(tv===4)this.hitBox(ti,b.dmg,b.owner);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});b.dead=true;break;}
+          else{if(!b.splash){if(tv===4)this.hitBox(ti,b.dmg,b.owner);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});}
+            b.x=px;b.y=py;b.dead=true;this.bulletEnd(b,spawned);break;}
         }
         for(const u of this.units){
-          if(!u.alive||u.team===b.team)continue;
+          if(!u.alive||u.team===b.team||u===b.skip)continue;
           if(b.pierce&&b.hit.has(u))continue;
           if(dist(b.x,b.y,u.x,u.y)<u.r+b.r){
+            if(b.splash){b.dead=true;this.bulletEnd(b,spawned);break;}
             this.damage(u,b.dmg,b.owner,b.noCharge);
             if(b.slow&&u.alive)u.slowUntil=Math.max(u.slowUntil,this.time+b.slow);
             if(b.burn&&u.alive)u.burn={until:this.time+2.5,dps:b.burn,src:b.owner};
+            if(b.knock&&u.alive)this.knock(u,b.vx/sp,b.vy/sp,b.knock);
             if(b.chain)this.chain(u,b);
-            this.ev('hit',{x:Math.round(b.x),y:Math.round(b.y),s:AC.STYLES.indexOf(b.style)});
-            if(b.pierce)b.hit.add(u);else{b.dead=true;break;}
+            this.ev('hit',{x:Math.round(b.x),y:Math.round(b.y),s:STY[b.style]});
+            if(b.pierce)b.hit.add(u);else{b.dead=true;this.bulletEnd(b,spawned,u);break;}
           }
         }
         if(b.dead)break;
         for(const tr of this.turrets){
           if(tr.team===b.team||(b.pierce&&b.hit.has(tr)))continue;
-          if(dist(b.x,b.y,tr.x,tr.y)<20+b.r){this.damageTurret(tr,b.dmg);if(b.pierce)b.hit.add(tr);else{b.dead=true;break;}}
+          if(dist(b.x,b.y,tr.x,tr.y)<20+b.r){
+            if(b.splash){b.dead=true;this.bulletEnd(b,spawned);break;}
+            this.damageTurret(tr,b.dmg);if(b.pierce)b.hit.add(tr);else{b.dead=true;this.bulletEnd(b,spawned);break;}}
         }
       }
     }
+    if(spawned.length)for(const b of spawned)this.bullets.push(b);
     this.bullets=this.bullets.filter(b=>!b.dead);
     for(const l of this.lobs){l.t+=dt;l.k=Math.min(1,l.t/l.dur);if(l.t>=l.dur){l.dead=true;this.land(l);}}
     this.lobs=this.lobs.filter(l=>!l.dead);
     for(const z of this.zones){
       z.f=Math.max(0,(z.until-t)/z.dur);z.tick-=dt;
+      if(z.vx||z.vy){const nx=z.x+z.vx*dt,ny=z.y+z.vy*dt;
+        if(!solidMove(this.tileAt(nx,z.y)))z.x=nx;else z.vx=0;
+        if(!solidMove(this.tileAt(z.x,ny)))z.y=ny;else z.vy=0;}
       if(z.tick<=0){z.tick=.25;
         for(const u of this.units){if(!u.alive||dist(u.x,u.y,z.x,z.y)>z.r+u.r*.5)continue;
           if(z.kind==='heal'){if(u.team===z.team)this.heal(u,z.dps*.25,z.owner);}
           else if(u.team!==z.team){this.damage(u,z.dps*.25,z.owner);
-            if(z.kind==='storm'&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.6);
+            if((z.kind==='storm'||z.kind==='tornado')&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.6);
+            if(z.kind==='smoke'&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.4);
+            if(z.kind==='tornado'&&u.alive&&z.pull){const d=dist(u.x,u.y,z.x,z.y);if(d>10)this.knock(u,z.x-u.x,z.y-u.y,Math.min(z.pull,d-8)/d,true);}
             if(z.kind==='lava'&&u.alive)u.burn={until:t+1.5,dps:200,src:z.owner};}}
       }
     }
     this.zones=this.zones.filter(z=>t<z.until);
+    // Kaktuswände verschwinden wieder
+    if(this.tempWalls.length){for(const w of this.tempWalls)if(t>=w.until){if(this.map[w.i]===5){this.setTile(w.i,w.prev);this.ev('wilt',{x:(w.i%this.MW)*T+T/2,y:Math.floor(w.i/this.MW)*T+T/2});}w.done=1;}this.tempWalls=this.tempWalls.filter(w=>!w.done);}
     if(this.ball)this.ballUpdate(dt);
     if(this.over)return;
     this.modeUpdate(dt);
@@ -711,7 +819,7 @@ class World{
     return{
       tm:+this.time.toFixed(3),
       u:this.units.map(u=>[u.id,r(u.x),r(u.y),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
-        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0),
+        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0),
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),r(u.vx),r(u.vy),u.rank]),
       b:this.bullets.map(b=>[r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*100),r(b.dist/b.max*100)]),
       l:this.lobs.map(l=>[r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.k*100),LK[l.kind],l.rad]),

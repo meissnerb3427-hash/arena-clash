@@ -204,6 +204,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <!-- ===== Ergebnis ===== -->
 <style>
 #result{align-items:center;justify-content:center;text-align:center;gap:10px}
+#rCv{width:min(130px,24vh);height:min(130px,24vh);margin-bottom:-14px;flex:none}
 #rTitle{font-size:clamp(40px,9vw,84px);color:var(--y);text-shadow:0 5px 0 #b3600f,0 9px 0 rgba(0,0,0,.35)}
 #rDelta{font-size:30px}
 .rt{border-collapse:collapse;font-family:system-ui;font-weight:700;font-size:14px;background:rgba(0,0,0,.3);border-radius:12px;overflow:hidden;max-width:100%}
@@ -214,6 +215,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #rUnlock{color:#8dffa0;font-size:22px}
 </style>
 <div id="result" class="scr">
+  <canvas id="rCv" width="240" height="240" aria-hidden="true"></canvas>
   <div id="rSub" class="sub"></div>
   <div id="rTitle">SIEG!</div>
   <div id="rDelta"></div>
