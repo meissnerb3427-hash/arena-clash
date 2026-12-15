@@ -121,7 +121,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .bc.sel{border-color:var(--y);box-shadow:0 0 0 3px #ffd23f66,0 4px 0 #120a33}
 .bc canvas{width:96px;height:96px;display:block;margin:0 auto}
 .bc .n{font-size:20px}
-.bc .r{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
+.bc .r{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc .lock{position:absolute;inset:0;background:rgba(10,5,30,.72);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;gap:2px}
 .detail{background:rgba(0,0,0,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
 .detail canvas{width:160px;height:160px;margin:0 auto}
@@ -131,7 +131,12 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .ab{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
 .ab b{color:var(--y);font-weight:400;font-size:17px}
 .ab p{margin:3px 0 0;font-family:system-ui;font-weight:600;font-size:14px;opacity:.9}
-@media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr)}.detail canvas{width:110px;height:110px}}
+@media (min-width:701px){.grid{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}.bc canvas{width:80px;height:80px}.bc .n{font-size:18px}.bc .lock{font-size:16px;white-space:nowrap}}
+@media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr)}.detail canvas{width:110px;height:110px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.bc{padding:4px 3px 6px;border-radius:12px}.bc canvas{width:62px;height:62px}
+  .bc .n{font-size:15px}.bc .r{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bc .lock{font-size:13px;text-align:center}}
+@media (max-height:430px){.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}.bc{padding:3px 3px 5px}.bc canvas{width:56px;height:56px}
+  .bc .n{font-size:14px}.bc .r{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bc .lock{font-size:12px;text-align:center}.detail canvas{width:84px;height:84px}}
 </style>
 <div id="brawlers" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span></div>

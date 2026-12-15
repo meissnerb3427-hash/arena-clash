@@ -21,6 +21,9 @@ class World{
     this.timeLeft=mode==='gems'?150:mode==='bounty'?120:mode==='ball'?BALL.time:0;
     this.score=[0,0];this.countdown=null;this.mineT=4;
     if(mode==='showdown')this.genShowdown(players.length);else this.genArena();
+    // Welt und Kartenname auslosen (Aussehen in render.js), feste Stellen für Heilpilze suchen
+    const tk=AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)],mn=AC.MAP_THEMES[tk].maps;
+    this.theme=tk;this.mapName=mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
     const si=[0,0];
     players.forEach((p,i)=>{
       const sp=this.teams?this.spawns[p.team][si[p.team]++%3]:this.spawns[i];
@@ -63,7 +66,6 @@ class World{
       if(this.connected(this.spawns.map(s=>[Math.floor(s.x/T),Math.floor(s.y/T)])))break;
     }
     this.boxHp=new Map();for(let i=0;i<this.map.length;i++)if(this.map[i]===4)this.boxHp.set(i,3200);
-    this.theme='desert';
   }
 
   genArena(){
@@ -88,7 +90,20 @@ class World{
       const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];
       if(this.connected(pts))break;
     }
-    this.boxHp=new Map();this.theme='meadow';
+    this.boxHp=new Map();
+  }
+
+  // Heilpilz-Stellen: spiegelgleich verteilt, damit es für alle fair bleibt (Arena: links und rechts in der Mitte, Showdown: je Viertel eine)
+  findHealSpots(){
+    const MW=this.MW,MH=this.MH,sd=this.mode==='showdown',sp=this.teams?this.spawns[0][1]:this.spawns[0];
+    const d=this.flow(Math.floor(sp.x/T),Math.floor(sp.y/T));
+    const want=sd?[Math.round(MW*.3),Math.round(MH*.3)]:[2,(MH-1)/2];let best=null,bd=1e9;
+    for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
+      if(x>=MW/2||(sd&&y>=MH/2)||this.map[y*MW+x]!==0||d[y*MW+x]<0)continue;
+      const dd=(x-want[0])**2+(y-want[1])**2;if(dd<bd){bd=dd;best=[x,y];}}
+    if(!best)return[];
+    const[x,y]=best,pts=sd?[[x,y],[MW-1-x,y],[x,MH-1-y],[MW-1-x,MH-1-y]]:[[x,y],[MW-1-x,MH-1-y]];
+    return pts.map(([a,b])=>({x:a*T+T/2,y:b*T+T/2,next:AC.HEAL_ITEM.first,item:null}));
   }
 
   connected(pts){
@@ -511,6 +526,10 @@ class World{
     const ai=b.ai,br=BR[b.type];
     // Verletzt: zurückziehen und heilen (Team: zum Startfeld, Showdown: in einen Busch). Mit Hysterese, damit sie nicht zappeln.
     if(b.hp<b.maxHp*.4)ai.retreat=true;else if(b.hp>b.maxHp*.85){ai.retreat=false;ai.rp=null;}
+    // Verletzt und ein Heilpilz in der Nähe: hinlaufen (nicht mit dem Ball)
+    if(b.hp<b.maxHp*.6&&!(this.ball&&this.ball.carrier===b)){let hp=null,hd=650;
+      for(const p of this.pickups){if(p.kind!=='heal')continue;const d=dist(b.x,b.y,p.x,p.y);if(d<hd){hd=d;hp=p;}}
+      if(hp)return{x:hp.x,y:hp.y,stop:4,heal:true};}
     if(this.mode==='ball'){const g=this.ballGoal(b);if(g)return g;}
     if(ai.retreat){
       if(this.teams){if(!ai.rp){const d=dist(b.x,b.y,b.spawn.x,b.spawn.y),k=Math.min(1,T*7/(d||1));ai.rp={x:b.x+(b.spawn.x-b.x)*k,y:b.y+(b.spawn.y-b.y)*k};}
@@ -518,7 +537,7 @@ class World{
       const bu=this.nearestBox(b,420,2);if(bu&&Math.abs(bu.x-this.MW*T/2)<this.safeHalf()-80&&Math.abs(bu.y-this.MH*T/2)<this.safeHalf()-80)return{x:bu.x,y:bu.y,stop:8,retreat:true};
     }
     let pk=null,pd=this.mode==='gems'?950:450;
-    for(const p of this.pickups){if(p.t<.4)continue;if(this.mode==='gems'&&p.kind!=='gem')continue;const d=dist(b.x,b.y,p.x,p.y);if(d<pd){pd=d;pk=p;}}
+    for(const p of this.pickups){if(p.t<.4||p.kind==='heal')continue;if(this.mode==='gems'&&p.kind!=='gem')continue;const d=dist(b.x,b.y,p.x,p.y);if(d<pd){pd=d;pk=p;}}
     if(this.mode==='showdown'){
       if(pk)return{x:pk.x,y:pk.y,stop:4};
       const bx=this.nearestBox(b,750);if(bx)return{x:bx.x,y:bx.y,box:true,stop:br.range*.55};
@@ -581,6 +600,7 @@ class World{
     else if(this.mode==='ball'&&ai.goal&&ai.goal.ball&&!this.ball.carrier){const B=this.ball;grab={x:B.x+B.vx*.25,y:B.y+B.vy*.25};}
     if(this.mode==='gems'&&ai.goal&&!ai.goal.box&&ai.goal.stop===4){const gd=dist(b.x,b.y,ai.goal.x,ai.goal.y);
       if(gd<260&&(!tg||dist(b.x,b.y,tg.x,tg.y)>gd+60))grab=ai.goal;}
+    if(!carry&&ai.goal&&ai.goal.heal&&dist(b.x,b.y,ai.goal.x,ai.goal.y)<420)grab=ai.goal;   // Heilpilz holen, auch im Kampf
     if(carry){[mx,my]=carry;}
     else if(grab){[mx,my]=this.steer(b,grab.x,grab.y);b.ang=Math.atan2(my,mx);
       if(tg&&b.ammo>=1&&ai.react<=0&&dist(b.x,b.y,tg.x,tg.y)<BR[b.type].range*.9&&(b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y))){
@@ -682,14 +702,18 @@ class World{
       if(!u.alive)continue;
       for(const p of this.pickups){
         if(p.taken||p.t<.35||dist(u.x,u.y,p.x,p.y)>u.r+18)continue;
+        if(p.kind==='heal'&&u.hp>=u.maxHp)continue;   // volle Lebenspunkte: Pilz bleibt für andere stehen
         p.taken=true;
         if(p.kind==='cube'){u.cubes++;u.maxHp+=BR[u.type].hp*.1;u.hp+=BR[u.type].hp*.1;}
+        else if(p.kind==='heal'){this.heal(u,u.maxHp*AC.HEAL_ITEM.amount,null);if(p.spot){p.spot.item=null;p.spot.next=t+AC.HEAL_ITEM.every;}}
         else u.gems++;
-        this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:0});
+        this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:p.kind==='heal'?2:0});
       }
       u.inBush=this.tileAt(u.x,u.y)===2||this.inSmoke(u);u.reveal=t-u.lastAtk<1||t-u.lastHit<.6||(this.ball!==null&&this.ball.carrier===u);
     }
     this.pickups=this.pickups.filter(p=>!p.taken);
+    // Heilpilze wachsen an ihren Stellen nach
+    for(const s of this.healSpots)if(!s.item&&t>=s.next){const p={id:this.pid++,kind:'heal',x:s.x,y:s.y,vx:0,vy:0,t:0,spot:s};s.item=p;this.pickups.push(p);this.ev('sprout',{x:Math.round(s.x),y:Math.round(s.y)});}
     for(const p of this.pickups){
       p.t+=dt;if(p.vx||p.vy){const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;
         if(solidMove(this.tileAt(nx,ny))){p.vx=p.vy=0;}else{p.x=nx;p.y=ny;}
@@ -823,7 +847,7 @@ class World{
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),r(u.vx),r(u.vy),u.rank]),
       b:this.bullets.map(b=>[r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*100),r(b.dist/b.max*100)]),
       l:this.lobs.map(l=>[r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.k*100),LK[l.kind],l.rad]),
-      p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:0]),
+      p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:p.kind==='heal'?2:0]),
       z:this.zones.map(z=>[r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team]),
       tr:this.turrets.map(t=>[t.id,r(t.x),r(t.y),r(t.ang*100),r(t.hp),r(t.maxHp),t.team]),
       bl:this.ball?[r(this.ball.x),r(this.ball.y),this.ballCarrierId(),r(this.ball.vx),r(this.ball.vy)]:null,

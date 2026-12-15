@@ -74,6 +74,19 @@ AC.botSkill = function(lvl){
 };
 AC.levelOfDiff = d=>[2,4,7][d]||4;                    // alte Einstellung (0/1/2) in eine Stufe umrechnen
 
+// Karten-Welten: Jede Runde wird eine zufällige Welt mit Namen gewählt (Aussehen in render.js, THEMES)
+AC.MAP_THEMES = {
+  meadow:  { name:'Wiese',  maps:['Blumenwiese','Sonnige Lichtung','Hasenhügel','Grüne Schlucht'] },
+  desert:  { name:'Wüste',  maps:['Kaktus-Canyon','Heiße Dünen','Skorpiontal','Staubige Arena'] },
+  snow:    { name:'Winter', maps:['Frostgipfel','Eisige Schlucht','Schneeballfeld','Polarlager'] },
+  autumn:  { name:'Herbst', maps:['Herbstwald','Pilzlichtung','Laubhügel','Kürbisfeld'] },
+  night:   { name:'Nacht',  maps:['Mondscheinpark','Glühwürmchen-Hain','Geisterplatz','Sternenhof'] },
+  volcano: { name:'Vulkan', maps:['Lavagrube','Feuerberg','Glutkessel','Aschefeld'] }
+};
+AC.THEME_KEYS = Object.keys(AC.MAP_THEMES);
+// Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
+AC.HEAL_ITEM = { amount:.35, every:18, first:10 };
+
 AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},
   gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff'},

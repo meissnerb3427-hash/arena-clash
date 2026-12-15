@@ -253,7 +253,7 @@ function beginGame(view,me,kind,extra={}){
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
-  ui.banner={text:'LOS!',color:'#ffd23f',life:1.6};ui.hint=!P.seen.controls;P.seen.controls=1;save();
+  ui.banner={text:'LOS!',sub:view.mapName||'',color:'#ffd23f',life:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');requestWake();
 }
 function camTarget(){
@@ -319,12 +319,12 @@ function drawGame(time){
 /* ----- Offline ----- */
 function botPlayers(n,team,taken){const out=[];const names=[...AC.BOT_NAMES].sort(()=>Math.random()-.5).filter(x=>!taken.includes(x));
   for(let i=0;i<n;i++)out.push({name:names[i]||'Bot'+i,brawler:AC.BRAWLER_KEYS[Math.floor(Math.random()*AC.BRAWLER_KEYS.length)],team,isBot:true});return out;}
-function startOffline(){
+function startOffline(opt={}){
   if(!isUnlocked(P.sel))P.sel='funke';
   const mode=P.mode,me={name:P.name,brawler:P.sel,team:0,pid:'me'};let players;
   if(MODES[mode].teams)players=[me,...botPlayers(2,0,[]),...botPlayers(3,1,[])];
   else{players=[me,...botPlayers(5,0,[])];players.forEach((p,i)=>p.team=i);}
-  const w=new AC.World(mode,players,{lvl:P.settings.lvl});
+  const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{
     fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);}
   });
@@ -482,7 +482,7 @@ function hostStart(){
   const w=new AC.World(mode,players,{lvl:P.settings.lvl});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host')uOf[u.pid]=u;
   const roster=w.units.map(u=>({id:u.id,name:u.name,type:u.type,team:u.team,pid:u.pid,isBot:u.isBot,x:Math.round(u.x),y:Math.round(u.y)}));
-  const base={t:'start',mode,MW:w.MW,MH:w.MH,theme:w.theme,map:Array.from(w.map),gs:w.gasStart,gd:w.gasDur,roster,boxes:Array.from(w.boxHp.keys())};
+  const base={t:'start',mode,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),gs:w.gasStart,gd:w.gasDur,roster,boxes:Array.from(w.boxHp.keys())};
   for(const pid in uOf)L.net.send(pid,Object.assign({you:uOf[pid].id},base));
   L.inGame=true;
   beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,pendEv:[],pendTC:[],
@@ -497,7 +497,7 @@ function hostNet(dt){
 /* ----- Client ----- */
 class ClientView{
   constructor(m){
-    this.client=true;this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;
+    this.client=true;this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;this.mapName=m.mn||'';
     this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;
     this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,tx:r.x,ty:r.y,svx:0,svy:0,ang:0,hp:BR[r.type].hp,maxHp:BR[r.type].hp,
       ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,kills:0,walk:0,vx:0,vy:0,r:20,respawnIn:0,ctrl:{mx:0,my:0}}));
@@ -526,7 +526,7 @@ class ClientView{
     }
     this.bullets=s.b.map(b=>{const st=AC.STYLES[b[2]],a=b[4]/100,sp=AC.STYLE_SPEED[st];return{x:b[0],y:b[1],style:st,team:b[3],ang:a,f:b[5]/100,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp};});
     this.lobs=s.l.map(l=>({x0:l[0],y0:l[1],x1:l[2],y1:l[3],k:l[4]/100,kind:AC.LOB_KINDS[l[5]],rad:l[6]}));
-    this.pickups=s.p.map(p=>({id:p[0],x:p[1],y:p[2],kind:p[3]?'gem':'cube',t:1}));
+    this.pickups=s.p.map(p=>({id:p[0],x:p[1],y:p[2],kind:['cube','gem','heal'][p[3]]||'cube',t:1}));
     this.zones=s.z.map(z=>({x:z[0],y:z[1],r:z[2],kind:AC.ZONE_KINDS[z[3]],f:z[4]/100,team:z[5]}));
     this.turrets=s.tr.map(t=>({id:t[0],x:t[1],y:t[2],ang:t[3]/100,hp:t[4],maxHp:t[5],team:t[6]}));
     if(s.tc&&s.tc.length){for(const[i,v]of s.tc)this.map[i]=v;this.dirty=true;}
