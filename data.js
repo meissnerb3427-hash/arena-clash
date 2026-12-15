@@ -18,7 +18,7 @@ AC.BRAWLERS = {
   flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3750, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
            atk:'Dornensalve: 3 Dornen mit je 430 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
   volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3300, speed:221, reload:1.12, range:470, superCost:1950, unlock:60,  want:.6,
-           atk:'Kettenblitz: 900 Schaden, springt auf 2 weitere Gegner', sup:'Blitzsprung: teleportiert sich, 1200 Schaden und betäubt', bulletSpeed:1500},
+           atk:'Kettenblitz: 900 Schaden, springt auf 2 weitere Gegner (je 450)', sup:'Blitzsprung: teleportiert sich, 1200 Schaden und betäubt', bulletSpeed:1500},
   gummi:  {name:'Gummi',  role:'Abpraller',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:3900, speed:184, reload:1.25, range:620, superCost:2200, unlock:80,  want:.62,
            atk:'Flummis: 2 Kaugummikugeln mit je 520 Schaden, prallen 2-mal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt 4-mal von Wänden', bulletSpeed:1000},
   glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:4750, speed:188, reload:1.03, range:255, superCost:2700, unlock:100, want:.55,
@@ -27,18 +27,18 @@ AC.BRAWLERS = {
            atk:'Irrlichter: 2 Geisterkugeln suchen sich ihr Ziel, je 560 Schaden', sup:'Fledermausschwarm: 10 Fledermäuse schwärmen aus und jagen Gegner, je 420 Schaden', bulletSpeed:620},
   frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3650, speed:178, reload:1.35, range:560, superCost:2300, unlock:150, want:.72,
            atk:'Eissplitter: 820 Schaden und verlangsamt', sup:'Eissturm: Zone mit Schaden, verlangsamt stark', bulletSpeed:1000},
-  wirbel: {name:'Wirbel', role:'Nahkämpfer',   color:'#e6edf7', dark:'#6a7a96', light:'#ffffff', hp:5300, speed:204, reload:1.05, range:118, superCost:2300, unlock:185, want:.3,
-           atk:'Wirbelschlag: dreht sich und trifft alle Gegner ringsum mit 1100 Schaden', sup:'Tornado: wandert nach vorn, zieht Gegner an, verlangsamt und schadet', bulletSpeed:99999},
+  wirbel: {name:'Wirbel', role:'Nahkämpfer',   color:'#e6edf7', dark:'#6a7a96', light:'#ffffff', hp:5800, speed:210, reload:1.05, range:118, superCost:2300, unlock:185, want:.3,
+           atk:'Wirbelschlag: dreht sich und trifft alle Gegner ringsum mit 1250 Schaden', sup:'Tornado: wandert nach vorn, zieht Gegner an, verlangsamt und schadet', bulletSpeed:99999},
   rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5950, speed:158, reload:1.71, range:500, superCost:3050, unlock:220, want:.68,
            atk:'Minigun: 8 Kugeln mit je 230 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100},
-  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:3500, speed:212, reload:1.1,  range:430, superCost:2000, unlock:260, want:.55,
-           atk:'Wurfsterne: 3 Shuriken im Fächer, je 420 Schaden', sup:'Schattenschritt: 3,5 s unsichtbar und schneller (ein Angriff beendet die Tarnung)', bulletSpeed:1150},
+  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:4000, speed:212, reload:1.1,  range:430, superCost:2000, unlock:260, want:.55,
+           atk:'Wurfsterne: 3 Shuriken im Fächer, je 500 Schaden', sup:'Schattenschritt: 3,5 s unsichtbar und schneller (ein Angriff beendet die Tarnung)', bulletSpeed:1150},
   bumm:   {name:'Bumm',   role:'Artillerie',   color:'#c98a52', dark:'#6b3d18', light:'#f2cfa6', hp:3700, speed:170, reload:1.55, range:540, superCost:2500, unlock:300, want:.75,
            atk:'Rakete: explodiert beim Aufprall, 950 Flächenschaden', sup:'Raketenhagel: 6 Raketen regnen aufs Zielgebiet, je 650 Schaden', bulletSpeed:900},
   bollwerk:{name:'Bollwerk',role:'Beschützer',  color:'#d9a441', dark:'#7a5210', light:'#ffe3a3', hp:6200, speed:165, reload:1.4,  range:300, superCost:2600, unlock:350, want:.5,
            atk:'Schildstoß: breite Welle mit 900 Schaden, durchdringt Gegner und stößt sie zurück', sup:'Schutzwall: du und dein Team in der Nähe nehmt 4 s nur halben Schaden und heilt 600', bulletSpeed:800},
-  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:3800, speed:178, reload:1.35, range:500, superCost:2350, unlock:400, want:.7,
-           atk:'Stachelkugel: 700 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
+  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:4400, speed:184, reload:1.35, range:500, superCost:2350, unlock:400, want:.7,
+           atk:'Stachelkugel: 820 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 /* Bot-Stärke in 10 Stufen. Ankerpunkte: Stufe 1, 2 (= früher „Leicht“), 4 (= „Normal“), 7 (= „Schwer“), 10 (Profi).

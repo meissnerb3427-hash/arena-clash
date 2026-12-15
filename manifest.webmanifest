@@ -1,7 +1,7 @@
 {
   "name": "Arena Clash",
   "short_name": "Arena Clash",
-  "description": "Arena-Brawler mit 8 Brawlern, 3 Modi und Multiplayer per Raum-Code.",
+  "description": "Arena-Brawler mit 16 Brawlern, 4 Modi, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
@@ -9,10 +9,39 @@
   "background_color": "#120a33",
   "theme_color": "#1b1240",
   "lang": "de",
-  "categories": ["games"],
+  "categories": [
+    "games"
+  ],
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "shortcuts": [
+    {
+      "name": "Mit Freunden spielen",
+      "short_name": "Freunde",
+      "url": "./index.html?go=friends",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

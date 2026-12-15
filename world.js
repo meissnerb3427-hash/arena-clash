@@ -289,7 +289,7 @@ class World{
     if(b.splash)this.blast(b.x,b.y,b.splash,b.dmg,b.owner,b.team,6);
     if(b.split){const n=b.split,a0=R()*6.28;
       for(let k=0;k<n;k++){const a=a0+k/n*Math.PI*2;
-        out.push({x:b.x+Math.cos(a)*8,y:b.y+Math.sin(a)*8,vx:Math.cos(a)*900,vy:Math.sin(a)*900,dist:0,max:140,dmg:b.dmg*.23,owner:b.owner,team:b.team,style:'needle',r:5,pierce:false,wall:false,hit:null,skip:hitU||null});}
+        out.push({x:b.x+Math.cos(a)*8,y:b.y+Math.sin(a)*8,vx:Math.cos(a)*900,vy:Math.sin(a)*900,dist:0,max:140,dmg:b.dmg*.27,owner:b.owner,team:b.team,style:'needle',r:5,pierce:false,wall:false,hit:null,skip:hitU||null});}
       this.ev('boom',{x:Math.round(b.x),y:Math.round(b.y),r:36,c:5});}
   }
   /* Kaktuswand (Stachel): 3 Kacheln quer zur Wurfrichtung, nur auf freiem Boden oder Busch */
@@ -327,15 +327,15 @@ class World{
       case 'frost':this.shoot(u,a,'ice',1000,560,820*m,{r:8,slow:1.6});break;
       case 'rex':for(let i=0;i<8;i++)this.later(i*.07,u,()=>this.shoot(u,u.ang+(R()-.5)*.16,'mini',1100,500,230*m,{r:6}));break;
       case 'junkie':for(const k of[-1,0,1])this.shoot(u,a+k*.12,'smoke',760,460,400*m,{r:9,grow:9,wob:k?13:7,ph:k*2+R()});break;
-      case 'schatten':for(const k of[-1,0,1])this.shoot(u,a+k*.16,'shuriken',1150,430,420*m,{r:8});break;
+      case 'schatten':for(const k of[-1,0,1])this.shoot(u,a+k*.16,'shuriken',1150,430,500*m,{r:8});break;
       case 'bumm':this.shoot(u,a,'rocket',900,540,950*m,{r:9,splash:75});break;
       case 'mira':for(const o of[-.07,.07])this.shoot(u,a+o,'wisp',620,520,560*m,{r:10,home:3.4});break;
       case 'gummi':for(const o of[-.06,.06])this.shoot(u,a+o,'gum',1000,620,520*m,{r:8,bounce:2});break;
       case 'wirbel':{const RR=125;this.ev('spin',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:RR});
-        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<RR+o.r)this.damage(o,1100*m,u);
-        this.hitTurretsIn(u.x,u.y,RR,1100*m,u);this.hitBoxesIn(u.x,u.y,RR,800*m,u);break;}
+        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<RR+o.r)this.damage(o,1250*m,u);
+        this.hitTurretsIn(u.x,u.y,RR,1250*m,u);this.hitBoxesIn(u.x,u.y,RR,800*m,u);break;}
       case 'bollwerk':this.shoot(u,a,'shieldwave',800,300,900*m,{r:24,pierce:true,hit:new Set(),knock:34});break;
-      case 'stachel':this.shoot(u,a,'cball',950,500,700*m,{r:9,split:6});break;
+      case 'stachel':this.shoot(u,a,'cball',950,500,820*m,{r:9,split:6});break;
     }
     return true;
   }
@@ -406,7 +406,7 @@ class World{
       for(const o of this.units){if(!o.alive||o.team===b.team||hit.has(o))continue;const d=dist(cur.x,cur.y,o.x,o.y);if(d<nd){nd=d;n=o;}}
       if(!n)break;
       this.ev('zap',{x1:Math.round(cur.x),y1:Math.round(cur.y),x2:Math.round(n.x),y2:Math.round(n.y)});
-      this.damage(n,b.dmg*.65,b.owner);hit.add(n);cur=n;
+      this.damage(n,b.dmg*.5,b.owner);hit.add(n);cur=n;
     }
   }
 

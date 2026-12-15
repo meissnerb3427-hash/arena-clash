@@ -1,16 +1,19 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 8 Brawler, 4 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd), Bots und Multiplayer mit Freunden per Raum-Code.
+Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 4 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd), 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
-- Android (Chrome): Menü ⋮ › *App installieren*
-- iPhone (Safari): Teilen › *Zum Home-Bildschirm*
+- Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
+- Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut)
+
+## Mit Freunden spielen
+*Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum. Freie Plätze füllen Bots.
 
 ## Steuerung
 - PC: WASD laufen, Maus zielen, Klick schießen, Leertaste Super
 - Handy: linker Daumen laufen, rechter Daumen ziehen und loslassen zum Schießen (antippen = automatisch zielen), Stern-Knopf für den Super
 - Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss.
-- Einstellungen: Bildschirmwackeln an/aus, Farben für Farbenblinde, Schwierigkeit der Bots
+- Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
 Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `node tests/sim.cjs` und `npm run smoke` testen. Details stehen in [CLAUDE.md](CLAUDE.md).

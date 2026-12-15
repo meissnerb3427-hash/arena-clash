@@ -36,8 +36,10 @@ function back(){let t=navStack.pop()||'home';if(t==='lobby'&&!L)t='home';show(t,
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{Audio.play('click');back();});
 let toastT=null;
 function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
-function confirmBox(text){return new Promise(res=>{$('cText').textContent=text;$('confirm').classList.add('on');
+function confirmBox(text,info=false){return new Promise(res=>{$('cText').textContent=text;$('confirm').classList.add('on');
+  $('cNo').style.display=info?'none':'';$('cYes').textContent=info?'OK':'JA';$('cYes').className=info?'btn':'btn red';
   $('cYes').onclick=()=>{$('confirm').classList.remove('on');res(true);};$('cNo').onclick=()=>{$('confirm').classList.remove('on');res(false);};});}
+const infoBox=text=>confirmBox(text,true);
 document.addEventListener('pointerdown',()=>Audio.resume(),{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('click',.6);});
 
@@ -625,8 +627,42 @@ function loop(t){
   else{const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(dt);}
   requestAnimationFrame(loop);
 }
+/* ================= Teilen, Einladen, Installieren ================= */
+const APP_URL=location.origin+location.pathname.replace(/index\.html$/,''),localTest=/[?&]local=1/.test(location.search);
+const inviteLink=code=>APP_URL+'?raum='+code+(localTest?'&local=1':'');
+async function shareOrCopy(title,text,url){
+  if(navigator.share){try{await navigator.share({title,text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Link kopiert! Schick ihn deinen Freunden (z. B. per WhatsApp).',3500);}
+  catch(e){toast(url,7000);}
+}
+$('inviteBtn').onclick=()=>{if(L)shareOrCopy('Arena Clash','Komm in meinen Arena-Clash-Raum! Code: '+L.code+' – einfach den Link öffnen:',inviteLink(L.code));};
+const shareGame=()=>shareOrCopy('Arena Clash','Spiel mit mir Arena Clash! Kostenlos im Browser oder als App auf dem Handy:',APP_URL);
+$('shareBtn').onclick=shareGame;$('setShare').onclick=shareGame;
+// App installieren: Android/PC über die Browser-Abfrage, iPhone mit kurzer Anleitung
+let installEvt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function updateInstall(){const can=!standalone()&&!window.Capacitor&&!!(installEvt||isIOS);$('installBtn').hidden=!can;$('setInstall').style.display=can?'':'none';
+  $('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser');}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;updateInstall();});
+addEventListener('appinstalled',()=>{installEvt=null;updateInstall();toast('Installiert! Arena Clash liegt jetzt auf deinem Startbildschirm.',3500);});
+async function doInstall(){
+  if(installEvt){const e=installEvt;installEvt=null;e.prompt();try{await e.userChoice;}catch(_){}updateInstall();return;}
+  if(isIOS)await infoBox('So kommt Arena Clash auf dein iPhone:\n1. Unten in Safari auf „Teilen“ tippen (Quadrat mit Pfeil nach oben).\n2. „Zum Home-Bildschirm“ wählen.\n3. Oben rechts auf „Hinzufügen“ tippen.');
+}
+// Fertige Android-App (wird von GitHub automatisch gebaut), nur auf der GitHub-Seite und nicht auf dem iPhone
+(function(){const m=/^([\w-]+)\.github\.io$/.exec(location.hostname),repo=location.pathname.split('/')[1];
+  if(!m||!repo||isIOS||window.Capacitor)return;const a=$('setApk');a.href='https://github.com/'+m[1]+'/'+repo+'/releases/download/android/ArenaClash.apk';a.hidden=false;})();
+$('installBtn').onclick=doInstall;$('setInstall').onclick=()=>{$('settings').classList.remove('on');doInstall();};
+updateInstall();
+
 show('home',false);
 document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();});
+// Einladungslink (…?raum=CODE): direkt dem Raum beitreten
+(function(){if(/[?&]go=friends/.test(location.search))show('friends');   // Kurzbefehl der installierten App
+  const m=/[?&](?:raum|room)=([A-Za-z0-9]{5})/.exec(location.search);if(!m)return;const code=m[1].toUpperCase();
+  try{history.replaceState(null,'',location.pathname+(localTest?'?local=1':''));}catch(e){}
+  show('friends');$('joinCode').value=code;setTimeout(()=>{if(!L)joinRoom();},400);})();
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
