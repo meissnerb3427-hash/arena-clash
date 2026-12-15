@@ -16,7 +16,7 @@ class World{
     this.mode=mode;this.teams=AC.MODES[mode].teams;this.time=0;
     this.events=[];this.tileChanges=[];
     this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];
-    this.nid=1;this.pid=1;this.diff=opts.diff??1;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
+    this.nid=1;this.pid=1;this.lvl=Math.min(10,Math.max(1,Math.round(opts.lvl??AC.levelOfDiff(opts.diff??1))));this.bs=AC.botSkill(this.lvl);this.diff=this.lvl>=7?2:this.lvl>=4?1:0;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
     this.gasStart=24;this.gasDur=95;
     this.timeLeft=mode==='gems'?150:mode==='bounty'?120:mode==='ball'?BALL.time:0;
     this.score=[0,0];this.countdown=null;this.mineT=4;
@@ -117,12 +117,12 @@ class World{
   mkUnit(p,x,y){
     const b=BR[p.brawler];
     return{id:this.nid++,pid:p.pid||null,type:p.brawler,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
-      x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?AC.BOT_AMMO[this.diff]:3,maxAmmo:p.isBot?AC.BOT_AMMO[this.diff]:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
+      x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,
       kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
-      ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:2+R()*1.5,slowT:0,dodgeT:0,dodge:0,wander:null}};
+      ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
   unitById(id){for(const u of this.units)if(u.id===id)return u;return null;}
   mult(u){return 1+.1*u.cubes;}
@@ -141,7 +141,7 @@ class World{
   }
   moveUnit(u,mx,my,dt){
     const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
-    const sp=BR[u.type].speed*(u.slow?.55:1);
+    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.isBot?this.bs.speed:1);
     u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;this.collide(u);
     if(l>.1)u.walk+=dt*14;
   }
@@ -175,8 +175,8 @@ class World{
   /* ---------- Kampf ---------- */
   damage(u,dmg,src,noCharge){
     if(!u.alive||this.time<u.shieldUntil||this.over)return;
-    // Bots treffen echte Spieler schwächer (Leicht 35 %, Normal 50 %, Schwer 75 %)
-    if(src&&src.isBot&&!u.isBot)dmg*=AC.BOT_DMG[this.diff];
+    // Bots treffen echte Spieler schwächer (je nach Bot-Stufe 25 % bis 100 %)
+    if(src&&src.isBot&&!u.isBot)dmg*=this.bs.dmg;
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
     if(src&&src!==u&&!noCharge){src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost);src.dmgDone+=dmg;}
@@ -394,13 +394,13 @@ class World{
     return{x:c.x+(own.x-c.x)*.3,y:c.y+(own.y-c.y)*.3,stop:20};
   }
   ballBotCarry(b){
-    const ai=b.ai,diff=this.diff,opp=this.attackGoal(b.team);
+    const ai=b.ai,bs=this.bs,opp=this.attackGoal(b.team);
     if(ai.aimOff===undefined||R()<.01)ai.aimOff=(R()-.5)*140;
     const gx=opp.x+ai.aimOff,gy=b.team===0?T*.4:this.MH*T-T*.4,d=dist(b.x,b.y,gx,gy);
     const clear=this.los(b.x,b.y,gx,gy),a=Math.atan2(gy-b.y,gx-b.x);
     if(ai.react<=0&&clear){
-      if(b.sup>=1&&d<760){this.superAtk(b,a+(R()-.5)*[.2,.12,.06][diff],gx,gy);ai.react=.6;return[0,0];}
-      if(d<[300,380,440][diff]||(b.hp<b.maxHp*.35&&d<650)){this.kick(b,a+(R()-.5)*[.3,.18,.1][diff],false);ai.react=.6;return[0,0];}
+      if(b.sup>=1&&d<760){this.superAtk(b,a+(R()-.5)*bs.ballAim*.66,gx,gy);ai.react=.6;return[0,0];}
+      if(d<bs.ballShot||(b.hp<b.maxHp*.35&&d<650)){this.kick(b,a+(R()-.5)*bs.ballAim,false);ai.react=.6;return[0,0];}
     }
     const mv=this.steer(b,opp.x,opp.y);b.ang=Math.atan2(mv[1],mv[0]);return mv;
   }
@@ -454,7 +454,7 @@ class World{
     return{x:ai.wander.x,y:ai.wander.y,stop:50};
   }
   bot(b,dt){
-    const ai=b.ai,br=BR[b.type],diff=this.diff;
+    const ai=b.ai,br=BR[b.type],bs=this.bs;
     ai.think-=dt;ai.react-=dt;ai.dodgeT-=dt;
     if(ai.think<=0){
       ai.think=.15+R()*.15;
@@ -464,25 +464,25 @@ class World{
         const d=dist(b.x,b.y,u.x,u.y);
         const maxD=this.mode!=='showdown'?900:(this.time<20&&b.cubes<2?Math.max(330,BR[b.type].range):650);
         if(d>maxD)continue;
-        let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot&&diff<2)s*=1.3;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
+        let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
         if(this.ball&&this.ball.carrier===u)s*=.4;
-        if(this.teams&&diff>0)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
+        if(this.teams&&bs.focus)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
         if(s<bs){bs=s;best=u;}
       }
       for(const t of this.turrets){if(t.team===b.team)continue;const d=dist(b.x,b.y,t.x,t.y)*1.4;if(d<700&&d<bs){bs=d;best=t;}}
       ai.tgt=best;
       ai.goal=this.botGoal(b);
-      // Gedächtnis (ab „Normal“): Verschwindet ein Gegner im Busch, sucht der Bot dort kurz nach ihm
+      // Gedächtnis (ab Stufe 3): Verschwindet ein Gegner im Busch, sucht der Bot dort kurz nach ihm
       if(best&&best.r){ai.seen={x:best.x,y:best.y,vx:best.vx||0,vy:best.vy||0,t:this.time,u:best};}
-      else if(ai.seen&&diff>0&&this.mode!=='ball'&&!ai.retreat&&!(ai.goal&&ai.goal.stop===4)){
+      else if(ai.seen&&bs.hunt>0&&this.mode!=='ball'&&!ai.retreat&&!(ai.goal&&ai.goal.stop===4)){
         const sn=ai.seen,el=Math.min(1,this.time-sn.t),hx=sn.x+sn.vx*el,hy=sn.y+sn.vy*el;
-        if(!sn.u.alive||this.time-sn.t>(diff===2?4:2.5)||dist(b.x,b.y,hx,hy)<50)ai.seen=null;
+        if(!sn.u.alive||this.time-sn.t>bs.hunt||dist(b.x,b.y,hx,hy)<50)ai.seen=null;
         else ai.goal={x:hx,y:hy,stop:40,hunt:true};
       }
-      if(diff>0&&ai.dodgeT<=0){
+      if(bs.dodge>0&&ai.dodgeT<=0){
         for(const bl of this.bullets){if(bl.team===b.team)continue;
           const dx=b.x-bl.x,dy=b.y-bl.y,d=Math.hypot(dx,dy);if(d>260||d<10)continue;
-          const sp=Math.hypot(bl.vx,bl.vy);if((bl.vx*dx+bl.vy*dy)/(sp*d)>.94&&R()<(diff===2?.55:.15)){ai.dodgeT=.28;ai.dodge=Math.atan2(bl.vy,bl.vx)+(R()<.5?1:-1)*Math.PI/2;break;}}
+          const sp=Math.hypot(bl.vx,bl.vy);if((bl.vx*dx+bl.vy*dy)/(sp*d)>.94&&R()<bs.dodge){ai.dodgeT=.28;ai.dodge=Math.atan2(bl.vy,bl.vx)+(R()<.5?1:-1)*Math.PI/2;break;}}
       }
       if(R()<.1)ai.strafe*=-1;
       if(b.type==='flora'&&b.sup>=1&&!(this.ball&&this.ball.carrier===b)){
@@ -510,12 +510,12 @@ class World{
       if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-dx/d+(-dy/d)*ai.strafe*.5;my=-dy/d+(dx/d)*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95);
       if(d<rng&&b.ammo>=1&&ai.react<=0&&clear){
-        const tt=b.type==='brocken'?.55+d/1400:d/br.bulletSpeed,lead=[.1,.45,.9][diff];
+        const tt=b.type==='brocken'?.55+d/1400:d/br.bulletSpeed,lead=bs.lead;
         const px=tg.x+(tg.vx||0)*tt*lead,py=tg.y+(tg.vy||0)*tt*lead;
-        this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*[.8,.5,.22][diff],px,py);
-        ai.react=[1.7,1,.45][diff]+R()*[1,.7,.35][diff];
+        this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*bs.spread,px,py);
+        ai.react=bs.react+R()*bs.reactR;
       }
-      if(b.sup>=1&&R()<.4*dt*10){
+      if(b.sup>=1&&R()<.4*dt*10*bs.superUse){
         const t=b.type;let ok=false;
         if(t==='funke')ok=d<330&&clear;else if(t==='nova')ok=d<800;else if(t==='brocken')ok=d<500;
         else if(t==='flora')ok=b.hp<b.maxHp*.6;else if(t==='volt')ok=d<380;else if(t==='glut')ok=d<400;
@@ -527,7 +527,7 @@ class World{
       const g=ai.goal,d=dist(b.x,b.y,g.x,g.y);
       if(d>(g.stop||40))[mx,my]=this.steer(b,g.x,g.y);
       if(mx||my)b.ang=Math.atan2(my,mx);
-      if(g.hunt&&diff===2&&d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
+      if(g.hunt&&bs.bushShot&&d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
         b.ang=Math.atan2(g.y-b.y,g.x-b.x);this.attack(b,b.ang+(R()-.5)*.2,g.x,g.y);ai.react=.7+R()*.5;}
       if(g.box){b.ang=Math.atan2(g.y-b.y,g.x-b.x);
         if(d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
@@ -538,7 +538,7 @@ class World{
     {let ax=0,ay=0;
       const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
       for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal')push(z.x,z.y,z.r+b.r+25,1);
-      if(diff>0)for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.k>(diff===2?.1:.4))push(l.x1,l.y1,l.rad+b.r+15,1.3);
+      for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.k>bs.lobAvoid)push(l.x1,l.y1,l.rad+b.r+15,1.3);
       if(ax||ay){const l=Math.hypot(ax,ay);mx=mx*.35+ax/l;my=my*.35+ay/l;}}
     if(this.mode==='showdown'&&this.time>this.gasStart-6){
       const s=this.safeHalf(),c=this.MW*T/2;
@@ -584,7 +584,7 @@ class World{
         if(u.isBot)this.bot(u,dt);else if(!u.remote)this.moveUnit(u,u.ctrl.mx,u.ctrl.my,dt);
       }else{u.vx=u.vy=0;}
       if(!u.alive)continue;
-      {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*(u.isBot?AC.BOT_RELOAD[this.diff]:1)));}
+      {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*(u.isBot?this.bs.reload:1)));}
       if(t-u.lastHit>3&&t-u.lastAtk>3&&u.hp<u.maxHp&&!u.burn)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.13*dt);
       if(u.burn){if(t>u.burn.until)u.burn=null;else{u.burnT+=dt;if(u.burnT>=.5){u.burnT=0;this.damage(u,u.burn.dps*.5,u.burn.src);}}}
       u.burning=!!u.burn;

@@ -31,6 +31,15 @@ canvas{display:block}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.4);border:3px solid rgba(0,0,0,.35);padding:4px 14px;border-radius:30px;font-size:20px}
 .pill svg{width:22px;height:22px}
 .grow{flex:1}
+.lvlchip{padding:2px 4px;gap:2px;background:linear-gradient(var(--c,#3a8f3a),rgba(0,0,0,.35))}
+.lvlchip button{width:36px;height:36px;border-radius:50%;border:2px solid rgba(0,0,0,.45);background:rgba(0,0,0,.35);color:#fff;font:24px/1 'Lilita One',system-ui;padding:0}
+.lvlchip .lvlt{display:flex;flex-direction:column;align-items:center;line-height:.95;min-width:40px}
+.lvlchip small{font:800 10px system-ui;opacity:.85;letter-spacing:.5px}
+.lvlchip b{font-size:22px;font-weight:400}
+.lvls{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:-4px 0 4px}
+.lvls button{min-height:42px;border-radius:9px;border:3px solid #120a33;color:#fff;font:17px 'Lilita One',system-ui;padding:0;background:var(--c);text-shadow:0 1px 0 #0006}
+.lvls button.on{outline:3px solid var(--y);outline-offset:1px;transform:scale(1.1);position:relative;z-index:1}
+.lvlname{font-size:17px;color:var(--y)}
 button{font-family:inherit;cursor:pointer;color:inherit}
 .btn{font-size:24px;color:var(--ink);background:linear-gradient(#ffe46b,var(--y2));border:3px solid #1a0f3a;border-radius:14px;padding:10px 26px;box-shadow:0 5px 0 #1a0f3a;min-height:48px;text-shadow:0 1px 0 #fff6}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1a0f3a}
@@ -81,6 +90,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="top">
     <button class="pill" id="profBtn" aria-label="Name ändern"><span id="pName">Spieler</span></button>
     <span class="pill"><svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#7a4a00" stroke-width="1.5" d="M6 3h12v3h3v2a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.6V18h3v3H8v-3h3v-2.4A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V6h3z"/></svg><span id="pTro">0</span></span>
+    <span class="pill lvlchip" id="lvlChip"><button id="lvlDown" aria-label="Bots leichter">−</button><span class="lvlt"><small>BOTS</small><b id="lvlHome">3</b></span><button id="lvlUp" aria-label="Bots schwerer">+</button></span>
     <span class="grow"></span>
     <button class="icon-btn" id="setBtn" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
   </div>
@@ -231,7 +241,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="tog">Vibration <div class="seg" data-key="vib"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Bildschirmwackeln <div class="seg" data-key="shake"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
-  <div class="tog">Bots <div class="seg" data-key="diff"><button data-v="0">Leicht</button><button data-v="1">Normal</button><button data-v="2">Schwer</button></div></div>
+  <div class="tog">Bots <span class="lvlname" id="lvlName">Stufe 3</span></div>
+  <div class="lvls" id="lvls" role="group" aria-label="Bot-Stufe von 1 (sehr leicht) bis 10 (Profi)"></div>
   <div class="tog">Alle Brawler frei <div class="seg" data-key="all"><button data-v="1">Ja</button><button data-v="0">Nein</button></div></div>
   <button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
   <button class="btn" id="setClose">FERTIG</button>

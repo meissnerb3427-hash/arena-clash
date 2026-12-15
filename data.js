@@ -25,10 +25,38 @@ AC.BRAWLERS = {
            atk:'Minigun: 8 Kugeln mit je 230 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
-/* Bot-Abschwächung je Schwierigkeit (Leicht, Normal, Schwer) */
-AC.BOT_DMG    = [.35,.5,.75];   // Schaden gegen echte Spieler
-AC.BOT_AMMO   = [1,2,2];        // höchstens so viele Schuss auf einmal (Spieler haben 3)
-AC.BOT_RELOAD = [1.7,1.4,1.15]; // so viel langsamer laden Bots nach
+/* Bot-Stärke in 10 Stufen. Ankerpunkte: Stufe 1, 2 (= früher „Leicht“), 4 (= „Normal“), 7 (= „Schwer“), 10 (Profi).
+   Dazwischen wird gleichmäßig verteilt (AC.botSkill). Hier wird die Bot-Stärke gebalanct. */
+AC.BOT_LEVEL_NAMES = ['','Sehr leicht','Leicht','Leicht','Mittel','Mittel','Schwer','Schwer','Sehr schwer','Sehr schwer','Profi'];
+AC.BOT_ANCHOR_LV = [1,2,4,7,10];
+AC.BOT_ANCHORS = {           //  1     2     4     7     10
+  dmg:       [.25, .35, .5,  .75, 1],    // Schaden gegen echte Spieler (Anteil)
+  reload:    [1.9, 1.7, 1.4, 1.15,1],    // so viel langsamer laden Bots nach
+  lead:      [0,   .1,  .45, .9,  1],    // wie gut sie vorhalten (Laufweg vorhersehen)
+  spread:    [1,   .8,  .5,  .22, .08],  // Zielfehler beim Schießen
+  react:     [2.1, 1.7, 1,   .45, .22],  // Pause zwischen zwei Schüssen …
+  reactR:    [1.2, 1,   .7,  .35, .2],   // … plus zufällig bis zu so viel
+  react0:    [2.6, 2,   2,   2,   1],    // Schrecksekunde am Rundenanfang
+  dodge:     [0,   0,   .15, .55, .8],   // Chance, einer Kugel auszuweichen
+  hunt:      [0,   0,   2.5, 4,   5],    // Sekunden, die sie verschwundene Gegner im Busch suchen
+  humanAvoid:[1.45,1.3, 1.3, 1,   1],    // über 1: greifen lieber andere Bots an als echte Spieler
+  superUse:  [.5,  1,   1,   1,   1.4],  // wie gern sie den Super einsetzen
+  speed:     [.88, 1,   1,   1,   1],    // Lauftempo
+  ballAim:   [.35, .3,  .18, .1,  .05],  // Torjagd: Ungenauigkeit beim Schuss
+  ballShot:  [260, 300, 380, 440, 480]   // Torjagd: ab dieser Entfernung schießen sie aufs Tor
+};
+AC.botSkill = function(lvl){
+  lvl=Math.min(10,Math.max(1,Math.round(+lvl)||4));
+  const LV=AC.BOT_ANCHOR_LV,o={lvl};let i=0;while(i<LV.length-2&&lvl>LV[i+1])i++;
+  const f=(lvl-LV[i])/(LV[i+1]-LV[i]);
+  for(const k in AC.BOT_ANCHORS){const a=AC.BOT_ANCHORS[k];o[k]=a[i]+(a[i+1]-a[i])*f;}
+  o.ammo=lvl<=3?1:lvl<=8?2:3;                         // Schuss auf einmal (Spieler haben 3)
+  o.focus=lvl>=4;                                     // gemeinsam ein Ziel angreifen
+  o.bushShot=lvl>=7;                                  // auf Verdacht in Büsche schießen
+  o.lobAvoid=lvl>=7?.1:lvl>=4?.4:lvl>=3?.6:2;         // ab welchem Flug-Fortschritt sie Bomben ausweichen (2 = nie)
+  return o;
+};
+AC.levelOfDiff = d=>[2,4,7][d]||4;                    // alte Einstellung (0/1/2) in eine Stufe umrechnen
 
 AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},

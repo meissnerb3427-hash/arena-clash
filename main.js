@@ -8,9 +8,13 @@ const $=id=>document.getElementById(id);
 const KEY='arenaclash2_profile';
 let P;
 function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,bt:{},sel:'funke',mode:'showdown',games:0,wins:0,
-  settings:{sound:1,vib:1,diff:1,all:0,shake:1,cb:0},seen:{}};}
+  settings:{sound:1,vib:1,lvl:3,all:0,shake:1,cb:0},seen:{}};}
 try{P=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){P=null;}
+const oldSet=(P&&P.settings)||{};
 P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P.settings||{});
+// Alte Profile hatten Leicht/Normal/Schwer (0/1/2): in Bot-Stufe 2/4/7 umrechnen
+if(oldSet.lvl==null&&oldSet.diff!=null)P.settings.lvl=AC.levelOfDiff(oldSet.diff);
+P.settings.lvl=clamp(Math.round(P.settings.lvl)||3,1,10);delete P.settings.diff;
 if(!BR[P.sel])P.sel='funke';if(!MODES[P.mode])P.mode='showdown';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 AC.settings=P.settings;Audio.on=!!P.settings.sound;AC.setPalette(P.settings.cb);
@@ -68,7 +72,7 @@ function drawShowcase(dt){
 /* ================= Startbildschirm ================= */
 function nextUnlock(){return AC.BRAWLER_KEYS.filter(k=>BR[k].unlock>P.trophies).sort((a,b)=>BR[a].unlock-BR[b].unlock)[0];}
 function renderHome(){
-  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;
+  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;renderLevels();
   $('bName').textContent=BR[P.sel].name;$('bRole').textContent=BR[P.sel].role+' · '+(P.bt[P.sel]||0)+' Trophäen';
   $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=MODES[P.mode].short;modeIcon($('modeIcon'),P.mode);
   const n=nextUnlock(),road=$('road');road.textContent='';
@@ -137,8 +141,22 @@ function openSettings(){
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
       b.onclick=()=>{P.settings[key]=+b.dataset.v;Audio.on=!!P.settings.sound;AC.setPalette(P.settings.cb);save();openSettings();};});});
+  renderLevels();
   $('settings').classList.add('on');
 }
+/* Bot-Stufe 1–10: Knöpfe in den Einstellungen und −/+ auf dem Startbildschirm */
+const lvlText=l=>'Stufe '+l+' · '+AC.BOT_LEVEL_NAMES[l];
+function setLevel(l){P.settings.lvl=clamp(l,1,10);save();renderLevels();}
+function renderLevels(){
+  const l=P.settings.lvl,box=$('lvls');
+  if(box){box.textContent='';
+    for(let i=1;i<=10;i++){const b=document.createElement('button');b.textContent=i;b.style.setProperty('--c','hsl('+(125-(i-1)*13.5)+',62%,40%)');
+      b.className=i===l?'on':'';b.setAttribute('aria-label','Bot-Stufe '+i+': '+AC.BOT_LEVEL_NAMES[i]);b.onclick=()=>setLevel(i);box.append(b);}}
+  if($('lvlName'))$('lvlName').textContent=lvlText(l);
+  if($('lvlHome')){$('lvlHome').textContent=l;$('lvlChip').title=lvlText(l);$('lvlChip').style.setProperty('--c','hsl('+(125-(l-1)*13.5)+',62%,40%)');}
+}
+$('lvlDown').onclick=()=>{setLevel(P.settings.lvl-1);toast('Bots: '+lvlText(P.settings.lvl));};
+$('lvlUp').onclick=()=>{setLevel(P.settings.lvl+1);toast('Bots: '+lvlText(P.settings.lvl));};
 $('setClose').onclick=()=>{P.name=cleanName($('sName').value);save();$('settings').classList.remove('on');if(screen==='home')renderHome();};
 $('resetBtn').onclick=async()=>{$('settings').classList.remove('on');if(await confirmBox('Alle Trophäen und Freischaltungen löschen?')){const n=P.name;P=defaults();P.name=n;AC.settings=P.settings;save();renderHome();toast('Fortschritt gelöscht');}};
 
@@ -293,7 +311,7 @@ function startOffline(){
   const mode=P.mode,me={name:P.name,brawler:P.sel,team:0,pid:'me'};let players;
   if(MODES[mode].teams)players=[me,...botPlayers(2,0,[]),...botPlayers(3,1,[])];
   else{players=[me,...botPlayers(5,0,[])];players.forEach((p,i)=>p.team=i);}
-  const w=new AC.World(mode,players,{diff:P.settings.diff});
+  const w=new AC.World(mode,players,{lvl:P.settings.lvl});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{
     fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);}
   });
@@ -352,7 +370,7 @@ let L=null;
 function lobbyPlayersView(){return L.players;}
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
-  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;$('lModeShort').textContent=MODES[m].short+(host?' · tippen zum Wechseln':'');modeIcon($('lModeIcon'),m);
+  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;$('lModeShort').textContent=MODES[m].short+' · Bots Stufe '+(host?P.settings.lvl:(L.lvl||'?'))+(host?' · tippen zum Wechseln':'');modeIcon($('lModeIcon'),m);
   $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams?'':'none';
   const list=$('plist');list.textContent='';
   const ps=L.players.slice(),teams=MODES[m].teams;
@@ -366,7 +384,7 @@ function renderLobby(){
   const humans=L.players.length;
   $('lStatus').textContent=host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. Freie Plätze bekommen Bots.'):'Warte, bis der Gastgeber startet …';
 }
-function broadcastLobby(){if(!L||!L.net.isHost)return;const msg={t:'lobby',code:L.code,mode:L.mode,players:L.players,v:AC.VERSION};
+function broadcastLobby(){if(!L||!L.net.isHost)return;const msg={t:'lobby',code:L.code,mode:L.mode,players:L.players,v:AC.VERSION,lvl:P.settings.lvl};
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));renderLobby();}
 function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 function reteam(){const c=[0,0];for(const p of L.players){if(!MODES[L.mode].teams){p.team=0;continue;}if(c[p.team]>=3||p.team===undefined)p.team=c[0]<=c[1]?0:1;c[p.team]++;}}
@@ -447,7 +465,7 @@ function hostStart(){
   if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);const taken=humans.map(h=>h.name);
     players=[...humans,...botPlayers(3-c[0],0,taken),...botPlayers(3-c[1],1,taken)];}
   else{players=[...humans,...botPlayers(6-humans.length,0,humans.map(h=>h.name))];players.forEach((p,i)=>p.team=i);}
-  const w=new AC.World(mode,players,{diff:P.settings.diff});
+  const w=new AC.World(mode,players,{lvl:P.settings.lvl});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host')uOf[u.pid]=u;
   const roster=w.units.map(u=>({id:u.id,name:u.name,type:u.type,team:u.team,pid:u.pid,isBot:u.isBot,x:Math.round(u.x),y:Math.round(u.y)}));
   const base={t:'start',mode,MW:w.MW,MH:w.MH,theme:w.theme,map:Array.from(w.map),gs:w.gasStart,gd:w.gasDur,roster,boxes:Array.from(w.boxHp.keys())};
@@ -526,7 +544,7 @@ function clientMsg(_,m){
   if(!L||!m||typeof m!=='object')return;
   switch(m.t){
     case 'lobby':if(m.v&&m.v!==AC.VERSION&&!L.warned){L.warned=1;toast('Achtung: Der Gastgeber hat eine andere Spielversion. Ladet beide die Seite neu.',5000);}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;
+      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='lobby')renderLobby();
       if(screen==='brawlers'&&brawlerReturn==='lobby'){/* bleibt */}
