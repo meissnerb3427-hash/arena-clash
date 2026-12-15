@@ -1,0 +1,55 @@
+# Baut bei jeder Änderung am Spiel automatisch die Android-App (APK) und legt sie als Download ab:
+# https://github.com/<besitzer>/arena-clash/releases/download/android/ArenaClash.apk
+name: Android-App bauen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.js', 'index.html', '*.png', '*.webmanifest', '*.woff2', 'arena-clash-android.zip', '.github/workflows/android.yml']
+permissions:
+  contents: write
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Android-Projekt auspacken und aktuelle Spieldateien einsetzen
+        run: |
+          unzip -q arena-clash-android.zip -d build
+          rm -rf build/app/www && mkdir -p build/app/www
+          cp index.html *.js *.png *.webmanifest *.woff2 build/app/www/
+          cd build/app && npm ci && npx cap sync android
+      - name: Gleiche Signatur wie beim letzten Mal (damit Updates sich drüber installieren lassen)
+        run: |
+          mkdir -p ~/.android
+          REL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft and .name=="Signatur")][0].id // empty')
+          if [ -n "$REL" ]; then
+            AID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets" --jq '.[0].id')
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$AID" > ~/.android/debug.keystore
+          else
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            REL=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name=signatur -f name=Signatur -F draft=true \
+              -f body="Nur für den automatischen APK-Bau (nicht öffentlich). Bitte nicht löschen, sonst lassen sich App-Updates nicht mehr über die alte App installieren." --jq .id)
+            gh api -X POST -H "Content-Type: application/octet-stream" --input ~/.android/debug.keystore \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$REL/assets?name=debug.keystore" > /dev/null
+          fi
+      - name: APK bauen
+        working-directory: build/app/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: APK als Download veröffentlichen
+        run: |
+          cp build/app/android/app/build/outputs/apk/debug/app-debug.apk ArenaClash.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android ArenaClash.apk --latest --title "Arena Clash für Android" --notes "Zum Installieren: ArenaClash.apk auf dem Handy öffnen und „Aus dieser Quelle installieren“ erlauben. Gebaut aus ${GITHUB_SHA::7}."
+      - uses: actions/upload-artifact@v4
+        with: { name: ArenaClash-apk, path: ArenaClash.apk }
