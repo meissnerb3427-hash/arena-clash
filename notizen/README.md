@@ -9,6 +9,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-14 Arena Clash v2.2 – Torjagd, klügere Bots, live.md
 - 2026-12-15 Arena Clash v3.0 – Handy-App, 16 Brawler, Welten.md
 - 2026-12-15 Arena Clash v3.1 – Selbst gespielt und verbessert.md
+- 2026-12-20 Dropshipping-Konzept Amazon – Hunde-Autoschondecke.md
 
 ## Schon im Vault
 - (noch keine)
