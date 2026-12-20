@@ -13,6 +13,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-20 Freestyle-Beat Tresor v2 (Klavier, weniger orientalisch).md
 - 2026-12-20 Freestyle-Beat Tresor v3 (Melodie eine Oktave tiefer).md
 - 2026-12-20 Freestyle-Beat Tresor v4 (100 BPM, Strophe und Hook).md
+- 2026-12-20 Freestyle-Beat Tresor v5 (130 BPM, Trap Half-Time).md
 
 ## Schon im Vault
 - (noch keine)
