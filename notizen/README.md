@@ -10,6 +10,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-15 Arena Clash v3.0 – Handy-App, 16 Brawler, Welten.md
 - 2026-12-15 Freestyle-Beat Pullover-Wetter (132 BPM).md
 - 2026-12-15 Rap-Beat Pullover-Wetter v2 (132 BPM, 808).md
+- 2026-12-20 Straßenrap-Beat Nachtbasar (140 BPM, Xatar-inspiriert).md
 
 ## Schon im Vault
 - (noch keine)
