@@ -10,6 +10,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-15 Arena Clash v3.0 – Handy-App, 16 Brawler, Welten.md
 - 2026-12-15 Arena Clash v3.1 – Selbst gespielt und verbessert.md
 - 2026-12-20 Freestyle-Beat Tresor (dunkler Straßenrap, viel Bass).md
+- 2026-12-20 Freestyle-Beat Tresor v2 (Klavier, weniger orientalisch).md
 
 ## Schon im Vault
 - (noch keine)
