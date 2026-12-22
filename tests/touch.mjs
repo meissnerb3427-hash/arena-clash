@@ -1,0 +1,46 @@
+// Touch-Test: Laufen, Zielen, Schießen, Super und Emotes mit echten Fingern (hoch und quer, zwei Geräte gleichzeitig).
+// Aufruf: npm run touch
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const start = require('./serve.cjs');
+const PORT = 9250 + Math.floor(Math.random() * 100);
+const srv = await start(PORT), browser = await chromium.launch();
+let fail = 0;
+const run = async dev => {
+  const ctx = await browser.newContext({ ...devices[dev], defaultBrowserType: undefined }), pg = await ctx.newPage(), errs = [];
+  const ok = (n, c, x = '') => { console.log((c ? 'OK    ' : 'FEHLER'), dev.padEnd(20), n, x); if (!c) fail++; };
+  pg.on('pageerror', e => errs.push(e.message));
+  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', settings: { lvl: 1, sound: 0, music: 0 } })));
+  await pg.goto(`http://localhost:${PORT}/index.html`); await pg.waitForFunction(() => window.__ac);
+  await pg.evaluate(() => { if (getComputedStyle(document.getElementById('rotate')).display !== 'none') document.getElementById('rotOk').click(); });
+  await pg.tap('#playBtn'); await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view.time > .3);
+  // Gegner weg und eine freie Stelle mitten auf der Karte, damit nur die eigenen Eingaben zählen
+  await pg.evaluate(() => { const w = __ac.S.view, me = __ac.S.me; for (const u of w.units) if (u !== me) { u.alive = false; u.respawnAt = 1e9; }
+    let x = w.MW * 24, y = w.MH * 24; for (let r = 0; r < 500 && !w.freeSpot(x, y, 60); r += 8) x += 8; me.x = x; me.y = y; });
+  const cdp = await ctx.newCDPSession(pg), F = {};
+  const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ ...p, radiusX: 9, radiusY: 9, force: 1 })) });
+  const all = () => Object.entries(F).map(([id, p]) => ({ id: +id, x: p.x, y: p.y }));
+  const down = (id, p) => { F[id] = { ...p }; return send('touchStart', all()); }, move = (id, p) => { F[id] = { ...p }; return send('touchMove', all()); };
+  const up = id => { const p = F[id]; delete F[id]; return send('touchEnd', [{ id, ...p }]); };
+  const drag = async (id, p, dx, dy) => { await down(id, p); await pg.waitForTimeout(30); await move(id, { x: p.x + dx, y: p.y + dy }); await pg.waitForTimeout(40); await up(id); await pg.waitForTimeout(80); };
+  const st = () => pg.evaluate(() => { const m = __ac.S.me; return { x: m.x, y: m.y, ammo: m.ammo, sup: m.sup, bullets: __ac.S.view.bullets.length, emo: m._emo }; });
+  const full = (sup = 0) => pg.evaluate(s => { const m = __ac.S.me; m.ammo = 3; m.sup = s; __ac.S.view.bullets.length = 0; }, sup);
+  const pos = await pg.evaluate(() => { const u = __ac.ui, p = o => ({ x: Math.round(o.x), y: Math.round(o.y) }); return { L: p(u.moveHome), R: p(u.aimHome), S: p(u.superBtn), d: Math.hypot(u.aimHome.x - u.superBtn.x, u.aimHome.y - u.superBtn.y) - u.superBtn.r - 16 }; });
+  ok('Zielkreis und Super-Knopf liegen auseinander', pos.d > 20, Math.round(pos.d) + ' px');
+  let a, b;
+  await full(); await drag(1, pos.R, 50, 0); b = await st(); ok('Ziehen und loslassen = 1 Schuss', b.ammo < 2.3 && b.ammo >= 2, 'Munition ' + b.ammo.toFixed(2));
+  await full(); await drag(1, pos.S, -50, 0); b = await st(); ok('Vom leeren Stern gezogen = normaler Schuss', b.ammo < 2.3 && b.ammo >= 2, 'Munition ' + b.ammo.toFixed(2));
+  await full(.5); await drag(1, pos.S, 0, 0); b = await st(); ok('Leeren Stern angetippt = kein Schuss', b.ammo === 3, 'Munition ' + b.ammo.toFixed(2));
+  await full(1); await drag(1, pos.S, -60, 0); b = await st(); ok('Voller Stern gezogen = Super', b.ammo === 3 && b.sup < 1, 'Super ' + b.sup.toFixed(2));
+  await pg.waitForTimeout(700);   // Funkes Super ist ein Sprint, der erst enden muss
+  a = await st(); await down(0, pos.L); await move(0, { x: pos.L.x + 45, y: pos.L.y }); await pg.waitForTimeout(350); b = await st(); ok('Linker Daumen läuft', b.x - a.x > 30, Math.round(b.x - a.x) + ' px');
+  await full(); await drag(1, pos.R, 0, -50); b = await st(); ok('Schießen beim Laufen', b.ammo < 2.4, 'Munition ' + b.ammo.toFixed(2));
+  const emo = await pg.evaluate(() => { const r = document.getElementById('emoBtn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await down(2, emo); await up(2); await pg.waitForTimeout(80); ok('Emote-Tafel beim Laufen öffnen', await pg.evaluate(() => document.getElementById('emoPanel').classList.contains('on')));
+  await up(0); await pg.waitForTimeout(120); a = await st(); await pg.waitForTimeout(150); b = await st(); ok('Losgelassen = steht', Math.abs(b.x - a.x) < 2);
+  ok('Keine Fehler im Browser', !errs.length, errs.join(' | '));
+  await ctx.close();
+};
+try { await Promise.all([run('iPhone 13'), run('iPhone SE landscape'), run('Pixel 7 landscape')]); } finally { await browser.close(); srv.close(); }
+if (fail) { console.error(fail + ' Fehler'); process.exit(1); } console.log('Alle Touch-Prüfungen ok');

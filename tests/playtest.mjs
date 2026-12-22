@@ -90,6 +90,7 @@ await pg.evaluate(() => {
     }
     if (!goal && v.mode === 'gems') { const gm = v.pickups.filter(p => p.kind === 'gem').sort((a, c) => dist(me.x, me.y, a.x, a.y) - dist(me.x, me.y, c.x, c.y))[0];
       if (me.gems >= 6 && me.spawn) { goal = me.spawn; why = 'Steine sichern'; } else if (gm) { goal = gm; why = 'Edelstein'; } else { goal = { x: cx, y: cy }; why = 'Mine'; } }
+    if (!goal && v.hold) { const h = v.hold, z = h.next && h.left < 2.5 ? { x: h.nx, y: h.ny } : { x: h.x, y: h.y }, s = v.time * .8 + me.id; goal = { x: z.x + Math.cos(s) * 50, y: z.y + Math.sin(s) * 50 }; why = dist(me.x, me.y, h.x, h.y) < h.r ? 'Zone halten' : 'zur Zone'; }
     if (!goal && v.mode === 'ball') { const B = v.ball, gy = me.team === 0 ? T * .4 : v.MH * T - T * .4;
       if (iCarry) { goal = { x: cx, y: gy }; why = 'aufs Tor'; } else if (carrier == null || v.units.find(u => u.id === carrier && u.team !== me.team)) { goal = { x: B.x, y: B.y }; why = 'Ball'; }
       else { goal = { x: cx, y: (B.y + gy) / 2 }; why = 'mitlaufen'; } }

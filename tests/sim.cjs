@@ -53,4 +53,44 @@ for (const k of AC.BRAWLER_KEYS) {
     if (atk <= 0) { console.error(k + ': Angriff trifft nicht'); fail++; }
   } catch (e) { err = e; console.error(k, 'FEHLER', e); fail++; }
 }
+// Emotes: Ereignis, Mindestabstand, ungültige Nummern, und „Hilfe!“ holt die Bots im eigenen Team herbei
+{
+  const mk = () => { const ps = [{ name: 'Mensch', brawler: 'funke', team: 0, isBot: false }];
+    for (let i = 1; i < 6; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[i], team: i < 3 ? 0 : 1, isBot: true }); return new AC.World('gems', ps, { lvl: 5 }); };
+  const w = mk(), me = w.units[0], n = () => w.events.filter(e => e.k === 'emo' && e.id === me.id).length;
+  const first = w.emote(me, 0), again = w.emote(me, 1), bad = w.emote(me, 99) || w.emote(me, -1);
+  if (!first || again || bad || n() !== 1) { console.error('Emote: Ereignis oder Mindestabstand falsch', first, again, bad, n()); fail++; }
+  const run = help => { let sum = 0; for (let r = 0; r < 8; r++) { const w = mk(), me = w.units[0];
+      for (const u of w.units) if (u.team === 1) { u.alive = false; u.respawnAt = 1e9; }     // ohne Gegner, damit nur das Laufen zählt
+      for (let i = 0; i < 60 * 6; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; }          // erst zur Mitte laufen lassen
+      if (help) w.emote(me, 7);
+      for (let i = 0; i < 60 * 5; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; }
+      const m = w.units.filter(u => u.isBot && u.team === 0); sum += m.reduce((a, u) => a + AC.dist(u.x, u.y, me.x, me.y), 0) / m.length; } return sum / 8; };
+  const far = run(false), near = run(true);
+  console.log('Emote     Abstand der Mitspieler-Bots nach 5 s: ohne Ruf', Math.round(far), '· mit „Hilfe!“', Math.round(near));
+  if (near > far * .6) { console.error('„Hilfe!“ holt die Bots nicht herbei'); fail++; }
+}
+// Zonenkampf: Karte an allen drei Stellen frei und erreichbar, Prozente steigen richtig, Zone wandert, Netz-Daten sind vollständig
+{
+  const T = AC.T, Z = AC.ZONE, bad = m => { console.error('Zonenkampf: ' + m); fail++; };
+  const two = () => new AC.World('zone', [{ name: 'A', brawler: 'funke', team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 });
+  const put = (u, x, y) => { u.x = x; u.y = y; u.vx = u.vy = 0; };
+  const run = (w, sec, pos) => { for (let i = 0; i < 60 * sec; i++) { pos(); w.update(1 / 60); w.tileChanges.length = 0; } };
+  for (let r = 0; r < 60; r++) { const w = two(), hy = (w.MH - 1) / 2, d = w.flow(10, w.MH - 3);
+    for (const cx of Z.spots) { if (d[hy * w.MW + cx] < 0) bad('Stelle ' + cx + ' ist nicht erreichbar');
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) { const k = w.map[(hy + dy) * w.MW + cx + dx]; if (k !== 0 && k !== 2) bad('Hindernis in der Zone (Kachel ' + k + ')'); }
+      for (const h of w.healSpots || []) if (AC.dist(h.x, h.y, cx * T + T / 2, hy * T + T / 2) < Z.r) bad('Heilpilz wächst in der Zone'); } }
+  const w = two(), [a, b] = w.units, h = w.hold, far = () => put(b, b.spawn.x, b.spawn.y);
+  run(w, 5, () => { put(a, h.x, h.y); far(); });
+  const alone = h.p[0]; if (Math.abs(alone - 5 * Z.rate) > .3 || h.p[1] !== 0 || h.own !== 0) bad('allein gehalten: ' + h.p);
+  run(w, 3, () => { put(a, h.x - 40, h.y); put(b, h.x + 40, h.y); a.hp = a.maxHp; b.hp = b.maxHp; });
+  if (h.p[0] !== alone || h.own !== -1 || !h.cont) bad('gleich viele: niemand darf Prozente bekommen');
+  const ev = () => w.events.filter(e => e.k === 'znext' || e.k === 'zmove').map(e => e.k).join();
+  w.events.length = 0; const x0 = h.x; run(w, Z.first - 8 + .5, () => { put(a, a.spawn.x, a.spawn.y); far(); });
+  if (h.x === x0 || ev() !== 'znext,zmove') bad('Zone wandert nicht: ' + ev());
+  const s = w.snap().hd; if (!s || s.length !== 10 || s.some(v => !Number.isFinite(v))) bad('Netz-Daten unvollständig: ' + s);
+  w.hold.p[1] = 99.9; run(w, 1, () => { put(b, h.x, h.y); put(a, a.spawn.x, a.spawn.y); });
+  if (!w.over || w.result.winTeam !== 1) bad('Bei 100 % muss das Team gewinnen');
+  console.log('Zone      allein 5 s =', alone.toFixed(1) + ' %, umkämpft, Wechsel, Sieg bei 100 % und Netz-Daten geprüft');
+}
 if (fail) { console.error(fail + ' Fehler'); process.exit(1); } else console.log('Alle Simulationen ok');

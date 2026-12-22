@@ -1,0 +1,70 @@
+/* Prüft Musik und Ton im echten Browser: startet nach der ersten Berührung, wechselt bei Spielbeginn und
+   -ende, wird in der Pause leiser, reagiert auf den Schalter „Musik“ und schweigt im Hintergrund.
+   Aufruf: node tests/audio.mjs */
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const start = require('./serve.cjs');
+const PORT = 9100 + Math.floor(Math.random() * 100);
+const srv = await start(PORT);
+const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+const pg = await browser.newPage({ viewport: { width: 1024, height: 600 } });
+const errs = [];
+pg.on('pageerror', e => errs.push(e.message));
+pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+let failed = 0;
+const ok = (c, msg) => { if (!c) failed++; console.log((c ? 'OK   ' : 'FEHLT') + ' ' + msg); };
+const mus = () => pg.evaluate(() => { const M = AC.Music; return { cur: M.cur, want: M.want, bpm: M.trk ? M.trk.bpm : 0, theme: M.opt.theme, int: M.int, duck: M.ducked, bar: M.bar, step: M.step }; });
+const until = async (fn, ms = 1500) => { const t0 = Date.now(); let m; while (Date.now() - t0 < ms) { m = await mus(); if (fn(m)) return m; await pg.waitForTimeout(40); } return m; };
+await pg.addInitScript(() => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Ohr', trophies: 5, settings: { lvl: 1 } })); });
+await pg.goto(`http://localhost:${PORT}/index.html`);
+await pg.waitForFunction(() => window.__ac);
+
+let m = await mus();
+ok(m.cur === null && m.want === 'menu', 'Vor der ersten Berührung ist es still, die Menü-Musik steht bereit');
+await pg.mouse.click(20, 300);
+m = await until(m => m.cur === 'menu');
+ok(m.cur === 'menu', 'Nach dem ersten Klick läuft die Menü-Musik');
+await pg.waitForTimeout(500);
+const m1 = await mus(); await pg.click('#toBrawlers');
+await pg.waitForTimeout(400);
+m = await mus();
+ok(m.cur === 'menu' && (m.bar > m1.bar || m.step !== m1.step), 'Beim Menüwechsel läuft sie ohne Neustart weiter');
+
+await pg.evaluate(() => { __ac.setP({ mode: 'gems' }); __ac.startOffline({ theme: 'volcano' }); });
+m = await until(m => m.cur === 'battle');
+ok(m.cur === 'battle' && m.theme === 'volcano' && m.bpm === 146, `Im Spiel läuft die Kampfmusik in der Farbe der Welt (Vulkan, ${m.bpm} BPM)`);
+await pg.keyboard.press('Escape'); m = await until(m => m.duck);
+ok(m.duck, 'In der Pause wird die Musik leiser und dumpfer');
+await pg.keyboard.press('Escape'); m = await until(m => !m.duck);
+ok(!m.duck, 'Nach der Pause ist sie wieder normal');
+await pg.evaluate(() => { __ac.S.view.timeLeft = 25; }); m = await until(m => m.int === 1);
+ok(m.int === 1, 'In den letzten 30 Sekunden wird sie schneller');
+
+await pg.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+m = await until(m => m.cur === null);
+const paused = await pg.evaluate(() => __ac.S.paused && document.getElementById('pause').classList.contains('on'));
+ok(m.cur === null && paused, 'App im Hintergrund: Musik aus und das Offline-Spiel hält an');
+await pg.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+m = await until(m => m.cur === 'battle');
+ok(m.cur === 'battle', 'Wieder im Vordergrund: die Musik läuft weiter');
+await pg.click('#resume');
+
+await pg.evaluate(() => { const w = __ac.S.view; w.score = [3, 1]; w.finish({ winTeam: 0 }); });
+await pg.waitForFunction(() => document.getElementById('result').classList.contains('on'), null, { timeout: 5000 });
+m = await mus();
+ok(m.cur === null, 'Beim Ergebnis verstummt die Kampfmusik für die Fanfare');
+m = await until(m => m.cur === 'menu', 4500);
+ok(m.cur === 'menu', 'Danach kommt die Menü-Musik zurück');
+await pg.click('#rNext');
+await pg.click('#setBtn');
+await pg.click('#settings .seg[data-key="music"] button[data-v="0"]'); m = await until(m => m.cur === null);
+const saved = await pg.evaluate(() => JSON.parse(localStorage.getItem('arenaclash2_profile')).settings.music);
+ok(m.cur === null && saved === 0, 'Schalter „Musik: Aus“ stoppt sie und wird gespeichert');
+await pg.click('#settings .seg[data-key="music"] button[data-v="1"]'); m = await until(m => m.cur === 'menu');
+ok(m.cur === 'menu', 'Schalter „Musik: An“ startet sie wieder');
+
+ok(!errs.length, 'Keine Fehler im Browser' + (errs.length ? ': ' + errs.join(' | ') : ''));
+await browser.close(); srv.close();
+console.log(failed ? failed + ' Prüfungen fehlgeschlagen' : 'Alle Ton-Prüfungen ok');
+process.exit(failed ? 1 : 0);

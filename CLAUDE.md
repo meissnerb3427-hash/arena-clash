@@ -1,6 +1,6 @@
 # Arena Clash – Hinweise für Claude
 
-Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 16 Brawler (u. a. Junkie), 4 Modi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd), 6 Welten, Bots in 10 Stufen und Multiplayer per Raum-Code oder Einladungslink (PeerJS/WebRTC, kein eigener Server).
+Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 16 Brawler (u. a. Junkie), 5 Modi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf), 6 Welten, Bots in 10 Stufen und Multiplayer per Raum-Code oder Einladungslink (PeerJS/WebRTC, kein eigener Server).
 
 - **Live:** https://meissnerb3427-hash.github.io/arena-clash/ (GitHub Pages, Branch `main`, Hauptordner)
 - **Sprache:** Antworten, UI-Texte und Kommentare auf Deutsch. Der Nutzer ist kein Profi-Entwickler: Erkläre Ergebnisse in einfachen Worten.
@@ -21,11 +21,12 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `render.js` | `AC.drawBrawler` (alle Figuren prozedural gezeichnet und animiert), `AC.FX` (Partikel, Texte, Killfeed, Sounds aus Events), `THEMES` (Aussehen der 6 Welten), `AC.Renderer` (Karte, Items, Figuren, Geschosse, HUD, Touch-Sticks), `AC.AIM` (Zielhilfen) |
 | `main.js` | Profil/Speicherstand (localStorage `arenaclash2_profile`), Menülogik, Eingabe (Tastatur, Maus, Twin-Stick-Touch), Spielsitzung offline/Host/Gast, Lobby, `ClientView`, Ergebnis/Trophäen, Hauptschleife |
 | `net.js` | `PeerNet` (PeerJS, Peer-ID `arenaclash2-CODE`) und `LocalNet` (BroadcastChannel für Tests mit `?local=1`) |
-| `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) |
+| `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) und selbst erzeugte Hintergrundmusik (`AC.Music`) |
 | `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
-| `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy), `serve.cjs` (Mini-Webserver) |
+| `tests/` | `sim.cjs` (Logik-Simulation in Node), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `touch.mjs` (Fingerbedienung), `audio.mjs` (Töne und Musik messen), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy), `serve.cjs` (Mini-Webserver) |
 | `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien liegen seit v3.0 flach in `app/www/` (gleiche Dateien wie im Hauptordner, keine Pfade anpassen). |
+| `tools/android-zip.py` | Bringt die Android-ZIP auf den aktuellen Spielstand (Dateien, Versionsnummer) |
 | `.github/workflows/android.yml` | Baut bei jedem Push auf `main` (Spieldateien geändert) aus der ZIP und den aktuellen Dateien eine APK und veröffentlicht sie als Release `android` (`…/releases/download/android/ArenaClash.apk`). Die Signatur liegt im privaten Entwurfs-Release „Signatur“: nicht löschen, sonst lassen sich Updates nicht über die alte App installieren. |
 
 ## Architektur in Kürze
@@ -61,30 +62,38 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
     - Brawler-Liste und Freunde zweispaltig im Querformat (max-height 500px).
     - Einstellungen mit fester Fußleiste `.mfoot` (FERTIG immer sichtbar).
     - Ergebnis kompakt bei max-height 700/430/340px und schmal bei max-width 420px.
+- **Musik (seit v3.2):** `AC.Music` in `audio.js` spielt per Web Audio selbst erzeugte Stücke (Menü und Kampf, je Welt eine eigene Klangfarbe). `play('menu'|'battle')`, `setIntensity(0..1)` (mehr Instrumente in der Schlussphase), `duck()` (leiser in der Pause), `kick()`. Alle Töne laufen über einen gemeinsamen Begrenzer (`Audio.out`), damit nichts übersteuert. Schalter *Musik* in den Einstellungen (`settings.music`).
+- **Emotes (seit v3.2):** 8 Sprechblasen in `AC.EMOTES` (`data.js`), gezeichnet mit `AC.drawEmote` und `Renderer.drawBubble`. Auslösen über `S.emote(i)` (offline, Gastgeber und Gast), in der Welt `World.emote(u,i)` mit Mindestabstand und Event `emo`. „Angriff!“ und „Hilfe!“ (`call`) setzen `ai.call` bei den Bots im eigenen Team (7 s). Bots nutzen Emotes selbst über `botSay`. Knopf `#emoBtn`, Tafel `#emoPanel`, Tasten 1–8 und E. Knöpfe über dem Spielfeld mit `onTap()` anbinden, sonst reagieren sie nicht, solange ein anderer Finger auf dem Steuerkreis liegt.
+- **Zonenkampf (seit v3.2):** Modus `zone`, Werte in `AC.ZONE`. `World.hold` = `{x,y,r,own,cont,p:[%,%],left,next,nx,ny}` (nicht `zones`, das sind die Flächen der Fähigkeiten). Die Zone wandert zwischen drei Stellen auf der Mittellinie (`spots`), die `genArena` frei hält. `zoneUpdate` zählt Prozente, `zoneGoal` steuert die Bots (zwei halten, einer sichert davor, ab Stufe 4 läuft einer früh zur nächsten Stelle). Im Netz: `snap().hd`. Spielzeit und Startaufgabe je Modus stehen in `AC.MODES` (`time`, `goal`).
+- **Menüfiguren (seit v3.2):** `animPortrait` und `portrait` zeichnen auf eine Fläche, die per CSS größer ist als ihr Platz (`.fig` 1,55-fach, `.pic` 1,35-fach), damit Hüte und Waffen nicht abgeschnitten werden. Brawler-Details: Text in `.dbody` scrollt, der Knopf darunter bleibt stehen.
+- **Super-Knopf am Handy (seit v3.2):** Solange der Super nicht geladen ist, zählt Ziehen vom Stern aus als normaler Schuss. Antippen zeigt den Ladestand.
 - **Kacheln:** 0 Boden, 1 Wand, 2 Busch, 3 Wasser (im Vulkan als Lava gezeichnet), 4 Kiste (nur Showdown), 5 Kaktuswand (von Stachel, verschwindet nach 7 s). Kachelgröße `AC.T = 48`.
 - **Neuer Brawler:** Eintrag in `AC.BRAWLERS` (`data.js`), Angriff in `World.attack` und Super in `World.superAtk` (`world.js`), Bot-Bedingung für den Super in `World.bot`, Aussehen in `drawBrawler` (Gesicht/Hut) und `weaponOf` plus Hände in `HANDS` (`render.js`), Zielhilfe in `AC.AIM`, Schuss-Sound `shot_<name>` (`audio.js`), Test-Eintrag läuft in `tests/sim.cjs` automatisch mit. Gibt es einen neuen Geschoss-Stil, kommt er auch in `AC.STYLES`/`AC.STYLE_SPEED` (`data.js`) und `drawBullet`.
 
 ## Testen (vor jedem Push)
 ```
-node tests/sim.cjs            # Logik: 12 Bot-Matches in allen 4 Modi, muss "Alle Simulationen ok" melden
+node tests/sim.cjs            # Logik: 15 Bot-Matches in allen 5 Modi, Emotes, Zonenkampf-Regeln; muss "Alle Simulationen ok" melden
 npm install && npx playwright install chromium   # einmalig
-npm run smoke                 # Browser: Menü, 4 Modi, Multiplayer (Torjagd) mit 2 Tabs; Screenshots in test-output/
-npm run keys                  # Tastatur/Maus: Enter/Escape in Menüs, Pause, 1 Klick = 1 Schuss, Dauerfeuer, Aufgeben-Frage
+npm run smoke                 # Browser: Menü, 5 Modi, Multiplayer (Torjagd und Zonenkampf) mit je 2 Tabs; Screenshots in test-output/
+npm run keys                  # Tastatur/Maus: Enter/Escape in Menüs, Pause, 1 Klick = 1 Schuss, Dauerfeuer, Aufgeben-Frage, Emotes
+npm run touch                 # Finger: laufen, zielen, Super, Emotes auf 3 Handys (hoch und quer)
+npm run audio                 # Töne und Musik: Lautstärke, Wechsel, Schalter
 npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ```
+- Alle Tests nutzen eigene Ports und dürfen gleichzeitig laufen.
 - **Selbst spielen (seit v3.1):** `node tests/playtest.mjs <modus> <brawler> <breite> <höhe> <stufe> <name>` spielt eine ganze Runde mit echter Tastatur und Maus, `node tests/playtest-touch.mjs <modus> <brawler> "<Playwright-Gerät>" <stufe> <name>` mit echten Touch-Gesten (z. B. `"iPhone SE landscape"`). Log, Bilder (auch `stuck-N.png`, wenn die Figur hängt) und Bilder/s in `test-output/playtest/`. Ein „hängt fest“ im Kampf ist meist nur das Testgehirn, das seitlich gegen eine Wand läuft. Optionen: `VIDEO=1`, `HOLD=1`, `SUPKEY=right`, `CPU=4`.
 - Multiplayer lokal ausprobieren: zwei Tabs mit `http://localhost:8080/index.html?local=1`.
-- Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`, `cam`). Mit `cam` lassen sich Weltpunkte in Bildschirmpunkte umrechnen: `(x-cam.x)*cam.scale+innerWidth/2`.
+- Test-Zugriff im Browser: `window.__ac` (`startOffline()`, `step(n)`, `setP({...})`, `S`, `L`, `P`, `cam`, `ui`, `portrait`). In `ui` stehen die Plätze der Steuerkreise (`moveHome`, `aimHome`, `superBtn`). Mit `cam` lassen sich Weltpunkte in Bildschirmpunkte umrechnen: `(x-cam.x)*cam.scale+innerWidth/2`.
 - Touch mit Playwright: `Input.dispatchTouchEvent` über eine CDP-Sitzung. Achtung: `touchEnd` lässt genau die angegebenen Finger los, also beim Loslassen des rechten Daumens nur dessen Punkt mitgeben.
 - Wenn Skills wie `game-feel`, `game-ai`, `multiplayer`, `mobile-games`, `game-ui-ux`, `game-design` oder `web-game-playtest` verfügbar sind, bei passenden Aufgaben nutzen.
 
 ## Veröffentlichen
 1. Tests laufen lassen.
-2. In `sw.js` die Zeile `const VERSION='ac2-vN'` hochzählen, sonst sehen installierte Apps die Änderung nicht.
+2. In `sw.js` die Zeile `const VERSION='ac2-vN'` hochzählen, sonst sehen installierte Apps die Änderung nicht. Bei neuen Funktionen auch `AC.VERSION` (`data.js`) und `package.json`, danach `python3 tools/android-zip.py`.
 3. Auf `main` committen und pushen. GitHub Pages ist nach etwa 1 Minute aktualisiert.
 
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
-- Ideen: weitere Modi (z. B. Hügel halten), Brawler-Level/Upgrades, Gadgets, Emotes, Sounds als Dateien, Bestenliste.
+- Ideen: Tagesaufgaben, Brawler-Level/Upgrades, Gadgets, Trainingsplatz, eigene Statistik, Bestenliste.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

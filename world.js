@@ -9,7 +9,7 @@ const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
 const LK={};AC.LOB_KINDS.forEach((s,i)=>LK[s]=i);
 const ZK={};AC.ZONE_KINDS.forEach((s,i)=>ZK[s]=i);
-const BALL=AC.BALL,BR_=BALL.r;
+const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE;
 
 class World{
   constructor(mode,players,opts={}){
@@ -18,7 +18,7 @@ class World{
     this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];this.tempWalls=[];
     this.nid=1;this.pid=1;this.lvl=Math.min(10,Math.max(1,Math.round(opts.lvl??AC.levelOfDiff(opts.diff??1))));this.bs=AC.botSkill(this.lvl);this.diff=this.lvl>=7?2:this.lvl>=4?1:0;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
     this.gasStart=24;this.gasDur=95;
-    this.timeLeft=mode==='gems'?150:mode==='bounty'?120:mode==='ball'?BALL.time:0;
+    this.timeLeft=AC.MODES[mode].time;
     this.score=[0,0];this.countdown=null;this.mineT=4;
     if(mode==='showdown')this.genShowdown(players.length);else this.genArena();
     // Welt und Kartenname auslosen (Aussehen in render.js), feste Stellen für Heilpilze suchen
@@ -30,6 +30,7 @@ class World{
       const u=this.mkUnit(p,sp.x,sp.y);u.spawn=sp;this.units.push(u);
     });
     this.ball=mode==='ball'?{x:this.MW*T/2,y:this.MH*T/2,vx:0,vy:0,carrier:null,last:null,lockUntil:0,noPick:null,noPickUntil:0}:null;
+    this.hold=mode==='zone'?{x:this.MW*T/2,y:this.MH*T/2,r:ZONE.r,own:-1,cont:false,p:[0,0],at:1,to:-1,next:false,nx:0,ny:0,left:ZONE.first}:null;
   }
 
   /* ---------- Karten ---------- */
@@ -84,10 +85,12 @@ class World{
         for(let dx=0;dx<w;dx++)for(let dy=0;dy<hh;dy++){const xx=cx+dx,yy=cy+dy;if(xx<=hx&&yy<=hy&&m[yy*MW+xx]===0&&R()<.85)set(xx,yy,2);}}
       for(let y=1;y<=4;y++)for(let x=1;x<MW-1;x++){if(m[y*MW+x]===1||m[y*MW+x]===3){m[y*MW+x]=0;m[(MH-1-y)*MW+x]=0;}}
       for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)m[(hy+dy)*MW+hx+dx]=0;
+      // Zonenkampf: drei Kreise auf der Mittellinie frei halten (in der Mitte ganz frei, außen dürfen Büsche bleiben)
+      if(this.mode==='zone')for(const cx of ZONE.spots)for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const i=(hy+dy)*MW+cx+dx;if(m[i]!==2||(Math.abs(dx)<2&&Math.abs(dy)<2))m[i]=0;}
       if(ballMode)for(let x=BALL.goalX0;x<=BALL.goalX1;x++){m[x]=0;m[(MH-1)*MW+x]=0;}
       const sx=[7,10,13];
       this.spawns=[sx.map(x=>({x:x*T+T/2,y:(MH-3)*T+T/2})),sx.map(x=>({x:x*T+T/2,y:2*T+T/2}))];
-      const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];
+      const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];if(this.mode==='zone')for(const cx of ZONE.spots)pts.push([cx,hy]);
       if(this.connected(pts))break;
     }
     this.boxHp=new Map();
@@ -97,7 +100,7 @@ class World{
   findHealSpots(){
     const MW=this.MW,MH=this.MH,sd=this.mode==='showdown',sp=this.teams?this.spawns[0][1]:this.spawns[0];
     const d=this.flow(Math.floor(sp.x/T),Math.floor(sp.y/T));
-    const want=sd?[Math.round(MW*.3),Math.round(MH*.3)]:[2,(MH-1)/2];let best=null,bd=1e9;
+    const want=sd?[Math.round(MW*.3),Math.round(MH*.3)]:this.mode==='zone'?[2,10]:[2,(MH-1)/2];let best=null,bd=1e9;
     for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
       if(x>=MW/2||(sd&&y>=MH/2)||this.map[y*MW+x]!==0||d[y*MW+x]<0)continue;
       const dd=(x-want[0])**2+(y-want[1])**2;if(dd<bd){bd=dd;best=[x,y];}}
@@ -135,7 +138,7 @@ class World{
       x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
-      kills:0,deaths:0,gems:0,bounty:2,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
+      kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
@@ -211,7 +214,10 @@ class World{
     if(this.ball&&this.ball.carrier===u)this.dropBall(u,150);
     this.ev('die',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),t:u.type});
     this.ev('kill',{a:src&&src!==u?src.id:0,b:u.id});
-    if(src&&src!==u)src.kills++;
+    if(src&&src!==u){src.kills++;
+      // Bots freuen sich ab und zu über einen Abschuss oder loben den Mitspieler
+      if(src.isBot)this.botSay(src,R()<.7?0:4,.5+R()*.5,.15);
+      else if(this.teams)this.botSay(this.units.find(b=>b.isBot&&b.alive&&b.team===src.team&&dist(b.x,b.y,src.x,src.y)<700),R()<.6?4:5,.5+R()*.6,.18);}
     this.sched=this.sched.filter(s=>s.u!==u);
     if(this.mode==='showdown'){
       const n=1+u.cubes;for(let i=0;i<n;i++)this.toss('cube',u.x,u.y,i/n*6.28+R(),90+R()*60);
@@ -231,6 +237,25 @@ class World{
     u.ang=u.team===0?-Math.PI/2:Math.PI/2;
     this.ev('respawn',{id:u.id});
   }
+  /* ---------- Emotes ---------- */
+  // Sprechblase zeigen (für alle sichtbar, die die Figur sehen). Rufe wie „Hilfe!“ verstehen auch die Bots im eigenen Team.
+  emote(u,i){
+    const e=AC.EMOTES[i],t=this.time;
+    if(!e||!u||!u.alive||t<(u.emoAt||0))return false;
+    u.emoAt=t+AC.EMOTE.cool;this.ev('emo',{id:u.id,i});
+    if(u.isBot)return true;
+    let said=false;
+    for(const b of this.units){if(!b.isBot||!b.alive)continue;
+      const ally=this.teams&&b.team===u.team;
+      if(ally&&e.call){b.ai.call={kind:e.call,u,until:t+AC.EMOTE.call};b.ai.think=0;if(!said){said=true;this.botSay(b,4,.35+R()*.4);}}
+      else if(!said&&dist(b.x,b.y,u.x,u.y)<520&&this.visibleTo(u,b)&&R()<.5){said=true;
+        this.botSay(b,ally?(i===5||i===4?i:i===3?1:0):(i===5?5:R()<.6?0:2),.6+R()*.8);}
+    }
+    return true;
+  }
+  botSay(b,i,delay,chance=1){if(b&&R()<chance)this.later(delay,b,()=>this.emote(b,i));}
+  // Folgt der Bot gerade einem Ruf aus seinem Team? Gibt {kind,u} zurück oder null
+  callOf(b){const c=b.ai.call;if(!c)return null;if(this.time>c.until||!c.u.alive){b.ai.call=null;return null;}return c;}
   toss(kind,x,y,a,sp){this.pickups.push({id:this.pid++,kind,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:0});}
   hitBox(i,dmg,src){
     if(!this.boxHp.has(i))return;
@@ -474,22 +499,26 @@ class World{
     B.x=this.MW*T/2;B.y=this.MH*T/2;B.vx=B.vy=0;B.carrier=null;B.last=null;B.lockUntil=this.time+1.5;
     this.bullets=[];this.lobs=[];this.zones=[];this.sched=[];this.turrets=[];
     for(const u of this.units)this.respawn(u);
+    // Ein Bot je Team reagiert auf das Tor
+    for(const tm of[0,1]){const c=this.units.filter(u=>u.isBot&&u.team===tm);
+      this.botSay(c[Math.floor(R()*c.length)],tm===team?(R()<.5?5:0):(R()<.5?3:2),.5+R()*.7,tm===team?.6:.4);}
   }
   /* Bot-Aufgabe in der Torjagd: die zwei nächsten fitten Bots holen den Ball, die anderen sichern das eigene Tor
      oder laufen mit dem eigenen Ballträger mit. null = normales Verhalten (z. B. Rückzug zum Heilen). */
   ballGoal(b){
-    const ai=b.ai,B=this.ball,own=this.ownGoal(b.team),opp=this.attackGoal(b.team);
+    const ai=b.ai,B=this.ball,own=this.ownGoal(b.team),opp=this.attackGoal(b.team),call=this.callOf(b),rush=call&&call.kind==='attack';
     if(!B.carrier){
       const dB=dist(b.x,b.y,B.x,B.y);
       if(ai.retreat&&dB>220)return null;
       const mates=this.units.filter(u=>u.alive&&u.team===b.team&&(u===b||!u.ai.retreat)).sort((p,q)=>dist(p.x,p.y,B.x,B.y)-dist(q.x,q.y,B.x,B.y));
-      if(mates.indexOf(b)<=1||dB<220)return{x:B.x,y:B.y,stop:2,ball:true};
+      if(rush||mates.indexOf(b)<=1||dB<220)return{x:B.x,y:B.y,stop:2,ball:true};
       if(ai.retreat)return null;
       return{x:(B.x+own.x)/2+ai.strafe*T,y:B.y*.4+own.y*.6,stop:40};
     }
     if(ai.retreat)return null;
     const c=B.carrier;
-    if(c.team===b.team)return{x:c.x+(opp.x-c.x)*.5+ai.strafe*T*2,y:c.y+(opp.y-c.y)*.5,stop:60};
+    const k=rush?.8:.5;   // „Angriff!“: weiter nach vorn laufen
+    if(c.team===b.team)return{x:c.x+(opp.x-c.x)*k+ai.strafe*T*2,y:c.y+(opp.y-c.y)*k,stop:60};
     return{x:c.x+(own.x-c.x)*.3,y:c.y+(own.y-c.y)*.3,stop:20};
   }
   ballBotCarry(b){
@@ -502,6 +531,30 @@ class World{
       if(d<bs.ballShot||(b.hp<b.maxHp*.35&&d<650)){this.kick(b,a+(R()-.5)*bs.ballAim,false);ai.react=.6;return[0,0];}
     }
     const mv=this.steer(b,opp.x,opp.y);b.ang=Math.atan2(mv[1],mv[0]);return mv;
+  }
+
+  /* ---------- Zonenkampf ---------- */
+  zoneUpdate(dt){
+    const h=this.hold,n=[0,0];
+    for(const u of this.units)if(u.alive&&dist(u.x,u.y,h.x,h.y)<h.r+u.r*.4){n[u.team]++;u.zoneT+=dt;}
+    const lead=n[0]>n[1]?0:n[1]>n[0]?1:-1;h.cont=n[0]>0&&n[1]>0;
+    if(lead!==h.own){h.own=lead;if(lead>=0)this.ev('zown',{t:lead,x:h.x,y:h.y});}
+    if(lead>=0){
+      h.p[lead]=Math.min(100,h.p[lead]+dt*ZONE.rate*(h.cont?ZONE.contested:1)*(1+ZONE.extra*(n[lead]-n[1-lead]-1)));
+      this.score=h.p.map(Math.floor);
+      if(h.p[lead]>=100){this.finish({winTeam:lead});return;}
+    }
+    // Wandern: kurz vorher steht fest, wohin
+    h.left-=dt;
+    if(!h.next&&h.left<=ZONE.warn){const o=[0,1,2].filter(i=>i!==h.at);h.to=o[Math.floor(R()*o.length)];h.next=true;h.nx=ZONE.spots[h.to]*T+T/2;h.ny=h.y;this.ev('znext',{x:h.nx,y:h.ny});}
+    if(h.left<=0){h.at=h.to;h.x=h.nx;h.y=h.ny;h.next=false;h.own=-1;h.cont=false;h.left=ZONE.move;this.ev('zmove',{x:h.x,y:h.y});}
+  }
+  /* Bot-Aufgabe im Zonenkampf: zwei halten den Kreis, der Dritte sichert davor. Kurz vor dem Wechsel läuft voraus, wer im Kreis nicht gebraucht wird. */
+  zoneGoal(b){
+    const h=this.hold,ai=b.ai,a=b.id*2.1,inZ=this.units.filter(u=>u!==b&&u.alive&&u.team===b.team&&dist(u.x,u.y,h.x,h.y)<h.r).length;
+    const early=h.next&&this.lvl>=4&&(inZ>=1||h.left<2),x=early?h.nx:h.x,y=early?h.ny:h.y;
+    if(!early&&inZ>=2)return{x:x+Math.cos(a)*70,y:y+(b.team===0?-1:1)*(h.r+60),stop:40,zone:true,front:true};
+    return{x:x+Math.cos(a)*h.r*.45,y:y+Math.sin(a)*h.r*.45,stop:24,zone:true};
   }
 
   /* ---------- Bots ---------- */
@@ -525,12 +578,20 @@ class World{
   botGoal(b){
     const ai=b.ai,br=BR[b.type];
     // Verletzt: zurückziehen und heilen (Team: zum Startfeld, Showdown: in einen Busch). Mit Hysterese, damit sie nicht zappeln.
-    if(b.hp<b.maxHp*.4)ai.retreat=true;else if(b.hp>b.maxHp*.85){ai.retreat=false;ai.rp=null;}
+    const call=this.callOf(b),rush=call&&call.kind==='attack';
+    if(b.hp<b.maxHp*(rush?.2:.4))ai.retreat=true;else if(b.hp>b.maxHp*(rush?.45:.85)){ai.retreat=false;ai.rp=null;}
     // Verletzt und ein Heilpilz in der Nähe: hinlaufen (nicht mit dem Ball)
     if(b.hp<b.maxHp*.6&&!(this.ball&&this.ball.carrier===b)){let hp=null,hd=650;
       for(const p of this.pickups){if(p.kind!=='heal')continue;const d=dist(b.x,b.y,p.x,p.y);if(d<hd){hd=d;hp=p;}}
       if(hp)return{x:hp.x,y:hp.y,stop:4,heal:true};}
+    // Ruf eines Mitspielers: „Hilfe!“ = zu ihm laufen, „Angriff!“ = in seine Blickrichtung vorstürmen
+    if(call&&!ai.retreat&&!(this.ball&&(this.ball.carrier===b||!this.ball.carrier))){const u=call.u;
+      if(call.kind==='help'){if(dist(b.x,b.y,u.x,u.y)>150)return{x:u.x,y:u.y,stop:120,call:true};}
+      else if(!this.ball){const c=(v,m)=>Math.min(m-T*1.5,Math.max(T*1.5,v));
+        return{x:c(u.x+Math.cos(u.ang)*330-Math.sin(u.ang)*ai.strafe*70,this.MW*T),y:c(u.y+Math.sin(u.ang)*330+Math.cos(u.ang)*ai.strafe*70,this.MH*T),stop:50,call:true};}}
     if(this.mode==='ball'){const g=this.ballGoal(b);if(g)return g;}
+    // Zonenkampf: Steht der Gegner kurz vor dem Sieg, wird nicht mehr zurückgezogen
+    if(this.hold){if(this.hold.p[1-b.team]>80&&b.hp>b.maxHp*.15)ai.retreat=false;if(!ai.retreat)return this.zoneGoal(b);}
     if(ai.retreat){
       if(this.teams){if(!ai.rp){const d=dist(b.x,b.y,b.spawn.x,b.spawn.y),k=Math.min(1,T*7/(d||1));ai.rp={x:b.x+(b.spawn.x-b.x)*k,y:b.y+(b.spawn.y-b.y)*k};}
         return{x:ai.rp.x,y:ai.rp.y,stop:50,retreat:true};}
@@ -561,7 +622,7 @@ class World{
     ai.think-=dt;ai.react-=dt;ai.dodgeT-=dt;
     if(ai.think<=0){
       ai.think=.15+R()*.15;
-      let best=null,bsc=1e9;
+      let best=null,bsc=1e9;const call=this.callOf(b);
       for(const u of this.units){
         if(!u.alive||u.team===b.team||!this.visibleTo(u,b))continue;
         const d=dist(b.x,b.y,u.x,u.y);
@@ -569,15 +630,18 @@ class World{
         if(d>maxD)continue;
         let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
         if(this.ball&&this.ball.carrier===u)s*=.4;
+        if(call){if(call.kind==='help')s=dist(call.u.x,call.u.y,u.x,u.y)+s*.35;else s*=.8;}
         if(this.teams&&bs.focus)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
         if(s<bsc){bsc=s;best=u;}
       }
       for(const t of this.turrets){if(t.team===b.team)continue;const d=dist(b.x,b.y,t.x,t.y)*1.4;if(d<700&&d<bsc){bsc=d;best=t;}}
+      // Zu Hilfe eilen geht vor: Gegner außerhalb der Reichweite unterwegs links liegen lassen
+      if(best&&call&&call.kind==='help'&&dist(b.x,b.y,call.u.x,call.u.y)>330&&dist(b.x,b.y,best.x,best.y)>br.range)best=null;
       ai.tgt=best;
       ai.goal=this.botGoal(b);
       // Gedächtnis (ab Stufe 3): Verschwindet ein Gegner im Busch, sucht der Bot dort kurz nach ihm
       if(best&&best.r){ai.seen={x:best.x,y:best.y,vx:best.vx||0,vy:best.vy||0,t:this.time,u:best};}
-      else if(ai.seen&&bs.hunt>0&&this.mode!=='ball'&&!ai.retreat&&!(ai.goal&&ai.goal.stop===4)){
+      else if(ai.seen&&bs.hunt>0&&this.mode!=='ball'&&!ai.retreat&&!(ai.goal&&(ai.goal.stop===4||ai.goal.call||(ai.goal.zone&&!ai.goal.front)))){
         const sn=ai.seen,el=Math.min(1,this.time-sn.t),hx=sn.x+sn.vx*el,hy=sn.y+sn.vy*el;
         if(!sn.u.alive||this.time-sn.t>bs.hunt||dist(b.x,b.y,hx,hy)<50)ai.seen=null;
         else ai.goal={x:hx,y:hy,stop:40,hunt:true};
@@ -608,7 +672,7 @@ class World{
     }else if(tg){
       const dx=tg.x-b.x,dy=tg.y-b.y,d=Math.hypot(dx,dy)||1;
       const clear=b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y);
-      const want=br.range*br.want;
+      const want=br.range*br.want*(ai.call&&ai.call.kind==='attack'?.75:1);
       if(!clear||d>br.range*1.05){[mx,my]=this.steer(b,tg.x,tg.y);if(clear&&d<br.range*1.05){mx*=.6;my*=.6;}}
       else{const f=d>want?1:(d<want*.6?-1:0);mx=dx/d*f+(-dy/d)*ai.strafe*.75;my=dy/d*f+(dx/d)*ai.strafe*.75;}
       if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-dx/d+(-dy/d)*ai.strafe*.5;my=-dy/d+(dx/d)*ai.strafe*.5;}
@@ -640,6 +704,10 @@ class World{
       if(g.box){b.ang=Math.atan2(g.y-b.y,g.x-b.x);
         if(d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
     }
+    // Zonenkampf: auch im Gefecht in den Kreis hinein bzw. darin bleiben
+    if(tg&&!grab&&ai.goal&&ai.goal.zone&&!ai.goal.front){const g=ai.goal,h=this.hold,dz=dist(b.x,b.y,g.x,g.y);
+      if(dz>h.r*.85){const[sx,sy]=this.steer(b,g.x,g.y),k=dz>330?.85:.65;mx=mx*(1-k)+sx*k;my=my*(1-k)+sy*k;}
+      else if(dz>h.r*.45){mx=mx*.6+(g.x-b.x)/dz*.6;my=my*.6+(g.y-b.y)/dz*.6;}}
     // Ausweichen, außer wenn der Bot gerade den Ball holt oder trägt (sonst kommt er nie an)
     if(ai.dodgeT>0&&!carry&&!(grab&&this.mode==='ball')){mx=Math.cos(ai.dodge);my=Math.sin(ai.dodge);}
     // Gefahren meiden: gegnerische Lava- und Sturmfelder sowie einschlagende Bomben
@@ -825,6 +893,11 @@ class World{
       if(this.timeLeft<=0){const s=this.score;this.finish({winTeam:s[0]>s[1]?0:s[1]>s[0]?1:-1});}
       return;
     }
+    if(this.hold){
+      this.zoneUpdate(dt);
+      if(!this.over&&this.timeLeft<=0){const p=this.hold.p,d=p[0]-p[1];this.finish({winTeam:Math.abs(d)<.5?-1:d>0?0:1});}
+      return;
+    }
     if(this.mode==='bounty'&&this.timeLeft<=0){
       const s=this.score;this.finish({winTeam:s[0]>s[1]?0:s[1]>s[0]?1:-1});
     }
@@ -832,9 +905,11 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;
-    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone),goals:u.goals}));
+    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT)}));
     if(res.winTeam===undefined)res.winTeam=-1;
     this.result=res;this.ev('over',{});
+    // Schluss-Emotes der Bots: Sieger jubeln, Verlierer weinen oder gratulieren
+    for(const u of this.units)if(u.isBot&&u.alive&&R()<.6)this.ev('emo',{id:u.id,i:!this.teams||res.winTeam===u.team?(R()<.6?0:5):res.winTeam===-1?5:(R()<.6?3:5)});
   }
 
   /* ---------- Netz-Schnappschuss ---------- */
@@ -851,6 +926,7 @@ class World{
       z:this.zones.map(z=>[r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team]),
       tr:this.turrets.map(t=>[t.id,r(t.x),r(t.y),r(t.ang*100),r(t.hp),r(t.maxHp),t.team]),
       bl:this.ball?[r(this.ball.x),r(this.ball.y),this.ballCarrierId(),r(this.ball.vx),r(this.ball.vy)]:null,
+      hd:this.hold?[r(this.hold.x),r(this.hold.y),this.hold.own,this.hold.cont?1:0,this.hold.next?1:0,r(this.hold.nx),r(this.hold.ny),r(this.hold.left*10),r(this.hold.p[0]*10),r(this.hold.p[1]*10)]:null,
       sc:this.score.slice(),cd:this.countdown?[this.countdown.team,r(this.countdown.left*10)]:null,tl:r(this.timeLeft*10)
     };
   }

@@ -1,7 +1,7 @@
 {
   "name": "Arena Clash",
   "short_name": "Arena Clash",
-  "description": "Arena-Brawler mit 16 Brawlern, 4 Modi, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.",
+  "description": "Arena-Brawler mit 16 Brawlern, 5 Modi, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

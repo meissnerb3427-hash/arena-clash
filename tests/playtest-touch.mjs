@@ -97,6 +97,7 @@ await pg.evaluate(() => {
     }
     if (!goal && v.mode === 'gems') { const gm = v.pickups.filter(p => p.kind === 'gem').sort((a, c) => dist(me.x, me.y, a.x, a.y) - dist(me.x, me.y, c.x, c.y))[0];
       if (me.gems >= 6 && me.spawn) { goal = me.spawn; why = 'Steine sichern'; } else if (gm) { goal = gm; why = 'Edelstein'; } else { goal = { x: cx, y: cy }; why = 'Mine'; } }
+    if (!goal && v.hold) { const h = v.hold, z = h.next && h.left < 2.5 ? { x: h.nx, y: h.ny } : { x: h.x, y: h.y }, s = v.time * .8 + me.id; goal = { x: z.x + Math.cos(s) * 50, y: z.y + Math.sin(s) * 50 }; why = dist(me.x, me.y, h.x, h.y) < h.r ? 'Zone halten' : 'zur Zone'; }
     if (!goal && v.mode === 'ball') { const B = v.ball, gy = me.team === 0 ? T * .4 : v.MH * T - T * .4;
       if (iCarry) { goal = { x: cx, y: gy }; why = 'aufs Tor'; } else if (carrier == null || v.units.find(u => u.id === carrier && u.team !== me.team)) { goal = { x: B.x, y: B.y }; why = 'Ball'; }
       else { goal = { x: cx, y: (B.y + gy) / 2 }; why = 'mitlaufen'; } }
@@ -136,8 +137,9 @@ const all = () => Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y
 const down = async (id, x, y) => { fingers[id] = { x, y }; await send('touchStart', all()); };
 const move = async (id, x, y) => { fingers[id] = { x, y }; await send('touchMove', all()); };
 const up = async id => { const p = fingers[id]; if (!p) return; delete fingers[id]; await send('touchEnd', [{ id, x: p.x, y: p.y }]); };
-const ML = { x: Math.round(W * .17), y: Math.round(H * .70) };      // linker Daumen
-const AR = { x: Math.round(W * .70), y: Math.round(H * .68) };      // rechter Daumen (Zielen)
+// Daumen liegen dort, wo das Spiel die Kreise zeigt (links laufen, rechts zielen, Stern = Super)
+const pos = await pg.evaluate(() => { const u = window.__ac.ui, p = o => ({ x: Math.round(o.x), y: Math.round(o.y) }); return { ML: p(u.moveHome), AR: p(u.aimHome), SB: p(u.superBtn) }; });
+const { ML, AR, SB } = pos;
 const stats = { shots: 0, taps: 0, supers: 0, stuck: 0, deathsSeen: 0, whys: {} };
 let lastPos = null, stillT = 0, firstDeathShot = false, lastLog = 0, lastShot = 0, moving = false;
 const shotsAt = [3, 25, 55, 90];
@@ -164,7 +166,7 @@ while (Date.now() - tStart < 210000) {
       await move(1, AR.x + dx * len, AR.y + dy * len); await pg.waitForTimeout(40); await up(1); }
     stats.shots++; }
   // Super: Stern-Knopf berühren, in Zielrichtung ziehen, loslassen
-  if (st.doSup && st.aimW) { const sb = { x: W - 84, y: H - Math.min(205, H * .47) }; const [dx, dy] = norm(st.aimW[0], st.aimW[1]);
+  if (st.doSup && st.aimW) { const sb = SB; const [dx, dy] = norm(st.aimW[0], st.aimW[1]);
     await down(2, sb.x, sb.y); await pg.waitForTimeout(40); await move(2, sb.x + dx * 50, sb.y + dy * 50); await pg.waitForTimeout(40);
     await move(2, sb.x + dx * 85, sb.y + dy * 85); await pg.waitForTimeout(60); await up(2); stats.supers++; }
   stats.whys[st.why] = (stats.whys[st.why] || 0) + 1;

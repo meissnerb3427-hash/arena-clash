@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.VERSION = '3.1.1';
+AC.VERSION = '3.2.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
@@ -87,14 +87,20 @@ AC.THEME_KEYS = Object.keys(AC.MAP_THEMES);
 // Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
 AC.HEAL_ITEM = { amount:.35, every:18, first:10 };
 
+// time = Spielzeit in Sekunden (0 = ohne Zeitlimit), goal = kurze Aufgabe beim Start (die ersten Male statt des Kartennamens)
 AC.MODES = {
-  showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a'},
-  gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff'},
-  bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a'},
-  ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schnapp dir den Ball und schieß ihn ins gegnerische Tor. 2 Tore gewinnen.', teams:true, color:'#3fd6c0'}
+  showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a', time:0, goal:'Überlebe als Letzter!'},
+  gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff', time:150, goal:'Sammelt 10 Edelsteine!'},
+  bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a', time:120, goal:'Besiegt Gegner für Sterne!'},
+  ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schießt den Ball ins gegnerische Tor. Wer 2 Tore hat, gewinnt.', teams:true, color:'#3fd6c0', time:150, goal:'Schießt 2 Tore!'},
+  zone:    {name:'Zonenkampf',    short:'3 gegen 3',         desc:'Haltet die wandernde Zone. Wer zuerst 100 % hat, gewinnt.', teams:true, color:'#ff7f50', time:150, goal:'Haltet den Kreis!'}
 };
 /* Torjagd: Ball und Tore (Tor = Lücke in der Randmauer, Kacheln GOAL_X0..GOAL_X1) */
-AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, time:150, goalX0:8, goalX1:12};
+AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, goalX0:8, goalX1:12};
+/* Zonenkampf: Kreis auf der Mittellinie (für beide Teams gleich weit), der zwischen drei Stellen wandert.
+   rate = Prozent pro Sekunde, extra = Zuschlag je weiterem Mitspieler Vorsprung, contested = Faktor, wenn auch Gegner drinstehen (die Mehrheit zählt)
+   first/move = Sekunden bis zum (ersten/nächsten) Wechsel, warn = so lange vorher wird die nächste Stelle gezeigt, spots = Spalten der Karte */
+AC.ZONE = {r:122, rate:2.3, extra:.2, contested:.4, first:34, move:26, warn:5, spots:[4,10,16]};
 AC.MODE_KEYS = Object.keys(AC.MODES);
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */
@@ -103,6 +109,20 @@ AC.STYLE_SPEED = {pellet:820,snipe:1250,bolt:1350,thorn:950,volt:1500,flame:650,
   smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900};
 AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus'];
 AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado'];
+
+/* Emotes: Sprechblase über dem Kopf (Tasten 1–8 oder Blasen-Knopf). face = Gesicht des eigenen Brawlers, txt = Kurztext.
+   call = Ruf, den auch die Bots im eigenen Team verstehen: attack = mitstürmen, help = zu Hilfe kommen */
+AC.EMOTES = [
+  {name:'Lachen',       face:'laugh'},
+  {name:'Verliebt',     face:'love'},
+  {name:'Wütend',       face:'angry'},
+  {name:'Weinen',       face:'cry'},
+  {name:'Daumen hoch',  icon:'thumb'},
+  {name:'Gut gespielt', txt:'GG!',      color:'#8a3cff'},
+  {name:'Angriff',      txt:'ANGRIFF!', color:'#e8402f', call:'attack'},
+  {name:'Hilfe',        txt:'HILFE!',   color:'#1f7fe0', call:'help'}
+];
+AC.EMOTE = { cool:1.2, show:2.2, call:7 };   // Sekunden: Mindestabstand, Anzeigedauer, so lange folgen Bots einem Ruf
 
 AC.BOT_NAMES = ['Blitzkopf','Kralle','Zora','Rumpel','Pixel','Bolzen','Kiki','Wumms','Fuchs','Nebel','Tornado','Keks','Raketa','Brummi','Zack','Luna'];
 

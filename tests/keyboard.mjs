@@ -91,6 +91,18 @@ await pg.mouse.up();
 let drops = 0; let prev = aStart; for (const a of ammoTrace) { if (a < prev - .5) drops++; prev = a; }
 ok(drops >= 3 && ammoTrace[0] > aStart - 1.5, `Gehaltene Maustaste: 1 Schuss sofort, dann Dauerfeuer (${drops} Schüsse in 1,2 s, Munition ${aStart.toFixed(2)} → ${ammoTrace.join(' ')})`);
 
+// 6b) Emotes: Ziffer = sofort, E = Auswahl auf/zu, Escape schließt nur die Auswahl
+await pg.evaluate(() => { const m = window.__ac.S.me; m.alive = true; m.hp = m.maxHp; m.shieldUntil = window.__ac.S.view.time + 20; });
+await pg.keyboard.press('Digit3'); await pg.waitForTimeout(120);
+st = await pg.evaluate(() => ({ e: window.__ac.S.me._emo, on: document.getElementById('emoPanel').classList.contains('on') }));
+ok(st.e === 2 && !st.on, `Taste 3 zeigt sofort das Emote „Wütend“ (${st.e})`);
+await pg.keyboard.press('KeyE'); await pg.waitForTimeout(150);
+ok(await on('emoPanel'), 'E öffnet die Emote-Auswahl');
+await pg.screenshot({ path: OUT + '03-emotes.png' });
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(120);
+st = await pg.evaluate(() => ({ on: document.getElementById('emoPanel').classList.contains('on'), p: document.getElementById('pause').classList.contains('on') }));
+ok(!st.on && !st.p, 'Escape schließt die Auswahl, ohne zu pausieren');
+
 // 7) Aufgeben mit Sicherheitsfrage (Testprofil mit Trophäen)
 await pg.evaluate(() => window.__ac.setP({ trophies: 20 }));
 const tro0 = await pg.evaluate(() => window.__ac.P.trophies);

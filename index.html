@@ -71,6 +71,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #home .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
 #home h1{font-size:clamp(34px,6vw,64px);margin:0;color:var(--y);text-shadow:0 4px 0 #b3600f,0 8px 0 rgba(0,0,0,.35);transform:rotate(-2deg);line-height:1}
 #show{width:100%;max-width:360px;aspect-ratio:1;margin:0 auto}
+/* Große Menüfiguren: Zeichenfläche ragt über ihren Platz hinaus (siehe animPortrait), Texte daneben bleiben davor */
+.fig{transform:scale(1.55);pointer-events:none}
+.pic{transform:scale(1.35);pointer-events:none}
+#home .bname,#home .brole,.dbody>:not(.fig),#result>:not(.fig),.bc .n,.bc .r{position:relative;z-index:1}
 #home .bname{text-align:center;font-size:34px;margin-top:-10px}
 #home .brole{text-align:center;font-family:system-ui;font-weight:800;opacity:.8}
 #home .col{display:flex;flex-direction:column;gap:12px}
@@ -107,6 +111,20 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #home .modebtn{min-height:48px;padding:3px 12px;font-size:19px}
 }
 @media (max-width:640px){#installBtn{font-size:0;gap:0;padding:4px 10px}}
+/* Handy hoch: Figur oben, Knöpfe darunter über die ganze Breite */
+@media (max-width:560px) and (min-height:501px){
+  #home .top{justify-content:center}#home .top .grow{display:none}
+  #home .main{grid-template-columns:minmax(0,1fr);align-content:center;gap:clamp(8px,2.4vh,22px)}
+  #show{max-width:min(260px,30vh)}
+  #home .bname{font-size:30px}
+  #home .right{width:100%;max-width:440px;margin:0 auto;gap:clamp(9px,1.7vh,14px)}
+  #home .modebtn{justify-content:center}
+}
+/* Kleinstes Handy hoch (320 breit): Kopfzeile bleibt zweizeilig */
+@media (max-width:359px) and (min-height:501px){
+  #home .top{gap:6px}#home .top .pill{font-size:17px;padding:3px 10px}#home .top .lvlchip{padding:2px 4px}#home .icon-btn{width:44px;height:44px}#home .top #installBtn{font-size:0;gap:0;padding:4px 9px;height:44px}
+  #home .main{gap:8px}#home .right{gap:8px}#show{max-width:min(260px,21vh)}#home .bname{font-size:26px}#home .right .btn.big{font-size:30px;padding:6px 16px}#home .right .btn{padding:6px 16px}
+}
 </style>
 <div id="home" class="scr">
   <div class="top">
@@ -124,7 +142,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <div class="road" id="road"></div>
     </div>
     <div>
-      <canvas id="show" width="360" height="360"></canvas>
+      <canvas id="show" class="fig" width="600" height="600"></canvas>
       <div class="bname" id="bName">Funke</div>
       <div class="brole" id="bRole">Kämpfer</div>
     </div>
@@ -146,8 +164,12 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .bc canvas{width:96px;height:96px;display:block;margin:0 auto}
 .bc .n{font-size:20px}
 .bc .r{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bc .lock{position:absolute;inset:0;background:rgba(10,5,30,.72);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;gap:2px}
-.detail{background:rgba(0,0,0,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.bc .lock{position:absolute;inset:0;z-index:2;background:rgba(10,5,30,.72);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;gap:2px}
+.dbody>h2,.dbody>.sub{text-align:center}
+.detail{background:rgba(0,0,0,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+/* Text scrollt, der Knopf darunter bleibt immer sichtbar */
+.dbody{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;flex:0 1 auto;margin:-14px -14px 0;padding:14px 14px 4px}
+#bdetail>.btn{flex:none}
 .detail canvas{width:160px;height:160px;margin:0 auto}
 .stat{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;font-size:16px}
 .stat .b{height:12px;background:#120a33;border-radius:8px;overflow:hidden}
@@ -156,7 +178,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .ab b{color:var(--y);font-weight:400;font-size:17px}
 .ab p{margin:3px 0 0;font-family:system-ui;font-weight:600;font-size:14px;opacity:.9}
 @media (min-width:701px){.grid{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}.bc canvas{width:80px;height:80px}.bc .n{font-size:18px}.bc .lock{font-size:16px;white-space:nowrap}}
-@media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr)}.detail canvas{width:110px;height:110px}
+@media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}.detail canvas{width:110px;height:110px}
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.bc{padding:4px 3px 6px;border-radius:12px}.bc canvas{width:62px;height:62px}
   .bc .n{font-size:15px}.bc .r{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bc .lock{font-size:13px;text-align:center}}
 @media (max-height:430px){.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:7px}.bc{padding:3px 3px 5px}.bc canvas{width:56px;height:56px}
@@ -164,7 +186,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Handy quer: Liste links, Details rechts, beide scrollen getrennt. Der AUSWÄHLEN-Knopf bleibt immer unten sichtbar */
 @media (max-height:500px) and (min-width:520px){#brawlers .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;margin-top:6px}
   #brawlers .top h2{font-size:26px}.detail{padding:10px;gap:6px}.detail h2{font-size:24px}.stat{font-size:14px}.ab p{font-size:13px}}
-#bdetail>.btn{position:sticky;bottom:0;flex:none;z-index:1}
+/* Kleine Bildschirme: Bild links, Name und Werte rechts daneben, damit nichts hinter dem Knopf verschwindet */
+@media (max-width:700px),(max-height:500px){.dbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-content:start}
+  .dbody>.fig{grid-column:1;grid-row:1/7;align-self:center}.dbody>h2,.dbody>.sub{text-align:left}.dbody>.ab{grid-column:1/-1}.stat{font-size:14px;gap:6px}}
+@media (max-width:640px) and (max-height:500px){.stat{grid-template-columns:minmax(0,1fr)}.stat .b{display:none}.dbody>.sub{font-size:12px}}
 </style>
 <div id="brawlers" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span></div>
@@ -173,12 +198,19 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 
 <!-- ===== Modi ===== -->
 <style>
-.modes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-content:center;max-width:1000px;margin:0 auto;width:100%}
+.modes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-content:center;max-width:1000px;margin:0 auto;width:100%}
 .mc{border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
 .mc canvas{width:90px;height:90px;margin:0 auto}
 .mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .mc p{font-family:system-ui;font-weight:700;font-size:14px;margin:6px 0 0}
 .mc.sel{outline:4px solid var(--y)}
+.mc .new{position:absolute;top:8px;right:8px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}
+.mc{position:relative}
+/* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: drei flache Karten je Reihe */
+@media (max-width:560px){.modes{grid-template-columns:1fr;gap:10px}.mc{display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 12px}
+  .mc canvas{width:64px;height:64px;grid-row:1/4;margin:0}.mc .n{font-size:22px}.mc p{font-size:13px;margin:2px 0 0}}
+@media (max-height:500px) and (min-width:561px){.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mc{flex:0 0 calc(33.33% - 7px);padding:7px 8px 8px}.mc canvas{width:48px;height:48px}.mc .n{font-size:20px}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:2px 0 0}}
+@media (max-height:350px) and (min-width:561px){.modes{gap:9px 10px}.mc{padding:4px 8px 5px}.mc canvas{width:38px;height:38px}.mc .n{font-size:18px}.mc .s{display:none}.mc .new{font-size:12px}}
 </style>
 <div id="modes" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2></div>
@@ -262,7 +294,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #result .btn{min-height:40px;padding:4px 18px;font-size:19px}#result .btn.big{font-size:22px;padding:4px 22px}}
 </style>
 <div id="result" class="scr">
-  <canvas id="rCv" width="240" height="240" aria-hidden="true"></canvas>
+  <canvas id="rCv" class="fig" width="380" height="380" aria-hidden="true"></canvas>
   <div id="rSub" class="sub"></div>
   <div id="rTitle">SIEG!</div>
   <div id="rDelta"></div>
@@ -284,12 +316,23 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .seg button{font-size:16px;padding:6px 10px;border-radius:10px;border:3px solid #120a33;background:#5a4a9a;color:#fff;min-height:44px}
 .seg button.on{background:var(--y);color:var(--ink)}
 #pauseBtn{position:fixed;top:calc(8px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none}
+/* Emotes: Blasen-Knopf neben der Pause (schmale Bildschirme: darunter) und Auswahl mit 8 Bildern */
+#emoBtn{position:fixed;top:calc(8px + var(--st));left:calc(64px + var(--sl));z-index:5;display:none}
+#emoPanel{position:fixed;top:calc(64px + var(--st));left:calc(8px + var(--sl));z-index:6;display:none;grid-template-columns:repeat(4,64px);gap:6px;padding:8px;background:rgba(18,10,51,.88);border:3px solid #120a33;border-radius:18px}
+#emoPanel.on{display:grid}
+#emoPanel button{position:relative;width:64px;height:58px;padding:0;border:3px solid #120a33;border-radius:14px;background:#fff;overflow:hidden;touch-action:manipulation}
+#emoPanel button:hover,#emoPanel button:focus-visible{background:#fff3c4}
+#emoPanel canvas{position:absolute;inset:0;width:100%;height:100%}
+#emoPanel b{position:absolute;left:4px;top:1px;font-size:12px;color:#7a70a8;font-weight:400}
+.touch #emoPanel b{display:none}
+@media (max-width:560px){#emoBtn{top:calc(64px + var(--st));left:calc(8px + var(--sl))}#emoPanel{top:calc(120px + var(--st))}}
 #rotate{position:fixed;inset:0;z-index:30;background:var(--bg2);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
 </style>
 <div class="modal" id="settings"><div class="box">
   <h2>Einstellungen</h2>
   <label class="sub" for="sName">Name</label><input type="text" id="sName" maxlength="12" autocomplete="off">
   <div class="tog">Sound <div class="seg" data-key="sound"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+  <div class="tog">Musik <div class="seg" data-key="music"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Vibration <div class="seg" data-key="vib"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Bildschirmwackeln <div class="seg" data-key="shake"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
@@ -311,6 +354,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="row" style="justify-content:center"><button class="btn red" id="cYes">JA</button><button class="btn gray" id="cNo">NEIN</button></div>
 </div></div>
 <button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<button class="icon-btn" id="emoBtn" aria-label="Emotes" aria-expanded="false" aria-controls="emoPanel"><svg viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4.5V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><circle cx="8.6" cy="8.2" r="1.5" fill="#2a1d63"/><circle cx="15.4" cy="8.2" r="1.5" fill="#2a1d63"/><path d="M8 11.4c1.6 2.6 6.4 2.6 8 0" fill="none" stroke="#2a1d63" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<div id="emoPanel" role="group" aria-label="Emote auswählen"></div>
 <div id="rotate"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 1 4-7M21 12a9 9 0 0 1-4 7"/></svg>
   <div style="font-size:26px">Dreh dein Handy quer</div><div class="sub">So siehst du mehr von der Arena.</div><button class="btn sm gray" id="rotOk">TROTZDEM SPIELEN</button></div>
 <div class="toast" id="toast"></div>
