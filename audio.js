@@ -83,6 +83,7 @@ const S={
   super:v=>{tone('sawtooth',200,1200,.35,.12*v);noise(.3,.2*v,'bandpass',800,3000);},
   heal:v=>{[392,523,659].forEach((f,i)=>tone('sine',f,0,.25,.12*v,i*.08));},
   click:v=>tone('triangle',800,500,.06,.15*v),
+  tick:v=>{tone('sine',1180,1180,.12,.2*v);tone('triangle',2360,2360,.05,.06*v);},   // die letzten zehn Sekunden vor Mitternacht
   kick:v=>{tone('sine',150,60,.12,.45*v);noise(.07,.3*v,'lowpass',1800,400);},
   bounce:v=>{tone('sine',240,140,.06,.18*v);},
   goal:v=>{noise(.9,.25*v,'bandpass',900,2400);[523,659,784,1046,1318,1568].forEach((f,i)=>tone('triangle',f,0,.22,.18*v,i*.07));tone('square',1046,0,.5,.1*v,.45);},
@@ -96,6 +97,9 @@ const S={
   rankup:v=>{[523,659,784,1046].forEach((f,i)=>{tone('triangle',f,0,.3,.17*v,i*.1);tone('sine',f*2,0,.22,.05*v,i*.1);});[1046,1318,1568].forEach(f=>tone('triangle',f,0,.7,.1*v,.44));noise(.5,.06*v,'highpass',7000,0,.44);},
   buy:v=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.07));noise(.35,.07*v,'highpass',6000,0,.2);},
   gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
+  // Silvester: Rakete steigt auf (leises Pfeifen), Knall mit Knistern
+  rocket:v=>{tone('sine',620,1750,.55,.05*v);noise(.5,.07*v,'bandpass',1500,3600);},
+  pop:v=>{noise(.3,.34*v,'lowpass',1100,110);tone('sine',130,42,.24,.3*v);for(let i=0;i<7;i++)noise(.05,(.11-.011*i)*v,'highpass',4200,0,.16+i*.07+Math.random()*.05);},
   start:v=>{[392,523].forEach((f,i)=>tone('square',f,0,.15,.12*v,i*.15));tone('square',784,0,.4,.14*v,.3);}
 };
 A.names=Object.keys(S);

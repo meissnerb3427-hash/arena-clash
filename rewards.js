@@ -12,7 +12,7 @@ AC.COINS={
   kill:1,killMax:10,               // je besiegtem Gegner, höchstens so viele je Runde
   friends:1.25,                    // mit mindestens einem Freund in der Runde
   task:60,allTasks:70,             // je Tagesaufgabe, und zusätzlich für alle drei
-  gift:200,                        // liegt im Weihnachtsgeschenk
+  gift:200,party:100,              // liegt im Weihnachtsgeschenk bzw. im Silvestergeschenk
   tut:50,                          // einmal für die Einführung auf dem Trainingsplatz
   bossPart:14,bossFirst:40         // Bosskampf: bei einer Niederlage zusätzlich je nach Schaden am Boss; einmal für jede neu besiegte Stufe
 };
@@ -131,9 +131,22 @@ AC.season=function(d=new Date()){
   if(AC.forceSeason!==null)return AC.forceSeason||null;
   const m=d.getMonth()+1,t=d.getDate();return m===12||(m===1&&t<=6)?'xmas':null;
 };
+/* Silvester: vom 31. Dezember bis 2. Januar das Jahr, das gefeiert wird (z. B. 2027), sonst 0. Liegt mitten in der Weihnachtszeit und läuft zusätzlich zu ihr.
+   AC.forceNewYear (Tests, ?season=silvester) hat Vorrang */
+AC.forceNewYear=null;
+AC.newYear=function(d=new Date()){
+  const m=d.getMonth()+1,t=d.getDate(),y=d.getFullYear()+(m>6?1:0);
+  return(AC.forceNewYear===null?m===12&&t===31||m===1&&t<=2:AC.forceNewYear)?y:0;
+};
+/* Text für das Band auf dem Startbildschirm: Countdown bis Mitternacht, danach der Gruß */
+AC.newYearText=function(y,d=new Date()){
+  const s=Math.ceil((new Date(y,0,1)-d)/1000),z=n=>String(n).padStart(2,'0');
+  return s<=0?'Frohes neues Jahr '+y+'!':s>=172800?'Noch '+Math.floor(s/86400)+' Tage bis '+y:s>60?'Noch '+Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60)+' bis '+y:s>1?'Noch '+s+' Sekunden!':'Noch 1 Sekunde!';
+};
 
 /* ================= Skins =================
-   Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk), 4 = Sternen-Look (Rang Gold), 5 = Krone (Rang Meister).
+   Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk), 4 = Sternen-Look (Rang Gold), 5 = Krone (Rang Meister),
+   6 = Partyhut (aus dem Silvestergeschenk).
    c = Körperfarben [Grundfarbe, dunkel, hell], m = weitere Farben austauschen (alt: neu, siehe C() in render.js), hat = andere Kopfbedeckung */
 const P1=200,P2=400;
 const S=(name,price,c,m)=>({name,price,c,m});
@@ -187,9 +200,9 @@ AC.SKINS={
     S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034','rgba(20,80,20,.45)':'rgba(130,30,80,.4)'}),
     S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})]
 };
-AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;
+AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;AC.SKIN_PARTY=6;
 for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}},
-  {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}});
+  {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}},{name:'Party-'+BR[k].name,price:0,season:'party',hat:'party',m:{}});
 /* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung, stars = Sternenhimmel auf dem Körper (wird gemerkt) */
 const LOOK={};
 AC.look=function(type,i){
@@ -199,12 +212,13 @@ AC.look=function(type,i){
 AC.skinName=(type,i)=>i&&AC.SKINS[type][i-1]?AC.SKINS[type][i-1].name:'Standard';
 /* Gültige Skin-Nummer (Netz-Nachrichten und alte Speicherstände) */
 AC.validSkin=(type,i)=>{i=i|0;return i>0&&AC.SKINS[type]&&i<=AC.SKINS[type].length?i:0;};
-/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas'], Rang-Looks nach P.st */
+/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas','party'], Rang-Looks nach P.st */
 AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.rank?AC.rankOf(P,type)>=s.rank:s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
 /* Was trägt der Spieler gerade? */
 AC.wornSkin=(P,type)=>{const i=AC.validSkin(type,(P.skin||{})[type]);return AC.ownsSkin(P,type,i)?i:0;};
-/* Bots tragen manchmal einen Skin, zur Weihnachtszeit gern die Mütze */
+/* Bots tragen manchmal einen Skin, zur Weihnachtszeit gern die Mütze und an Silvester den Partyhut */
 AC.botSkin=function(type,rnd=Math.random){
+  if(AC.newYear()&&rnd()<.55)return AC.SKIN_PARTY;
   if(AC.season()==='xmas'&&rnd()<.55)return AC.SKIN_XMAS;
   return rnd()<.35?1+Math.floor(rnd()*2):0;
 };

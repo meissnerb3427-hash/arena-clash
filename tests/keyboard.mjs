@@ -50,6 +50,10 @@ ok(st.s === 'home' && st.mode === MK[1], `Enter auf Modus 2 wählt ${MK[1]} und 
 // 3) Einstellungen mit Escape schließen
 await pg.click('#setBtn'); await pg.waitForTimeout(250);
 ok(await on('settings'), 'Einstellungen offen');
+// Lichtblitze: Normal oder Sanft, gilt sofort und bleibt gespeichert. „Fortschritt löschen“ setzt alles zurück, auch die Farben
+const seg = (k, v) => pg.click(`#settings .seg[data-key="${k}"] button[data-v="${v}"]`), soft = () => pg.evaluate(() => [AC.soft, JSON.parse(localStorage.arenaclash2_profile).settings.flash, AC.COL.ally].join());
+const col0 = await pg.evaluate(() => AC.COL.ally); ok(await soft() === `false,1,${col0}`, 'Lichtblitze stehen auf Normal'); await seg('flash', 0); await seg('cb', 1); const s1 = await soft(); ok(s1.startsWith('true,0,') && !s1.endsWith(col0), 'Lichtblitze auf Sanft und Farben auf Farbenblind gelten sofort');
+await pg.click('#resetBtn'); await pg.click('#cYes'); await pg.waitForTimeout(150); ok(await soft() === `false,1,${col0}`, 'Fortschritt löschen stellt auch Lichtblitze und Farben zurück'); await pg.evaluate(m => { __ac.P.seen.tut = 1; __ac.P.special = 0; __ac.P.mode = m; }, MK[1]); await pg.click('#setBtn'); await pg.waitForTimeout(150);
 await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
 ok(!(await on('settings')), 'Escape schließt die Einstellungen');
 

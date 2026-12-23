@@ -1,5 +1,5 @@
 /* Arena Clash – Offline-Cache. Bei jeder neuen Version VERSION hochzählen. */
-const VERSION='ac2-v17';
+const VERSION='ac2-v18';
 const FILES=['./','./index.html','./manifest.webmanifest','./lilita-one.woff2','./peerjs.min.js',
   './data.js','./rewards.js','./world.js','./boss.js','./special.js','./audio.js','./render.js','./client.js','./net.js','./main.js',
   './icon-192.png','./icon-512.png'];

@@ -24,7 +24,7 @@ Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone.
 - Dazu kommen jeden Tag drei Aufgaben. Alle Spieler haben am selben Tag dieselben, ihr könnt sie also zusammen machen.
 - Mit Münzen kaufst du in der Brawler-Auswahl neue Looks (zwei je Brawler). Antippen heißt anprobieren, bezahlt wird erst mit KAUFEN.
 - Es gibt kein echtes Geld im Spiel und keine Glücksboxen, und kein Skin macht stärker.
-- Vom 1. Dezember bis 6. Januar liegt auf dem Startbildschirm ein Geschenk.
+- Vom 1. Dezember bis 6. Januar liegt auf dem Startbildschirm ein Geschenk, an Silvester ein zweites. Am 31. Dezember zählt das Spiel bis Mitternacht herunter, und dann gibt es Feuerwerk, auch mitten in der Runde.
 
 ## Ränge und Statistik
 - Jede Runde bringt dem Brawler, den du spielst, Rangpunkte, auch wenn du verlierst. Es geht von Bronze über Silber, Gold, Platin und Diamant bis Meister. Punkte gehen nie verloren.
@@ -56,7 +56,7 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss. Steht es nach zwei Minuten gleich, gewinnt in der Verlängerung das nächste Tor.
 - Trainingsplatz: Taste B oder der Knopf *BRAWLER* wechselt die Figur.
 - Zonenkampf: Im Kreis stehen bringt Prozente. Die Zone wandert, der gelb gestrichelte Kreis zeigt, wohin.
-- Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Farben für Farbenblinde
+- Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Lichtblitze (Normal oder Sanft), Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

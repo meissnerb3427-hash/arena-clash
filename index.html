@@ -71,7 +71,7 @@ h2{margin:0;font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .sub{font-family:system-ui,sans-serif;font-weight:700;opacity:.8;font-size:14px}
 input[type=text]{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:3px solid #1a0f3a;background:#fff;color:#1a0f3a;width:100%;min-height:48px;text-transform:none}
 input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;max-width:90vw;text-align:center;pointer-events:none}.toast.up{bottom:auto;top:calc(10px + var(--st))}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;width:max-content;max-width:90vw;text-align:center;pointer-events:none}.toast.up{bottom:auto;top:calc(10px + var(--st))}
 </style>
 </head>
 <body>
@@ -83,7 +83,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #home .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
 #home h1{font-size:clamp(34px,6vw,64px);margin:0;color:var(--y);text-shadow:0 4px 0 #b3600f,0 8px 0 rgba(0,0,0,.35);transform:rotate(-2deg);line-height:1}
 #show{width:100%;max-width:360px;aspect-ratio:1;margin:0 auto}
-#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#snow,#result>#winCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#nyCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}#result>#winCv{z-index:0}
 .figbox{position:relative}
 .icon-btn{position:relative}.badge{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#e8402f;border:3px solid #120a33;font-size:14px;font-weight:400;line-height:18px;color:#fff}.badge.ok{background:#3dbb3a}.badge:empty{display:none}
 .ci{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
@@ -111,7 +111,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #toBrawlers{position:relative}#toBrawlers .new{position:absolute;top:-9px;right:-6px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}#toBrawlers .new[hidden]{display:none}
 /* Geschenk neben der Figur (Weihnachtszeit) */
 #giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:84px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
-#giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}
+#giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}#giftBtn.party svg{filter:hue-rotate(218deg) saturate(1.1)}
+/* Silvester: Band über der Figur mit Countdown oder Gruß */
+#nyBar{position:absolute;left:50%;top:-10px;transform:translateX(-50%) rotate(-1.5deg);z-index:2;white-space:nowrap;background:linear-gradient(#ffe88a,#ffb52e);color:#3a1a00;border:3px solid #120a33;border-radius:12px;padding:3px 14px;font-size:19px;box-shadow:0 4px 0 #120a33;font-variant-numeric:tabular-nums;pointer-events:none}#nyBar[hidden]{display:none}
+@media (max-width:430px) and (min-height:501px),(max-height:430px){#nyBar{top:-2px;font-size:16px;padding:2px 11px}}
 @media (max-height:500px){#tasks .box{gap:6px;padding:12px 16px}#tasks h2{font-size:24px}#taskList .task{font-size:15px;padding:4px 0}#taskList .task .bar{height:8px}#tasks .sub{font-size:12px}#taskClose{min-height:42px;padding:4px}
   .modal{padding:10px}}
 @media (max-height:500px) and (min-width:520px){#gift .box{width:min(740px,100%);display:grid;grid-template-columns:1.15fr 1fr;gap:6px 16px;padding:14px;align-items:center}#giftCv{grid-row:1/4;aspect-ratio:auto;height:100%;object-fit:cover;min-height:0}#gift h2{font-size:24px}#gift .btn{width:100%;font-size:19px;padding:6px 8px;min-height:44px}}
@@ -154,7 +157,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #installBtn{height:44px}
   #home .main{gap:8px}#home .col{gap:8px}
   #show{max-width:min(210px,50vh)}
-  #home .bname{font-size:22px;margin-top:-6px}
+  #home .bname{font-size:22px;margin-top:-6px}#giftBtn{bottom:72px}
   #home .right .btn{font-size:20px;padding:5px 16px;min-height:44px}
   #home .right .btn.big{font-size:28px;padding:4px 16px}
   #home .modebtn{min-height:48px;padding:3px 12px;font-size:19px}
@@ -201,6 +204,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <button class="road" id="tasksHome"></button>
     </div>
     <div class="figbox">
+      <div id="nyBar" hidden></div>
       <button id="giftBtn" hidden aria-label="Weihnachtsgeschenk öffnen"><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="23" ry="4" fill="rgba(0,0,0,.35)"/><rect x="9" y="27" width="46" height="31" rx="4" fill="#e23b46" stroke="#7a0a14" stroke-width="2.5"/><rect x="5" y="18" width="54" height="13" rx="4" fill="#ff5a63" stroke="#7a0a14" stroke-width="2.5"/><path fill="#ffd23f" d="M27 18h10v40H27z"/><path fill="#ffe88a" d="M27 18h10v13H27z"/><path d="M32 18C20 17 14 11 19 6.5 24 2.5 31 9 32 18zM32 18c12-1 18-7 13-11.5C40 2.5 33 9 32 18z" fill="#ffd23f" stroke="#b37a00" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
       <canvas id="show" class="fig" width="600" height="600"></canvas>
       <div class="bname" id="bName">Funke</div>
@@ -234,11 +238,12 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Auswählen bzw. Kaufen und daneben Testen auf dem Trainingsplatz */
 .brow{flex:none;display:flex;gap:8px}.brow .btn{flex:1 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px}.brow .btn.blue{flex:0 0 auto}
 .detail canvas{width:160px;height:160px;margin:0 auto}
-/* Skins: sechs kleine Bilder unter der Figur */
-.skins{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+/* Skins: sieben kleine Bilder unter der Figur */
+.skins{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .skins button{position:relative;padding:2px 2px 4px;border:3px solid #120a33;border-radius:12px;background:linear-gradient(#5a47ad,#33246f);color:#fff;font-size:13px;line-height:1.1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .skins button.on{border-color:var(--y);box-shadow:0 0 0 2px #ffd23f66}
 .skins canvas,.detail .skins canvas{width:52px;height:52px;margin:0}
+.skins canvas{max-width:none}@media (max-width:1180px){.skins{gap:5px}.skins canvas,.detail .skins canvas{width:46px;height:46px}.skins .pr .rb{display:none}.skins button{font-size:12px}}
 .skins .pr{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}.skins .pr .ci{width:1em;height:1em}.skins .own{color:#8dffa0}
 .sname{text-align:center;font-size:17px;color:#ffe9a8;min-height:1.2em}
 .stat{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;font-size:16px}
@@ -265,7 +270,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:3px 0}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}.stat .b{height:7px}}
 @media (max-width:480px),(max-height:500px){.skins{gap:5px}.skins button{font-size:11px;padding:1px 0 3px;border-width:2px;border-radius:10px}.skins .pr .rb{display:none}}
 @media (max-width:359px){#brawlers .wrap{grid-template-rows:minmax(0,1fr) minmax(0,1.45fr);gap:10px}.detail{padding:10px 12px}.dbody>.fig{width:92px!important;height:92px!important}.dbody>h2{font-size:27px}}
-@media (max-width:359px),(max-height:500px) and (max-width:780px){.skins{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px;margin-left:-2px;margin-right:-14px;padding-right:14px}.skins::-webkit-scrollbar{display:none}.skins{min-height:70px}.skins button{flex:0 0 52px}.dbody>.sub .bt{display:none}}
+@media (max-width:359px),(max-height:500px) and (max-width:780px){.skins{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px;margin-left:-2px;margin-right:-14px;padding-right:14px}.skins::-webkit-scrollbar{display:none}.skins{min-height:70px}.skins button{flex:0 0 47px}.dbody>.sub .bt{display:none}}
 @media (max-width:640px) and (max-height:500px){.stats{grid-template-columns:minmax(0,1fr);gap:1px}.stat .b{display:none}.dbody>.sub{font-size:12px}.skins{min-height:60px}.skins button{flex-basis:46px;padding-top:0}.skins canvas,.detail .skins canvas{width:36px;height:36px}.brow{gap:5px}.brow .btn{font-size:16px;padding:6px 7px}}
 </style>
 <div id="brawlers" class="scr">
@@ -465,6 +470,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-height:500px) and (min-width:521px) and (max-width:600px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:1px 5px}#rDelta{font-size:18px}#result .btn.big,#result .btn{font-size:18px;padding:6px 11px}#result>.row{gap:7px}}
 </style>
 <div id="result" class="scr">
+  <canvas id="winCv" aria-hidden="true"></canvas>
   <canvas id="rCv" class="fig" width="380" height="380" aria-hidden="true"></canvas>
   <div id="rSub" class="sub"></div>
   <div id="rTitle">SIEG!</div>
@@ -480,7 +486,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .modal{position:fixed;inset:0;background:rgba(5,2,20,.7);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal.on{display:flex}
 .box{background:linear-gradient(#3b2a85,#22175a);border:4px solid #120a33;border-radius:20px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 0 #120a33;max-height:100%;overflow:auto}
-.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}.tog .seg{flex:none}@media (max-width:359px){#settings .tog{font-size:16.5px;gap:6px}#settings .tog .seg{gap:6px}#settings .tog .seg button{padding-left:8px;padding-right:8px;font-size:14px}}
 /* Fußleiste mit FERTIG bleibt unten sichtbar und verdeckt den Inhalt darunter sauber */
 .mfoot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px 18px;background:linear-gradient(rgba(34,23,90,0),#22175a 30%);z-index:1;display:flex;flex-direction:column;flex:none}
 @media (max-height:500px){#settings .box{gap:8px;padding:12px 16px}#settings h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}#setup .mfoot{bottom:-10px;margin:0 -14px -10px;padding:5px 14px 10px}#setup .mfoot .btn{min-height:42px;padding:4px}}
@@ -548,6 +554,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="tog">Musik <div class="seg" data-key="music"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Vibration <div class="seg" data-key="vib"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Bildschirmwackeln <div class="seg" data-key="shake"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+  <div class="tog">Lichtblitze <div class="seg" data-key="flash"><button data-v="1">Normal</button><button data-v="0">Sanft</button></div></div>
   <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
   <div class="tog">Bots <span class="lvlname" id="lvlName">Stufe 3</span></div>
   <div class="lvls" id="lvls" role="group" aria-label="Bot-Stufe von 1 (sehr leicht) bis 10 (Profi)"></div>
@@ -583,7 +590,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 </div></div>
 <div class="modal" id="gift"><div class="box" style="text-align:center">
   <canvas id="giftCv" width="760" height="330" aria-hidden="true"></canvas>
-  <h2>Frohe Weihnachten!</h2>
+  <h2 id="giftTtl">Frohe Weihnachten!</h2>
   <div class="sub" id="giftTxt"></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn green" id="giftWear">MÜTZEN AUFSETZEN</button><button class="btn gray" id="giftLater">SPÄTER</button></div>
 </div></div>
@@ -622,6 +629,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div id="tut" role="status" hidden><div class="th"><b id="tutN"></b><button id="tutSkip">ÜBERSPRINGEN</button></div><div id="tutTxt"></div><span class="tb"><i id="tutBar"></i></span></div>
 <div id="rotate"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 1 4-7M21 12a9 9 0 0 1-4 7"/></svg>
   <div style="font-size:26px">Dreh dein Handy quer</div><div class="sub">So siehst du mehr von der Arena.</div><button class="btn sm gray" id="rotOk">TROTZDEM SPIELEN</button></div>
+<canvas id="nyCv" aria-hidden="true" hidden></canvas>
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 

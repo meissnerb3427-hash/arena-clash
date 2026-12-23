@@ -17,6 +17,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-23 Arena Clash v3.7 – Ränge und Statistik.md
 - 2026-12-23 Arena Clash v3.8 – Besser mit Freunden, Weltauswahl.md
 - 2026-12-23 Arena Clash v3.9 – Jede Welt spielt sich anders.md
+- 2026-12-23 Arena Clash v3.10 – Silvester, sanfte Lichtblitze.md
 
 ## Schon im Vault
 - (noch keine)
