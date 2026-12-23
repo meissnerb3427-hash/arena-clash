@@ -57,6 +57,8 @@ AC.rankPoints=function(res,me,lvl,best){
 /* P.st = Statistik: k Besiegte, d Tode, dmg Schaden, sup Supers, best = Runden als bester Spieler, sec Spielzeit, run und runMax = Siege in Folge, kMax = meiste Besiegte in einer Runde,
    b = {funke:{p Rangpunkte, n Runden, w Siege}}, m = {gems:{n,w}}. Runden und Siege insgesamt stehen weiter in P.games und P.wins.
    Wer schon vor v3.7 gespielt hat (old), bekommt Punkte für seine bisherigen Runden, verteilt nach den Trophäen je Brawler, höchstens bis kurz vor Meister. news = einmal davon erzählen */
+/* Hat diese Figur die Runde gewonnen? */
+AC.wonRound=(res,u)=>res.mode==='showdown'?u.rank===1:res.winTeam===u.team;
 AC.newStats=()=>({k:0,d:0,dmg:0,sup:0,best:0,sec:0,run:0,runMax:0,kMax:0,b:{},m:{}});
 AC.statsOf=function(P){
   if(P.st)return P.st;

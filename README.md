@@ -7,7 +7,10 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 - Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut)
 
 ## Mit Freunden spielen
-*Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Freie Plätze füllen Bots. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
+*Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
+- Der Gastgeber tippt auf den Spielmodus und stellt die Runde ein: Modus, Welt, Bot-Stufe und ob Bots die freien Plätze füllen. Ohne Bots spielt nur ihr, zum Beispiel ein Duell 1 gegen 1 oder 2 gegen 2.
+- Ab drei Spielern lost der Knopf mit den gekreuzten Pfeilen die Teams neu aus.
+- Der Raum zählt eure Siege mit. Mit **NOCHMAL** geht es ohne Umweg in die nächste Runde.
 
 ## Bosskampf
 Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone. Allein mit zwei Bots oder mit bis zu fünf Freunden.
@@ -29,6 +32,9 @@ Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone.
 - Dein Abzeichen sehen auch deine Freunde, im Raum und im Spiel vor deinem Namen.
 - Tippe auf dem Startbildschirm auf deine Trophäen, dann siehst du deine Statistik: Siege je Modus, Rekorde, Spielzeit und alle Ränge.
 
+## Welten
+Auf der Seite *Spielmodus* suchst du oben die Welt aus: Wiese, Winter, Wüste und so weiter, oder jedes Mal eine andere (Zufall).
+
 ## Trainingsplatz
 Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Auswahl probierst du jeden Brawler aus, auch gesperrte. Dort stehen Puppen, die stillhalten, laufen, sich verstecken oder werfen, und oben siehst du deinen Schaden pro Sekunde. Wer zum ersten Mal spielt, lernt dort in drei kurzen Schritten die Steuerung.
 
@@ -42,4 +48,4 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

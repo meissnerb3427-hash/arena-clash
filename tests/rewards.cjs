@@ -65,6 +65,8 @@ ok('Fortschritt: 70 Tage durchgespielt, Belohnung kommt genau einmal');
 
 /* ----- Jahreszeit */
 const s = (m, d) => AC.season(new Date(2026, m - 1, d)); assert(s(12, 1) === 'xmas' && s(12, 24) === 'xmas' && s(1, 6) === 'xmas' && !s(1, 7) && !s(11, 30) && !s(7, 1));
+// Gewonnen? (Raumwertung) Showdown: nur Platz 1, Teams: das eigene Team, Unentschieden zählt nicht
+{ const W = AC.wonRound; assert(W({ mode: 'showdown' }, { rank: 1 }) && !W({ mode: 'showdown' }, { rank: 2 }) && W({ mode: 'ball', winTeam: 1 }, { team: 1 }) && !W({ mode: 'ball', winTeam: 1 }, { team: 0 }) && !W({ mode: 'gems', winTeam: -1 }, { team: 0 }) && W({ mode: 'boss', winTeam: 0 }, { team: 0 }) && !W({ mode: 'boss', winTeam: 1 }, { team: 0 })); ok('Raumwertung: Sieg nur für das Gewinner-Team, im Showdown nur für den Letzten'); }
 AC.forceSeason = 'xmas'; const hats = Array.from({ length: 400 }, () => AC.botSkin('funke')).filter(i => i === 3).length; assert(hats > 160 && hats < 280, 'Bots mit Mütze: ' + hats); AC.forceSeason = ''; assert(!AC.season() && Array.from({ length: 400 }, () => AC.botSkin('funke')).every(i => i !== 3)); AC.forceSeason = null; ok('Weihnachtszeit: 1. Dezember bis 6. Januar');
 
 /* ----- Die Welt zählt mit, was die Aufgaben brauchen */

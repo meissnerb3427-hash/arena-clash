@@ -139,6 +139,23 @@ for (const k of AC.BRAWLER_KEYS) {
     for (let i = 0; i < 60 * 40 && !w.over; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; } n += k0 - w.boxHp.size; for (const u of w.units) auf[u.type] = (auf[u.type] || 0) + u.cubes; }
   console.log('Showdown  geöffnete Kisten in 40 s:', (n / 8).toFixed(1)); if (n / 8 < 5) { console.error('Bots öffnen kaum Kisten'); fail++; }
 }
+// Runden nur mit echten Spielern (hier durch Bots ersetzt): 1 gegen 1 und 2 gegen 1 enden in jedem Modus. Showdown mit wenigen Spielern hat eine kleinere Karte, auf der sich alle erreichen
+{
+  const bad = m => { console.error('Wenige Spieler: ' + m); fail++; }, T = AC.T, mk = (mode, teams) => new AC.World(mode, teams.map((team, i) => ({ name: 'B' + i, brawler: AC.BRAWLER_KEYS[(i * 5 + teams.length) % 16], team, isBot: true })), { lvl: 6 }), zeit = {};
+  const play = (w, what) => { try { for (let i = 0; i < 60 * 300 && !w.over; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; if (i % 30 === 0) w.snap(); } } catch (e) { bad(what + ': ' + e.stack); return; } if (!w.over) bad(what + ' endet nicht'); return w.time; };
+  for (const m of AC.MODE_KEYS) if (AC.MODES[m].teams && !AC.MODES[m].coop) for (const t of [[0, 1], [0, 0, 1]]) play(mk(m, t), m + ' ' + t.join(''));
+  for (let n = 2; n <= 6; n++) { let s = 0; for (let r = 0; r < 12; r++) { const w = mk('showdown', Array.from({ length: n }, (_, i) => i)); if (w.MW !== Math.min(44, 22 + n * 4) || w.boxHp.size < 8) bad(n + ' Spieler: Karte ' + w.MW + ', Kisten ' + w.boxHp.size);
+      for (const u of w.units) if (!w.freeSpot(u.x, u.y, 22)) bad(n + ' Spieler: ' + u.name + ' startet in einer Wand'); if (!w.connected(w.spawns.map(p => [Math.floor(p.x / T), Math.floor(p.y / T)]))) bad(n + ' Spieler: Startplätze nicht verbunden'); s += play(w, 'Showdown zu ' + n) || 0; } zeit[n] = Math.round(s / 12); }
+  // Showdown endet auch, wenn sich die Letzten nur verstecken: Das Gas schließt sich ganz. Genau einer gewinnt
+  { const w = new AC.World('showdown', [0, 1].map(i => ({ name: 'M' + i, brawler: ['rex', 'flora'][i], team: i, pid: 'p' + i })), {}), c = w.MW * T / 2, ende = w.gasStart + w.gasDur + AC.GAS.wait + AC.GAS.close; w.map.fill(0, w.MW + 1, w.map.length - w.MW - 1); w.mapVer++; const h0 = w.safeHalf();
+    for (let i = 0; i < 60 * 200 && !w.over; i++) { w.units.forEach((u, i) => { if (u.alive) { u.x = c - 20 + i * 40; u.y = c; } }); w.update(1 / 60); w.events.length = 0; } const r = w.units.map(u => u.rank || 1).sort().join('');
+    if (!w.over || w.time > ende + 20 || w.time < ende - AC.GAS.close || r !== '12' || h0 !== c) bad('zwei, die sich verstecken: vorbei ' + w.over + ' nach ' + w.time.toFixed(0) + ' s (Gas zu nach ' + ende + ' s), Plätze ' + r); }
+  // Eine Kiste zwischen zwei Bots (enger Gang, kein Weg herum): Sie schießen sie auf, statt ewig davor zu warten
+  for (const pair of [['funke', 'nova'], ['flora', 'bollwerk'], ['rex', 'mira']]) { const w = mk('showdown', [0, 1]), c = w.MW / 2, [u, v] = w.units; w.map.fill(1); for (let x = c - 5; x <= c + 5; x++) w.map[c * w.MW + x] = 0; w.boxHp.clear(); w.map[c * w.MW + c] = 4; w.boxHp.set(c * w.MW + c, 3200); w.mapVer++; w.flowCache.clear(); w.healSpots = []; w.time = w.gasStart + 10;
+    w.units.forEach((q, i) => { q.type = pair[i]; q.hp = q.maxHp = AC.BRAWLERS[q.type].hp; q.shieldUntil = 0; q.x = (c + .5 + (i ? 1.8 : -1.8)) * T; q.y = (c + .5) * T; }); const k = w.boxBetween(u.x, u.y, v.x, v.y); if (!k || w.tileAt(k.x, k.y) !== 4 || w.boxBetween(u.x, u.y, u.x, u.y + 200)) bad('Kiste in der Schusslinie nicht erkannt');
+    for (let i = 0; i < 60 * 20 && w.boxHp.size; i++) { w.update(1 / 60); w.events.length = 0; } if (w.boxHp.size) bad(pair.join(' und ') + ' warten nur vor der Kiste'); }
+  if (zeit[2] > 75) bad('ein Duell dauert zu lange'); console.log('Showdown  mittlere Dauer mit 2, 3, 4, 5, 6 Spielern:', Object.values(zeit).join(', ') + ' s · 1 gegen 1 und 2 gegen 1 in allen Team-Modi geprüft');
+}
 // Torjagd: Torwart steht vor dem Tor und hält Schüsse, bei Gleichstand gibt es eine Verlängerung, in der das nächste Tor zählt
 {
   const bad = m => { console.error('Torjagd: ' + m); fail++; }, T = AC.T, mk = lvl => new AC.World('ball', AC.BRAWLER_KEYS.slice(0, 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: i % 2, isBot: true })), { lvl });

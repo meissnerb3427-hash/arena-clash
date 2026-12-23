@@ -3,7 +3,7 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 3;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.7.0';
+AC.VERSION = '3.8.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
@@ -102,6 +102,8 @@ AC.SUPER_BACK = .25;
 AC.DUEL = .5;
 // Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
 AC.HEAL_ITEM = { amount:.35, every:18, first:10 };
+/* Showdown-Gas: Der letzte Kreis bleibt wait Sekunden offen, dann schließt er sich in close Sekunden ganz. So endet jede Runde, auch wenn sich die Letzten verstecken */
+AC.GAS = { wait:15, close:20 };
 
 // time = Spielzeit in Sekunden (0 = ohne Zeitlimit), goal = kurze Aufgabe beim Start (die ersten Male statt des Kartennamens)
 AC.MODES = {

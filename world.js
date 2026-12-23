@@ -44,29 +44,30 @@ class World{
   isBorder(tx,ty){return tx<=0||ty<=0||tx>=this.MW-1||ty>=this.MH-1;}
 
   genShowdown(n){
-    const N=44;this.MW=this.MH=N;
+    /* Ohne Bots können es auch nur zwei bis fünf Spieler sein: dann ist die Karte kleiner und das Gas kommt früher, damit man sich findet */
+    const N=Math.min(44,22+n*4),few=N*N/1936;this.MW=this.MH=N;if(n<6){this.gasStart=8+n*2;this.gasDur=Math.round(95*N/44);}
     for(let tries=0;tries<40;tries++){
       const m=this.map=new Uint8Array(N*N);
       const set=(x,y,v)=>{for(const[a,b]of[[x,y],[N-1-x,y],[x,N-1-y],[N-1-x,N-1-y]])m[b*N+a]=v;};
       for(let i=0;i<N;i++){m[i]=1;m[(N-1)*N+i]=1;m[i*N]=1;m[i*N+N-1]=1;}
       const h=N/2,ri=(a,b)=>a+Math.floor(R()*(b-a+1));
-      for(let k=0;k<15;k++){
+      for(let k=0;k<Math.round(15*few);k++){
         const x=ri(3,h-2),y=ri(3,h-2),len=ri(2,5),hor=R()<.5;
         for(let j=0;j<len;j++){const xx=hor?x+j:x,yy=hor?y:y+j;if(xx<h&&yy<h)set(xx,yy,1);}
         if(R()<.4){const xx=hor?x+len-1:x+1,yy=hor?y+1:y+len-1;if(xx<h&&yy<h)set(xx,yy,1);}
       }
       for(let k=0;k<2;k++){const cx=ri(4,h-4),cy=ri(4,h-4),w=ri(2,3),hh=ri(2,3);
         for(let dx=0;dx<w;dx++)for(let dy=0;dy<hh;dy++)if(m[(cy+dy)*N+cx+dx]===0)set(cx+dx,cy+dy,3);}
-      for(let k=0;k<12;k++){const cx=ri(1,h-2),cy=ri(1,h-2),w=ri(2,4),hh=ri(2,4);
+      for(let k=0;k<Math.round(12*few);k++){const cx=ri(1,h-2),cy=ri(1,h-2),w=ri(2,4),hh=ri(2,4);
         for(let dx=0;dx<w;dx++)for(let dy=0;dy<hh;dy++){const xx=cx+dx,yy=cy+dy;if(xx<h&&yy<h&&xx>0&&yy>0&&m[yy*N+xx]===0&&R()<.85)set(xx,yy,2);}}
       this.spawns=[];
       for(let i=0;i<n;i++){const a=i*2*Math.PI/n+Math.PI/n;this.spawns.push({x:N*T/2+Math.cos(a)*N*T*.37,y:N*T/2+Math.sin(a)*N*T*.37});}
       const clear=(sx,sy,r)=>{for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){const x=sx+dx,y=sy+dy;if(x>0&&y>0&&x<N-1&&y<N-1)m[y*N+x]=0;}};
       for(const s of this.spawns)clear(Math.floor(s.x/T),Math.floor(s.y/T),2);
       clear(h,h,1);
-      let placed=0,t2=0;
-      while(placed<4&&t2<400){t2++;const x=ri(3,h-2),y=ri(3,h-2);if(m[y*N+x]!==0)continue;
-        if(this.spawns.some(s=>dist(x*T,y*T,s.x,s.y)<T*4))continue;set(x,y,4);placed++;}
+      let placed=0,t2=0;const near=this.spawns.map(s=>[Math.min(s.x,N*T-s.x),Math.min(s.y,N*T-s.y)]);   // Kisten werden viermal gespiegelt: Startplätze ins selbe Viertel klappen
+      while(placed<Math.round(4*few)&&t2<400){t2++;const x=ri(3,h-2),y=ri(3,h-2);if(m[y*N+x]!==0)continue;
+        if(near.some(([a,b])=>dist((x+.5)*T,(y+.5)*T,a,b)<T*4))continue;set(x,y,4);placed++;}
       m[h*N+h]=4;m[(h-1)*N+h-1]=4;
       if(this.connected(this.spawns.map(s=>[Math.floor(s.x/T),Math.floor(s.y/T)])))break;
     }
@@ -212,6 +213,12 @@ class World{
     for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;if(Math.floor(y/T)*this.MW+Math.floor(x/T)===ti)return true;if(solidShot(this.tileAt(x,y)))return false;}
     return true;
   }
+  // Versperrt eine Kiste die Schussbahn (und keine Mauer davor)? Dann ihre Mitte, sonst null
+  boxBetween(ax,ay,bx,by){
+    const n=Math.ceil(dist(ax,ay,bx,by)/14);
+    for(let i=1;i<n;i++){const tx=Math.floor((ax+(bx-ax)*i/n)/T),ty=Math.floor((ay+(by-ay)*i/n)/T),v=this.tile(tx,ty);if(v===4)return{x:(tx+.5)*T,y:(ty+.5)*T};if(solidShot(v))return null;}
+    return null;
+  }
   losMove(ax,ay,bx,by){
     const d=dist(ax,ay,bx,by)||1,n=Math.ceil(d/14),px=-(by-ay)/d*15,py=(bx-ax)/d*15;
     for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;
@@ -228,7 +235,7 @@ class World{
   inSmoke(u){for(const z of this.zones)if(z.kind==='smoke'&&z.team===u.team&&dist(u.x,u.y,z.x,z.y)<z.r)return true;return false;}
   safeHalf(){
     if(this.mode!=='showdown'||this.time<this.gasStart)return this.MW*T/2;
-    const k=clamp((this.time-this.gasStart)/this.gasDur,0,1);return this.MW*T/2-(this.MW*T/2-T*3)*k;
+    const t=this.time-this.gasStart-this.gasDur,h=this.MW*T/2,G=AC.GAS;return t<0?h-(h-T*3)*(1+t/this.gasDur):T*3*(1-clamp((t-G.wait)/G.close,0,1));
   }
 
   /* ---------- Kampf ---------- */
@@ -784,6 +791,8 @@ class World{
         this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*bs.spread,px,py);
         ai.react=bs.react+R()*bs.reactR;
       }
+      // Eine Kiste steht im Weg: aufschießen, statt davor zu warten
+      else if(!clear&&this.boxHp&&d<rng&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0){const k=this.boxBetween(b.x,b.y,tg.x,tg.y);if(k){this.attack(b,Math.atan2(k.y-b.y,k.x-b.x),k.x,k.y);ai.react=.4+R()*.4;}}
       if(b.sup>=1&&R()<.4*dt*10*bs.superUse){
         const t=b.type;let ok=false;
         if(t==='funke')ok=d<330&&clear;else if(t==='nova')ok=d<800;else if(t==='brocken')ok=d<500;

@@ -76,7 +76,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 </head>
 <body>
 <canvas id="game"></canvas>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="#ffc52e" stroke="#8a5200" stroke-width="1.7"/><circle cx="12" cy="12" r="7.4" fill="#ffdf6b" stroke="#d99a1a" stroke-width="1.1"/><path fill="#c47d0a" d="M13.4 5.8 8 12.9h3.4l-1 5.3 5.6-7.2h-3.5z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="#ffc52e" stroke="#8a5200" stroke-width="1.7"/><circle cx="12" cy="12" r="7.4" fill="#ffdf6b" stroke="#d99a1a" stroke-width="1.1"/><path fill="#c47d0a" d="M13.4 5.8 8 12.9h3.4l-1 5.3 5.6-7.2h-3.5z"/></symbol><symbol id="ic-tro" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#7a4a00" stroke-width="1.5" d="M6 3h12v3h3v2a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.6V18h3v3H8v-3h3v-2.4A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V6h3z"/></symbol></svg>
 
 <!-- ===== Hauptmenü ===== -->
 <style>
@@ -141,15 +141,15 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Wenig Platz in der Kopfzeile: „Teilen“ steht auch in den Einstellungen */
 @media (max-width:700px){#shareBtn{display:none}}
 /* Größere Trefferfläche für kleine Knöpfe (Daumen), ohne das Aussehen zu ändern */
-.lvlchip button,#profBtn{position:relative}
+.lvlchip button,#profBtn,#statBtn{position:relative}
 .lvlchip button::after{content:'';position:absolute;inset:-6px}
-#profBtn::after{content:'';position:absolute;inset:-7px -2px}
+#profBtn::after,#statBtn::after{content:'';position:absolute;inset:-7px -2px}
 /* Kleine Handys quer (z. B. 568×320 oder 640×360): Kopfzeile bleibt einzeilig, Knöpfe etwas flacher, damit SPIELEN und MIT FREUNDEN ganz sichtbar sind */
 @media (max-height:400px){
   #home .top{flex-wrap:nowrap;gap:6px}
   #home .top .pill{font-size:17px;padding:2px 10px}
   #home .top .lvlchip{padding:2px 4px}
-  #profBtn{max-width:130px}#profBtn::after{inset:-10px -5px}#pName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #profBtn{max-width:130px}#profBtn::after,#statBtn::after{inset:-10px -3px}#pName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #home .icon-btn{width:44px;height:44px}
   #installBtn{height:44px}
   #home .main{gap:8px}#home .col{gap:8px}
@@ -185,7 +185,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <canvas id="snow" aria-hidden="true"></canvas>
   <div class="top">
     <button class="pill" id="profBtn" aria-label="Name ändern"><span id="pName">Spieler</span></button>
-    <button class="pill" id="statBtn" aria-label="Trophäen, Statistik öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd23f" stroke="#7a4a00" stroke-width="1.5" d="M6 3h12v3h3v2a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.6V18h3v3H8v-3h3v-2.4A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V6h3z"/></svg><span id="pTro">0</span><span class="new" id="statTag" hidden>NEU</span></button>
+    <button class="pill" id="statBtn" aria-label="Trophäen, Statistik öffnen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-tro"/></svg><span id="pTro">0</span><span class="new" id="statTag" hidden>NEU</span></button>
     <span class="pill coins" title="Münzen für Skins"><svg aria-hidden="true"><use href="#ic-coin"/></svg><span id="pCoins">0</span></span>
     <span class="pill lvlchip" id="lvlChip"><button id="lvlDown" aria-label="Bots leichter">−</button><span class="lvlt"><small>BOTS</small><b id="lvlHome">3</b></span><button id="lvlUp" aria-label="Bots schwerer">+</button></span>
     <span class="grow"></span>
@@ -321,6 +321,13 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .mc p{font-family:system-ui;font-weight:700;font-size:14px;margin:6px 0 0}
 .mc.sel{outline:4px solid var(--y)}
+/* Knopf „Welt“: kleines Bild, daneben der Name */
+.wbtn{margin-left:auto;display:flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 0;border:3px solid #120a33;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #120a33;background:linear-gradient(#3b2a85,#271a5e);flex:none;text-align:left}
+.wbtn canvas{width:70px;height:100%;object-fit:cover}.wbtn span{font:800 12px/1.2 system-ui;color:#cbbfff}.wbtn b{display:block;font:400 18px/1.1 'Lilita One',system-ui;color:var(--y)}
+.wbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:430px){#modes .top{flex-wrap:nowrap}#modes h2{font-size:22px}.wbtn{height:46px;gap:6px;padding-right:9px}.wbtn canvas{width:56px}.wbtn b{font-size:16px}}
+@media (max-width:389px){#modes .top{gap:8px}#modes h2{font-size:19px}}
+@media (max-width:359px){#modes .top{gap:7px}#modes .top .btn{padding:6px 10px;font-size:16px}#modes h2{font-size:18px}.wbtn canvas{width:44px}.wbtn b{font-size:15px}.wbtn span{font-size:11px}}
 .mc .new{position:absolute;top:8px;right:8px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}
 .mc{position:relative}
 @media (max-width:860px){.mc{flex-basis:calc(33.33% - 11px)}}
@@ -333,7 +340,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-height:390px) and (min-width:561px) and (max-width:830px){.modes{gap:6px 10px}.mc{flex:0 0 calc(50% - 5px);display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;align-content:center;text-align:left;padding:2px 10px 3px}.mc canvas{width:38px;height:38px;grid-row:1/3;margin:0}.mc .n{font-size:17px;line-height:1.05}.mc .s{display:none}.mc p{font-size:11px;line-height:1.2;margin:0}.mc .new{font-size:12px;top:3px;right:6px}}
 </style>
 <div id="modes" class="scr">
-  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2></div>
+  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2><button class="wbtn" id="worldBtn"><canvas id="worldCv" aria-hidden="true"></canvas><span>Welt<b id="worldNm">Zufall</b></span></button></div>
   <div class="modes" id="mgrid"></div>
 </div>
 
@@ -354,8 +361,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="fcol">
     <div class="status" id="fStatus" role="status"></div>
     <div class="card"><label class="sub" for="fName">Dein Name</label><input type="text" id="fName" maxlength="12" autocomplete="off"></div>
-    <div class="card"><div>Eigenen Raum öffnen</div><div class="sub">Du bist Gastgeber. Freunde treten mit dem Code bei. Freie Plätze füllen Bots.</div>
-      <button class="btn green" id="createRoom">RAUM ERSTELLEN</button><div class="sub">Danach kannst du deinen Freunden einen Link schicken. Wer ihn öffnet, ist sofort im Raum.</div></div>
+    <div class="card"><div>Eigenen Raum öffnen</div><div class="sub">Du bestimmst Modus, Welt und ob Bots mitspielen, zum Beispiel auch ein Duell 1 gegen 1.</div>
+      <button class="btn green" id="createRoom">RAUM ERSTELLEN</button><div class="sub">Danach schickst du deinen Freunden einen Link oder sagst ihnen den Code.</div></div>
     <div class="card"><div>Raum beitreten</div>
       <div class="row"><input type="text" class="code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn blue" id="joinRoom">BEITRETEN</button></div></div>
     <div class="sub" style="text-align:center">Läuft über eine Direktverbindung zwischen euren Geräten. Funktioniert im WLAN und meist auch über mobile Daten.</div>
@@ -371,19 +378,46 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .pl{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:14px;padding:6px 10px;border-left:6px solid var(--blue)}
 .pl.t1{border-left-color:var(--red)}
 .pl.sd{border-left-color:var(--green)}
-.pl canvas{width:46px;height:46px;flex:none}.pl .rb{margin-left:auto}
+.pl canvas{width:46px;height:46px;flex:none}
+.pl .pe{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}.pl .pe .rb{flex:none}
+.rw{display:inline-flex;align-items:center;gap:3px;font-size:15px;line-height:1;opacity:.75}.rw svg{width:15px;height:15px}.rw.top{color:var(--y);opacity:1}
+.pl .s.busy{color:var(--y);opacity:.95}
 .pl .n{font-size:19px}
 .pl .s{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
 .pl.empty{opacity:.45}
+#lMode{align-self:center;max-width:100%}#lMode:disabled{cursor:default;opacity:1}.chg{margin-left:8px;flex:none;font:800 12px/1 system-ui;color:var(--ink);background:var(--y);border-radius:8px;padding:6px 8px}.chg[hidden]{display:none}
+.lbtns{justify-content:center;flex-wrap:wrap}.lbtns i{font-style:normal}#lMix{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}
+#lStart{position:sticky;bottom:0;z-index:2}#lStart:disabled{filter:grayscale(1) brightness(.75)}   /* passt doch einmal nicht alles hinein, bleibt START trotzdem sichtbar */
+/* Handys: Spieler in zwei Spalten (Teams: links Blau, rechts Rot), kurze Knöpfe, damit alles ohne Scrollen passt */
+@media (max-width:560px),(max-height:500px){
+  .lob{gap:8px}.codebox{gap:7px}.codebox .sub{display:none}.codebox .c{font-size:32px;line-height:1.05;letter-spacing:5px;padding:4px 10px 3px 14px;text-shadow:0 3px 0 #7a4a00;text-align:center}
+  .codebox .c::before{content:'RAUM-CODE';display:block;font:800 9px/1 system-ui;letter-spacing:.6px;color:#fff;opacity:.75;text-shadow:none}
+  #lMode{width:100%;min-height:50px;padding:5px 12px;font-size:20px}#lMode .chg{margin-left:auto}#lModeIcon{width:36px;height:36px}
+  .plist{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.plist.teams{grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}
+  .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 7px;padding:4px 7px 4px 5px;border-left-width:5px;border-radius:11px;min-height:44px}.pl.empty{display:flex;font-size:14px;min-height:0;padding:7px 9px}
+  .pl canvas.pic{grid-row:1/3;width:33px;height:33px}.pl>div{display:contents}.pl .n{grid-column:2/4;font-size:16px}.pl .s{grid-column:2;font-size:11px}.pl .n,.pl .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl{position:relative}.pl .pe{grid-column:3;grid-row:2}.pl .pe .rb{position:absolute;left:1px;bottom:1px;width:20px!important;height:20px!important}.rw{font-size:13px;gap:2px}.rw svg{width:13px;height:13px}
+  .lbtns{gap:7px;flex-wrap:nowrap}.lbtns i{display:none}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:5px 8px}.lbtns #lMix{flex:0 0 48px}#lStart{font-size:28px;padding:6px 20px}#lStatus{font-size:12px;min-height:0}
+}
+@media (max-width:359px),(max-height:500px) and (max-width:640px){.codebox .c{font-size:28px;letter-spacing:3px;padding:4px 8px 3px 11px}.codebox .btn{font-size:16px;padding:5px 11px}.lbtns{gap:5px}.lbtns .btn{font-size:14px;padding:5px 6px}.lbtns #lMix{flex-basis:44px}#lMode{gap:8px;padding:5px 9px}#lMode .chg{font-size:11px;padding:6px;margin-left:auto}}
+@media (max-height:500px) and (max-width:640px){#copyCode{font-size:14px;padding:5px 8px}#lModeIcon{width:30px;height:30px}#lMode small{font-size:11px}}
+/* Handy hoch mit etwas mehr Platz: größere Karten */
+@media (max-width:560px) and (min-height:620px){.lob{gap:12px}.pl{min-height:54px;font-size:15px}.pl canvas.pic{width:41px;height:41px}.pl .n{font-size:17px}.pl .s{font-size:12px}.pl.empty{padding:12px 10px}.pl .pe .rb{width:23px!important;height:23px!important}#lStart{font-size:32px;padding:9px 20px}#lStatus{font-size:13px}}
+/* Handy quer: links Code, Modus und START, rechts die Spieler */
+@media (max-height:500px) and (min-width:521px){
+  .lob{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 14px;align-items:center}
+  .codebox{grid-column:1;grid-row:1}#lMode{grid-column:1;grid-row:2}#lStart{grid-column:1;grid-row:3}#lStatus{grid-column:1;grid-row:4}.plist{grid-column:2;grid-row:1/3}.lbtns{grid-column:2;grid-row:3/5;align-self:start}
+}
 </style>
 <div id="lobby" class="scr">
   <div class="lob">
     <div class="codebox"><span class="sub">Raum-Code</span><span class="c" id="lCode">-----</span><button class="btn sm gray" id="copyCode">KOPIEREN</button><button class="btn sm green" id="inviteBtn">FREUNDE EINLADEN</button></div>
-    <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span></button></div>
+    <button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span><b class="chg" id="lChg">ÄNDERN</b></button>
     <div class="plist" id="plist"></div>
-    <div class="row" style="justify-content:center;flex-wrap:wrap">
-      <button class="btn purple sm" id="lBrawler">BRAWLER WECHSELN</button>
-      <button class="btn blue sm" id="lTeam">TEAM WECHSELN</button>
+    <div class="row lbtns">
+      <button class="btn purple sm" id="lBrawler">BRAWLER<i> WECHSELN</i></button>
+      <button class="btn blue sm" id="lTeam">TEAM<i> WECHSELN</i></button>
+      <button class="btn blue sm" id="lMix" aria-label="Teams mischen" title="Teams mischen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4.2c5 0 6.6 10 11.6 10H21M2 17h4.2c1.7 0 3-1.2 4-2.7M13.6 9.3c1.1-1.4 2.4-2.3 4.2-2.3H21M18.3 4l3.2 3-3.2 3M18.3 14l3.2 3-3.2 3" fill="none" stroke="#06203a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><i>MISCHEN</i></button>
       <button class="btn red sm" id="lLeave">VERLASSEN</button>
     </div>
     <button class="btn big" id="lStart">START</button>
@@ -404,6 +438,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .rt tr.me td{background:rgba(255,210,63,.18)}
 .rt td.t0{color:#9fd8ff}.rt td.t1{color:#ffadad}
 #rUnlock{color:#8dffa0;font-size:22px}
+#rRoom{font:700 14px/1.25 system-ui;color:#cbbfff;max-width:100%}#rRoom .rw{vertical-align:-2px;margin-right:4px;opacity:1}#rRoom b{color:#fff;white-space:nowrap}#rRoom b.me{color:var(--y)}#rRoom[hidden]{display:none}
 #rDelta .co{color:#ffd23f;white-space:nowrap}#rDelta small{display:block;font:700 13px system-ui;color:#cbbfff;text-align:center;margin-top:2px}
 .rmid{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
 #rTasks{width:min(430px,100%)}#rTasks:empty{display:none}#rTasks .task{background:rgba(0,0,0,.3);border:0;border-radius:10px;padding:5px 12px;margin-top:4px}#rTasks .task.fresh{background:rgba(61,187,58,.28)}
@@ -415,15 +450,16 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (min-width:760px) and (min-height:501px) and (max-height:900px){.rmid{flex-direction:row;justify-content:center;gap:14px}#rTasks{width:min(300px,30vw)}#rTasks>:first-child{margin-top:0}}
 /* Handy hoch: beide Knöpfe in eine Reihe */
 @media (max-width:420px){#result .btn.big{font-size:24px;padding:10px 20px}}
+@media (max-width:359px){#result .btn.big{font-size:22px;padding:8px 15px}}
 /* Schmale Bildschirme: Team als farbiger Punkt statt Text, keine Zeilenumbrüche, damit die Tabelle hineinpasst */
 @media (max-width:420px),(max-height:500px) and (min-width:521px){.rt td.t0,.rt td.t1{font-size:0}.rt td.t0::before,.rt td.t1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor}.rt th:first-child.tm{font-size:0}.rt th,.rt td{white-space:nowrap}}
 @media (max-width:420px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:3px 4px}#rCv{width:84px;height:84px}#rUnlock{font-size:18px}}
-@media (max-width:420px) and (max-height:600px){#rCv{display:none}}
+@media (max-width:420px) and (max-height:600px){#rCv{display:none}#rRoom{font-size:12px}#rRoom:not([hidden])~.rmid{margin-top:-2px}#result:has(#rRoom:not([hidden])) #rDelta small{display:none}}
 /* Handy quer: links Ergebnis und Knöpfe, rechts Tabelle, Rang und Aufgaben. --n = Länge der Überschrift */
 @media (max-height:500px) and (min-width:521px){
-  #result{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-rows:1fr auto auto auto auto auto 1fr;gap:5px 14px;align-content:center;justify-items:center}#result.on{display:grid}
-  #rCv{display:none}#rSub{grid-row:2}#rTitle{grid-row:3;font-size:min(64px,15vh,calc(35vw/(var(--n,5)*.6)));line-height:1.05}#rDelta{grid-row:4;font-size:20px}#rUnlock{grid-row:5;font-size:15px}#result>.row{grid-row:6;margin-top:4px!important}#result .btn.big{font-size:22px;padding:7px 18px}#result .btn{font-size:20px;padding:7px 16px;min-height:44px}
-  .rmid{grid-column:2;grid-row:1/8;align-self:center;width:100%;gap:5px;align-items:stretch}.rt{font-size:12px;width:100%}.rt th{font-size:11px}.rt th,.rt td{padding:2px 7px}
+  #result{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-rows:1fr auto auto auto auto auto auto 1fr;gap:5px 14px;align-content:center;justify-items:center}#result.on{display:grid}
+  #rCv{display:none}#rSub{grid-row:2}#rTitle{grid-row:3;font-size:min(64px,15vh,calc(35vw/(var(--n,5)*.6)));line-height:1.05}#rDelta{grid-row:4;font-size:20px}#rUnlock{grid-row:5;font-size:15px}#rRoom{grid-row:6;font-size:12px}#result>.row{grid-row:7;margin-top:4px!important}#result .btn.big{font-size:22px;padding:7px 18px}#result .btn{font-size:20px;padding:7px 16px;min-height:44px}
+  .rmid{grid-column:2;grid-row:1/9;align-self:center;width:100%;gap:5px;align-items:stretch}.rt{font-size:12px;width:100%}.rt th{font-size:11px}.rt th,.rt td{padding:2px 7px}
   #rTasks{width:100%;display:grid;gap:4px}#rTasks>*{margin-top:0!important}#rTasks .task{font-size:13px;padding:3px 10px 4px}#rTasks .task .tv{font-size:12px}#rTasks .task .bar{height:5px}
   #rTasks .rk{padding:2px 10px 3px 5px}#rTasks .rk .rn{font-size:16px}#rTasks .rk .bar{height:6px}#rTasks .rk .rb{width:32px!important;height:32px!important}}
 @media (max-height:500px) and (min-width:521px) and (max-width:600px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:1px 5px}#rDelta{font-size:18px}#result .btn.big,#result .btn{font-size:18px;padding:6px 11px}#result>.row{gap:7px}}
@@ -434,6 +470,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div id="rTitle">SIEG!</div>
   <div id="rDelta"></div>
   <div id="rUnlock"></div>
+  <div id="rRoom" hidden></div>
   <div class="rmid"><div style="overflow:auto;max-width:100%"><table class="rt" id="rTable"></table></div><div id="rTasks"></div></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="btn big" id="rAgain">NOCHMAL</button><button class="btn blue" id="rNext">WEITER</button></div>
 </div>
@@ -446,10 +483,25 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}
 /* Fußleiste mit FERTIG bleibt unten sichtbar und verdeckt den Inhalt darunter sauber */
 .mfoot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px 18px;background:linear-gradient(rgba(34,23,90,0),#22175a 30%);z-index:1;display:flex;flex-direction:column;flex:none}
-@media (max-height:500px){#settings .box{gap:8px;padding:12px 16px}#settings h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}}
+@media (max-height:500px){#settings .box{gap:8px;padding:12px 16px}#settings h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}#setup .mfoot{bottom:-10px;margin:0 -14px -10px;padding:5px 14px 10px}#setup .mfoot .btn{min-height:42px;padding:4px}}
 .seg{display:flex;gap:6px}
 .seg button{font-size:16px;padding:6px 10px;border-radius:10px;border:3px solid #120a33;background:#5a4a9a;color:#fff;min-height:44px}
 .seg button.on{background:var(--y);color:var(--ink)}
+/* Runde einstellen: Bilder zum Antippen (Modi und Welten) */
+#setup .box{width:min(620px,100%)}#setup.room .box{width:min(700px,100%)}#setup:not(.room) .inroom{display:none}
+.gb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#suModes{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gb button{position:relative;padding:0;border:3px solid #120a33;border-radius:12px;overflow:hidden;background:#2f2170;color:#fff;display:flex;flex-direction:column;align-items:center}
+.gb canvas{width:100%;aspect-ratio:5/3;object-fit:cover}#suModes button{padding:6px 2px 0}#suModes canvas{width:44px;height:44px;aspect-ratio:auto}
+.gb span{font:800 13px/22px system-ui;white-space:nowrap}.gb button.on{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}.gb button.on span{color:var(--y)}.gb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#suNote:empty{display:none}#suNote{margin-top:-6px}.lrow{display:flex;flex-direction:column;gap:10px}#setup .lvls{margin:0}
+@media (min-width:561px){#setup.room #suWorlds{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media (min-width:561px) and (max-height:700px){#suWorlds{grid-template-columns:repeat(7,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
+@media (max-width:560px){#suModes{grid-template-columns:repeat(3,minmax(0,1fr))}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
+@media (max-width:560px) and (max-height:700px){#setup .box{gap:8px}#setup h2{font-size:23px}#suNote{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}}
+@media (max-width:359px){#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
+@media (max-height:500px){#setup .box{gap:7px;padding:10px 14px;width:min(740px,100%)}#setup h2{font-size:22px}.gb span{font-size:11px;line-height:17px}#suModes canvas{width:28px;height:28px}#suModes button{padding-top:3px}#suModes span{letter-spacing:-.3px}#suWorlds canvas{aspect-ratio:2/1}
+  .lrow{flex-direction:row;align-items:center}.lrow .tog{flex:none;min-height:0;gap:6px;font-size:16px}#suLvl{font-size:14px}.lrow .lvls{flex:1}.lrow .lvls button{min-height:36px}#suFree{min-height:0;font-size:16px;gap:10px;justify-content:flex-start}#suFill button{min-height:38px;padding:3px 12px}}
+@media (max-height:500px) and (min-width:521px){#setup.room h2,#suNote{display:none}#setup.room .box{display:grid;grid-template-columns:auto minmax(0,1fr)}#suModes,#suWorlds,.lrow{grid-column:1/-1}#setup.room .mfoot{position:static;margin:0;padding:0}}
 #pauseBtn{position:fixed;top:calc(8px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none}
 /* Emotes: Blasen-Knopf neben der Pause (schmale Bildschirme: darunter) und Auswahl mit 8 Bildern */
 #emoBtn{position:fixed;top:calc(8px + var(--st));left:calc(64px + var(--sl));z-index:5;display:none}
@@ -504,6 +556,18 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="sub" id="verInfo"></div>
   <button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
   <div class="mfoot"><button class="btn" id="setClose">FERTIG</button></div>
+</div></div>
+<div class="modal" id="setup"><div class="box">
+  <h2 id="suTitle">Welt aussuchen</h2>
+  <div class="gb inroom" id="suModes" role="group" aria-label="Modus"></div>
+  <div class="gb" id="suWorlds" role="group" aria-label="Welt"></div>
+  <div class="inroom lrow">
+    <div class="tog"><span id="suBoss">Bots</span> <span class="lvlname" id="suLvl"></span></div>
+    <div class="lvls" id="suLvls" role="group" aria-label="Bot-Stufe von 1 (sehr leicht) bis 10 (Profi)"></div>
+  </div>
+  <div class="inroom tog" id="suFree"><span>Freie Plätze</span> <div class="seg" id="suFill"><button data-v="1">Bots</button><button data-v="0">Leer</button></div></div>
+  <div class="inroom sub" id="suNote"></div>
+  <div class="mfoot"><button class="btn" id="suOk">FERTIG</button></div>
 </div></div>
 <div class="modal" id="pause"><div class="box" style="text-align:center">
   <h2>Pause</h2><div class="sub" id="pauseInfo"></div>

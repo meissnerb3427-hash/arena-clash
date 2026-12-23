@@ -27,7 +27,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) und selbst erzeugte Hintergrundmusik (`AC.Music`) |
 | `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
-| `tests/` | `sim.cjs` (Logik-Simulation in Node), `rewards.cjs` (Münzen, Aufgaben, Ränge, Skin-Tabelle), `skins.mjs` (Skins kaufen und tragen, Geschenk, im Raum sichtbar), `stats.mjs` (Ränge und Statistik: alter Speicherstand, Aufstieg, Tastatur-Fokus in Fenstern, im Raum, zehn Bildschirmgrößen), `lag.cjs` (Gastgeber und Gast in Node bei vier Leitungsqualitäten), `net.mjs` (echte WebRTC-Verbindung: Abbruch, Neuladen, spät einsteigen), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `touch.mjs` (Fingerbedienung), `training.mjs` (Einführung und Trainingsplatz mit echten Eingaben), `audio.mjs` (Töne und Musik messen), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy; das gemeinsame „Gehirn“ steht in `brain.mjs`), `serve.cjs` (Mini-Webserver) |
+| `tests/` | `sim.cjs` (Logik-Simulation in Node), `rewards.cjs` (Münzen, Aufgaben, Ränge, Skin-Tabelle), `skins.mjs` (Skins kaufen und tragen, Geschenk, im Raum sichtbar), `stats.mjs` (Ränge und Statistik: alter Speicherstand, Aufstieg, Tastatur-Fokus in Fenstern, im Raum, zehn Bildschirmgrößen), `lag.cjs` (Gastgeber und Gast in Node bei vier Leitungsqualitäten), `net.mjs` (echte WebRTC-Verbindung: Abbruch, Neuladen, spät einsteigen), `rooms.mjs` (Raum mit Freunden: Runde einstellen, ohne Bots, Teams mischen, Siege zählen, Nochmal, zehn Bildschirmgrößen), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `touch.mjs` (Fingerbedienung), `training.mjs` (Einführung und Trainingsplatz mit echten Eingaben), `audio.mjs` (Töne und Musik messen), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy; das gemeinsame „Gehirn“ steht in `brain.mjs`), `serve.cjs` (Mini-Webserver) |
 | `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien liegen seit v3.0 flach in `app/www/` (gleiche Dateien wie im Hauptordner, keine Pfade anpassen). |
 | `tools/balance.cjs` | Misst die Balance: viele Bot-Runden auf allen Kernen, dann Siegquote, Schaden und Supers je Brawler (`node tools/balance.cjs 800 7`, Werte ausprobieren mit `SET="AC.BRAWLERS.volt.hp=3000"`) |
 | `tools/boss.cjs` | Misst, wie oft ein durchschnittlicher Mensch den Boss je Stufe besiegt (`node tools/boss.cjs 60`, Optionen `HUM`, `SK`, `B`, `WER`, `SET` stehen im Kopf der Datei) |
@@ -112,6 +112,15 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Im Netz heißt der Rang `rk` (in `hello`, `pick`, Lobby-Liste, Startaufstellung, `who`), `u.rank` ist dagegen der Platz im Showdown. Ältere Fassungen überlesen `rk`, deshalb blieb `AC.NET` gleich.
 - **Fenster (`.modal`, seit v3.7):** Ein Beobachter in `main.js` setzt beim Öffnen den Tastatur-Fokus auf den ersten nicht roten Knopf, macht alles dahinter unerreichbar (`inert`) und gibt den Fokus beim Schließen zurück. Neue Fenster brauchen nur die Klasse `modal` und einen Eintrag bei Escape.
 - **Ergebnis-Seite (seit v3.7):** Hochformat: beide Knöpfe in einer Zeile. Handy quer: links Ergebnis und Knöpfe, rechts Tabelle, Rang und Aufgaben. Muss auch mit Rangzeile und drei bewegten Aufgaben auf 320×568 und 568×320 passen.
+- **Mit Freunden (seit v3.8):**
+  - Fenster `#setup` (*Runde einstellen*): Modus, Welt, Bot-Stufe und freie Plätze. Dasselbe Fenster zeigt außerhalb des Raums nur die Welten (Knopf oben auf der Modus-Seite). `P.world` = '' (Zufall) oder ein Schlüssel aus `AC.MAP_THEMES`, `AC.worldPic(key)` zeichnet das Vorschaubild aus den echten Kacheln.
+  - `L.fill` (1 = Bots, 0 = leer): Ohne Bots spielen nur echte Spieler, zum Beispiel ein Duell. `startBlock()` liefert den Grund, warum START gesperrt ist (unter zwei Spielern oder ein leeres Team), `reteam()` verteilt dann neu. Nichts darf voraussetzen, dass sechs Figuren mitspielen.
+  - `L.tally` = Siege je Gerät (`tok`), nur beim Gastgeber. Übersteht Verbindungsabbrüche und das Neuladen (in `roomNote`). Anzeige in der Lobby (`p.w`, `p.n`) und im Ergebnis (`#rRoom`). Wer gewonnen hat, entscheidet `AC.wonRound`.
+  - Nachricht `{t:'at',a}`: was jemand gerade macht (`'b'` wählt Brawler, `'r'` noch beim Ergebnis), steht bei den anderen in der Lobby.
+  - *NOCHMAL* startet beim Gastgeber sofort die nächste Runde. War beim Gast das letzte Ergebnis noch nicht zu sehen, schreibt `clientStart` es vorher gut.
+  - Neue Felder der Lobby-Nachricht (`th`, `fill`, `w`, `n`, `at`) überlesen ältere Fassungen, deshalb blieb `AC.NET` gleich.
+  - Meldungen (`toast`) erscheinen oben, wenn unten wichtige Knöpfe stehen (`toastUp`).
+- **Showdown mit wenigen Spielern (seit v3.8):** `genShowdown(n)` macht die Karte bei zwei bis fünf Spielern kleiner (30 bis 42 Kacheln) und das Gas schneller. Der letzte Kreis bleibt `AC.GAS.wait` Sekunden offen und schließt sich dann ganz, damit keine Runde endlos dauert. Bots schießen eine Kiste auf, die zwischen ihnen und dem Gegner steht (`boxBetween`).
 - **Kameraloch und runde Ecken (seit v3.6):** `ui.insetT`, `insetL`, `insetR` sind die Ränder, die das Handy selbst braucht. Punkteanzeige, Abschussliste, Minikarte und Richtungspfeile halten in allen Modi Abstand. Neue Anzeigen am Rand müssen sie auch beachten.
 - **Showdown-Bots (seit v3.5):** schießen Kisten auf (`losBox`: die Kiste selbst verdeckt die Sicht nicht), sammeln erst (`farm` Sekunden, höchstens `boxMax` Würfel) und kämpfen dann, meiden Stärkere und Kisten, an denen schon jemand steht. Bots untereinander machen nur `AC.DUEL` (50 %) Schaden, damit die Runde nicht zu schnell vorbei ist.
 - **Torjagd (seit v3.5):** Der letzte lebende Bot je Team ist Torwart (`keeperOf`, `keeperGoal`, Können `keep`). Bots spielen Pässe, gern zum Menschen (`passTo`, `pass`), und zielen am Torwart vorbei (`corner`). Gleichstand nach 2 Minuten: Verlängerung (`World.extra`, `AC.BALL.extra` Sekunden, Event `extra`), ohne Torwarte, das nächste Tor gewinnt.
@@ -127,6 +136,7 @@ node tests/lag.cjs            # Gast gegen Gastgeber bei 4 Leitungen: ruckelt ni
 npm install && npx playwright install chromium   # einmalig
 npm run smoke                 # Browser: Menü, 6 Modi, Multiplayer (Torjagd, Zonenkampf, Bosskampf) mit je 2 Tabs; Screenshots in test-output/
 npm run net                   # Echte WebRTC-Verbindung ohne Internet: Abbruch, Neuladen, spät einsteigen, Gastgeber schläft
+npm run rooms                 # Raum mit Freunden: Modus, Welt, Bots an/aus, Teams mischen, Siege im Raum, Nochmal, Neuladen, volle Lobby auf 10 Bildschirmen
 npm run keys                  # Tastatur/Maus: Enter/Escape in Menüs, Pause, 1 Klick = 1 Schuss, Dauerfeuer, Aufgeben-Frage, Emotes
 npm run skins                 # Skins anprobieren, kaufen, tragen; Aufgaben; Geschenk; Freunde sehen den Skin
 npm run stats                 # Ränge und Statistik, Fokus in Fenstern, passt alles auf 10 Bildschirme?
@@ -150,5 +160,5 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
-- Ideen: Gadgets, Weltauswahl in der Lobby, Bestenliste, zweiter Boss, „weniger Blitzen“ als Einstellung.
+- Ideen: Gadgets, Bestenliste, zweiter Boss, „weniger Blitzen“ als Einstellung.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

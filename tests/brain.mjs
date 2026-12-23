@@ -8,9 +8,10 @@ export const brain = () => {
       x: Math.round(me.x), y: Math.round(me.y), kills: me.kills || 0, deaths: me.deaths || 0, gems: me.gems || 0, cubes: me.cubes || 0, score: v.score ? v.score.slice() : null, paused: !!S.paused };
     if (v.boss) o.boss = { st: v.boss.st, k: v.boss.t / (v.boss.dur || 1), hp: Math.round(v.boss.u.hp / v.boss.u.maxHp * 100), ph: v.boss.ph };
     if (!me.alive || v.over) return o;
-    const b = BR[me.type], range = b.range, dist = (a, c, d, e) => Math.hypot(d - a, e - c);
+    const b = BR[me.type], lob = me.type === 'brocken', range = b.range, dist = (a, c, d, e) => Math.hypot(d - a, e - c);
     const scr = (x, y) => ({ sx: (x - cam.x) * cam.scale + iw / 2, sy: (y - cam.y) * cam.scale + ih / 2 });
-    const ens = v.units.filter(u => u.alive && u.id !== me.id && (!v.teams || u.team !== me.team) && v.visibleTo(u, me));
+    const seen = u => { const p = scr(u.x, u.y); return p.sx > -20 && p.sx < iw + 20 && p.sy > -20 && p.sy < ih + 20; };   // nur, was auf dem Bildschirm ist
+    const ens = v.units.filter(u => u.alive && u.id !== me.id && (!v.teams || u.team !== me.team) && v.visibleTo(u, me) && (seen(u) || v.boss));
     let tg = null, td = 1e9; for (const u of ens) { const d = dist(me.x, me.y, u.x, u.y) - ((u.r || 20) - 20); if (d < td) { td = d; tg = u; } }
     const carrier = v.ball ? (v.ballCarrierId ? v.ballCarrierId() : (v.ball.carrier && v.ball.carrier.id)) : null, iCarry = carrier === me.id;
     // Ziel wählen
@@ -21,9 +22,9 @@ export const brain = () => {
     if (!goal && v.mode === 'showdown') {
       const s = v.safeHalf ? v.safeHalf() : 1e9; if (Math.abs(me.x - cx) > s - 60 || Math.abs(me.y - cy) > s - 60) { goal = { x: cx, y: cy }; why = 'Gift'; }
       if (!goal) { const c = v.pickups.filter(p => p.kind === 'cube').sort((a, c2) => dist(me.x, me.y, a.x, a.y) - dist(me.x, me.y, c2.x, c2.y))[0]; if (c && dist(me.x, me.y, c.x, c.y) < 600) { goal = c; why = 'Würfel'; } }
-      if (!goal && !tg) { let bx = null, bd = 1e9; for (let i = 0; i < v.map.length; i++) if (v.map[i] === 4) { const x = (i % v.MW) * T + T / 2, y = Math.floor(i / v.MW) * T + T / 2, d = dist(me.x, me.y, x, y); if (d < bd) { bd = d; bx = { x, y, box: true }; } }
-        if (bx) { goal = bx; why = 'Kiste'; } }
-      if (!goal) { goal = { x: cx, y: cy }; why = 'Mitte'; }
+      if (!goal && (!tg || td > range * 1.4)) { let bx = null, bd = 1e9; for (let i = 0; i < v.map.length; i++) if (v.map[i] === 4) { const x = (i % v.MW) * T + T / 2, y = Math.floor(i / v.MW) * T + T / 2, d = dist(me.x, me.y, x, y); if (d < bd) { bd = d; bx = { x, y, box: true }; } }
+        if (bx && Math.abs(bx.x - cx) < s - 40 && Math.abs(bx.y - cy) < s - 40) { goal = bx; why = 'Kiste'; } }
+      if (!goal) { goal = { x: cx - T / 2, y: cy + T / 2 }; why = 'Mitte'; }   // genau in der Mitte stehen Kisten
     }
     if (!goal && v.mode === 'gems') { const gm = v.pickups.filter(p => p.kind === 'gem').sort((a, c) => dist(me.x, me.y, a.x, a.y) - dist(me.x, me.y, c.x, c.y))[0];
       if (me.gems >= 6 && me.spawn) { goal = me.spawn; why = 'Steine sichern'; } else if (gm) { goal = gm; why = 'Edelstein'; } else { goal = { x: cx, y: cy }; why = 'Mine'; } }
@@ -50,18 +51,17 @@ export const brain = () => {
     if (tg && !iCarry && why !== 'Heilpilz' && why !== 'Gift' && why !== 'retten') { // Kampf: Abstand halten und seitlich ausweichen
       const want = range * (b.want || .6), dx = tg.x - me.x, dy = tg.y - me.y, d = Math.max(1, Math.hypot(dx, dy) - ((tg.r || 20) - 20)), side = Math.sin(v.time * 1.3) > 0 ? 1 : -1;
       if (d < range * 1.15) { fight = true; const f = d > want * 1.1 ? 1 : d < want * .7 ? -1 : 0; mx = dx / d * f - dy / d * side * .8; my = dy / d * f + dx / d * side * .8; } }
-    if (Math.hypot(mx, my) < (goal.box ? range * .5 : 30) && !fight) { mx = 0; my = 0; }
+    if (dist(me.x, me.y, goal.x, goal.y) < (goal.box ? range * .5 : 30) && !fight && (!goal.box || lob || (v.losBox || v.los).call(v, me.x, me.y, goal.x, goal.y))) { mx = 0; my = 0; }
     if (ax || ay) { mx = ax; my = ay; why = 'ausweichen'; fight = false; }
     const l = Math.hypot(mx, my) || 1; o.mv = [+(mx / l).toFixed(2), +(my / l).toFixed(2)]; if (!mx && !my) o.mv = [0, 0];
     o.why = fight ? 'Kampf' : why;
     // Zielen und schießen
     let aimAt = null, fire = false, sup = false;
-    const lob = me.type === 'brocken';
     if (iCarry) { const gy = me.team === 0 ? T * .4 : v.MH * T - T * .4; aimAt = { x: cx, y: gy }; fire = dist(me.x, me.y, cx, gy) < 460; }
-    else if (tg) { const d = td, tt = lob ? .55 + d / 1400 : d / (b.bulletSpeed || 1000); aimAt = { x: tg.x + (tg.vx || 0) * tt * .8, y: tg.y + (tg.vy || 0) * tt * .8 };
+    else if (tg && !(goal.box && !fight)) { const d = td, tt = lob ? .55 + d / 1400 : d / (b.bulletSpeed || 1000); aimAt = { x: tg.x + (tg.vx || 0) * tt * .8, y: tg.y + (tg.vy || 0) * tt * .8 };
       const clear = lob || v.los(me.x, me.y, tg.x, tg.y); fire = d < range * .95 && clear && me.ammo >= 1;
       const sr = A.AIM[me.type] && A.AIM[me.type].s ? (A.AIM[me.type].s.r || range) : range; sup = me.sup >= 1 && d < Math.max(160, sr * .9) && (clear || lob); }
-    else if (goal.box) { aimAt = goal; fire = dist(me.x, me.y, goal.x, goal.y) < range * .9 && me.ammo >= 1 && v.los(me.x, me.y, goal.x, goal.y); }
+    else if (goal.box) { aimAt = goal; fire = dist(me.x, me.y, goal.x, goal.y) < range * .9 && me.ammo >= 1 && (lob || (v.losBox || v.los).call(v, me.x, me.y, goal.x, goal.y)); }
     if (aimAt) { const s = scr(aimAt.x, aimAt.y); o.aim = [Math.round(Math.max(2, Math.min(iw - 2, s.sx))), Math.round(Math.max(2, Math.min(ih - 2, s.sy)))]; }
     o.fire = fire; o.doSup = sup; { const p = scr(me.x, me.y); o.ps = [Math.round(p.sx), Math.round(p.sy)]; } if (aimAt) { o.aimW = [aimAt.x - me.x, aimAt.y - me.y]; } o.close = tg ? td < range * .45 : false; o.tg = tg ? { id: tg.id, d: Math.round(td), type: tg.type } : null;
     return o;

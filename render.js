@@ -625,6 +625,24 @@ function boxSprite(){
 }
 // Kraftwürfel-Zeichen: zeigt, dass in der Kiste ein Würfel steckt
 function cubeSign(g){g.save();g.translate(T/2,T/2);g.rotate(Math.PI/4);g.fillStyle='#0d4a1a';g.fillRect(-9,-9,18,18);g.fillStyle='#3ad15a';g.fillRect(-7,-7,14,14);g.fillStyle='#a6ffb8';g.fillRect(-7,-7,14,4);g.restore();}
+/* Vorschaubild einer Welt für die Auswahl: ein kleines Stück Karte. Ohne gültigen Namen („Zufall“): von jeder Welt ein Streifen und ein Fragezeichen */
+const worldPics={};
+AC.worldPic=function(key){
+  const th=THEMES[key];if(!th)key='';if(worldPics[key])return worldPics[key];
+  const W=T*5,H=T*3,c=worldPics[key]=mkCanvas(W,H),g=c.getContext('2d');
+  if(!th){const l=Object.keys(THEMES),w=W/l.length;
+    l.forEach((k,i)=>{g.save();g.beginPath();g.moveTo(i*w-14,H);g.lineTo(i*w+14,0);g.lineTo(W+20,0);g.lineTo(W+20,H);g.closePath();g.clip();g.drawImage(AC.worldPic(k),0,0);g.restore();if(i){g.strokeStyle='rgba(18,10,51,.8)';g.lineWidth=4;g.beginPath();g.moveTo(i*w-14,H);g.lineTo(i*w+14,0);g.stroke();}});
+    g.fillStyle='rgba(18,10,51,.72)';circ(g,W/2,H/2,48);g.fill();g.fillStyle='#ffd23f';g.font='78px "Lilita One",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('?',W/2,H/2+4);return c;}
+  let s=23;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;},m=[[0,1,1,0,2],[0,0,0,0,2],[3,3,0,0,0]];
+  m.forEach((r,y)=>r.forEach((_,x)=>{g.fillStyle=(x+y)%2?th.g1:th.g2;g.fillRect(x*T,y*T,T,T);}));
+  for(let i=0;i<40;i++){g.fillStyle=th.dots[Math.floor(rnd()*th.dots.length)];circ(g,rnd()*W,rnd()*H,1.5+rnd()*2.5);g.fill();}
+  Renderer.prototype.decorate(g,th,W,H,42,rnd);
+  g.fillStyle=th.water;g.fillRect(0,2*T,2*T,T);if(th.lava){g.fillStyle='rgba(255,200,70,.5)';circ(g,T*.6,T*2.55,12);g.fill();circ(g,T*1.5,T*2.4,9);g.fill();}
+  g.strokeStyle=th.wave;g.lineWidth=2.5;g.beginPath();for(const[x,y]of[[8,14],[T+6,26],[14,36]]){g.moveTo(x,2*T+y);g.quadraticCurveTo(x+17,2*T+y-6,x+34,2*T+y);}g.stroke();g.fillStyle=th.foam;g.fillRect(0,2*T,2*T,4);g.fillRect(2*T-4,2*T,4,T);
+  const wall=wallSprite(th);for(const x of[1,2]){g.fillStyle='rgba(0,0,0,.16)';g.fillRect(x*T+6,14+8,T,T);g.drawImage(wall,x*T,0);}
+  for(const y of[0,1])g.drawImage(bushSprite(th,17+y*31),4*T-BUSH_X,y*T-BUSH_Y+6);
+  return c;
+};
 function cactusSprite(){
   const c=mkCanvas(T,T+12),g=c.getContext('2d');
   g.fillStyle='#1f5e1d';rr(g,4,10,T-8,T,12);g.fill();
@@ -1323,8 +1341,8 @@ class Renderer{
     }else if(v.mode==='showdown'){
       panel(190);const alive=v.units.filter(u=>u.alive).length;
       skull(g,W/2-58,32,11);this.hudText(alive+' übrig',W/2+12,41,26,'#fff');
-      const gs=v.gasStart-v.time;   // auf kleinen Handys erst nach dem LOS!-Banner, sonst überlappen sich beide
-      if(bTop>86)this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':'Giftgas rückt vor!',W/2,76,17,gs>0?'#b9ffb9':'#6dff6d');
+      const gs=v.gasStart-v.time,last=v.gasDur+AC.GAS.wait+gs;   // auf kleinen Handys erst nach dem LOS!-Banner, sonst überlappen sich beide
+      if(bTop>86)this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':gs>-v.gasDur?'Giftgas rückt vor!':last>0?'Letzter Kreis: noch '+Math.ceil(last)+' s':'Das Gas schließt sich!',W/2,76,17,gs>0?'#b9ffb9':gs>-v.gasDur?'#6dff6d':'#ffd23f');
     }else if(v.boss){this.bossBar(v,W,H,mmss,bTop,small,ui);
     }else{
       const pw=Math.min(300,W-132),nar=pw<260,ix=pw/2-(nar?18:30),sx=pw/2-(nar?33:62);   // Hochformat: schmaler, damit der Pause-Knopf frei bleibt
