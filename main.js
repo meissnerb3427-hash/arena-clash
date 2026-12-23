@@ -34,7 +34,7 @@ let YEAR=AC.newYear();   // Silvester: das neue Jahr, sonst 0 (newYearTick hält
 const num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const plural=(n,a,b)=>num(n)+' '+(n===1?a:b);
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
-const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
+const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro'),GIFT=ICON('gift').replace('ci"','ci gi"');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 /* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes'].includes(screen))show(screen,false);});
@@ -143,7 +143,7 @@ function renderHome(){
   $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderLevels();renderTasks();chestBtn();
   $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
-  $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+P.bt[P.sel]+' Trophäen':'');
+  $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
   $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=(P.mix?AC.MIX.name+' · ':'')+MODES[P.mode].short+(P.world?' · '+worldName(P.world):'');modeIcon($('modeIcon'),P.mode,P.mix);
   // Trophäenweg: der nächste Brawler oder die nächste Truhe
@@ -350,7 +350,7 @@ function skinRow(k,un){
   nm.className='sname';nm.textContent=cur?AC.skinName(k,cur)+(AC.ownsSkin(P,k,cur)||!AC.SKINS[k][cur-1].rank?'':' · noch '+num(AC.RANKS[AC.SKINS[k][cur-1].rank].at-AC.rankPts(P,k))+' Punkte'):'Standard-Look';
   for(let i=0;i<=AC.SKINS[k].length;i++){
     const s=i?AC.SKINS[k][i-1]:null,own=AC.ownsSkin(P,k,i),b=el('button'),c=el('canvas'),t=el('span');c.width=c.height=132;c.className='pic';portrait(c,k,.6,false,i);
-    t.className='pr'+(own?' own':'');t.innerHTML=own?(i===worn&&un?'AN':'✓'):s.rank?AC.RANKS[s.rank].name:s.season?'Geschenk':num(s.price)+' '+COIN;if(!own&&s.rank)t.prepend(rankCv(s.rank,14));b.className=i===cur?'on':'';b.setAttribute('aria-pressed',i===cur);
+    t.className='pr'+(own?' own':'');t.innerHTML=own?(i===worn&&un?'AN':'✓'):s.rank?AC.RANKS[s.rank].name:s.season?GIFT:num(s.price)+' '+COIN;if(!own&&s.rank)t.prepend(rankCv(s.rank,14));b.className=i===cur?'on':'';b.setAttribute('aria-pressed',i===cur);
     b.setAttribute('aria-label','Skin '+AC.skinName(k,i)+(own?i===worn?', angezogen':', gehört dir':s.rank?', gibt es ab Rang '+AC.RANKS[s.rank].name:s.season?', aus dem '+(s.season==='party'?'Silvester':'Weihnachts')+'geschenk':', kostet '+s.price+' Münzen'));b.append(c,t);
     b.onclick=()=>{cheerEnd=0;if(own&&un)wearSkin(k,i);else skinView={k,i};const y=$('bdetail').firstChild.scrollTop;renderDetail();$('bdetail').firstChild.scrollTop=y;$('bdetail').querySelectorAll('.skins button')[i].focus({preventScroll:true});};
     row.append(b);}
@@ -463,11 +463,11 @@ function renderBrawlers(){
   $('bCoins').textContent=num(P.coins);$('unlockInfo').textContent=nx?'Nächster: '+BR[nx].name+' bei '+BR[nx].unlock+' Trophäen':'';
   const head=(t,n)=>{const h=elm('div','gh');h.append(elm('span','',t),elm('span','',n));grid.append(h);};
   for(const l of[own,zu]){if(!l.length)continue;head(l===own?'Deine Brawler':'Noch zu holen',l===own?own.length+' / '+AC.BRAWLER_KEYS.length:zu.length);
-  for(const k of l){const b=BR[k],un=l===own,i=AC.levelInfo(P,k),rk=AC.rankOf(P,k),d=elm('div','bc'+(k===detailSel?' sel':'')+(un?i.can?' up':'':' zu')),cv=elm('canvas','pic'),nm=elm('div','n',b.name);
-    d.tabIndex=0;d.dataset.k=k;cv.width=cv.height=256;nm.style.color=b.light;d.append(cv,nm,elm('div','r',b.role+(un&&P.bt[k]?' · '+P.bt[k]:'')));
+  for(const k of l){const b=BR[k],un=l===own,i=AC.levelInfo(P,k),rk=AC.rankOf(P,k),d=elm('div','bc'+(k===detailSel?' sel':'')+(un?i.can?' up':'':' zu')),cv=elm('canvas','pic'),nm=elm('div','n',b.name),r=elm('div','r');
+    d.tabIndex=0;d.dataset.k=k;cv.width=cv.height=256;nm.style.color=b.light;if(un)r.innerHTML=CUP+num(P.bt[k]|0);d.append(cv,nm,r);   // Die Rolle steht in den Details, hier wäre sie auf Handys abgeschnitten
     if(un)d.append(lvCv(i.lv,26));else{const x=elm('div','lock');x.innerHTML=LOCK+'<span style="color:'+b.light+'">'+b.name+'</span><small>'+wayShort(k)+'</small>';d.append(x);}
     if(un&&i.can)d.insertAdjacentHTML('beforeend',UPSVG);if(rk){const c=rankCv(rk,26);c.classList.add('crk');d.append(c);}
-    d.setAttribute('role','button');d.setAttribute('aria-label',b.name+', '+b.role+(un?', Level '+i.lv+(rk?', Rang '+AC.RANKS[rk].name:'')+(i.can?', kann aufsteigen':''):', gesperrt, '+waySays(k)));
+    d.setAttribute('role','button');d.setAttribute('aria-label',b.name+', '+b.role+(un?', '+plural(P.bt[k]|0,'Trophäe','Trophäen')+', Level '+i.lv+(rk?', Rang '+AC.RANKS[rk].name:'')+(i.can?', kann aufsteigen':''):', gesperrt, '+waySays(k)));
     d.onclick=()=>{const kb=document.activeElement===d;detailSel=k;skinView=null;cheerEnd=0;renderBrawlers();if(kb){const c=cardOf(k);if(c)c.focus();}};
     grid.append(d);portrait(cv,k,.6,!un,mySkin(k));
   }}
@@ -482,7 +482,7 @@ function renderDetail(){
   const k=detailSel,b=BR[k],un=isUnlocked(k),lv=AC.levelOf(P,k),pw=AC.power(lv),box=$('bdetail'),el=document.createElement('div');box.textContent='';el.className='dbody';box.append(el);
   const cv=document.createElement('canvas');cv.width=420;cv.height=420;cv.className='fig';el.append(cv);animPortrait(cv,k,menuT,{locked:!un&&!skinView,skin:shownSkin(k)});
   const h=document.createElement('h2');h.textContent=b.name;h.style.color=b.light;if(un)h.append(lvCv(lv,28));el.append(h);
-  const sub=document.createElement('div');sub.className='sub';sub.textContent=b.role;sub.append(elm('span',un?'bt':'',un?P.bt[k]?' · '+P.bt[k]+' Trophäen':'':' · noch gesperrt'));el.append(sub);if(un||AC.rankPts(P,k))el.append(rankRow(k));el.append(detailTabs(el),...skinRow(k,un));
+  const sub=document.createElement('div');sub.className='sub';sub.textContent=b.role;sub.append(elm('span',un?'bt':'',un?P.bt[k]?' · '+plural(P.bt[k],'Trophäe','Trophäen'):'':' · noch gesperrt'));el.append(sub);if(un||AC.rankPts(P,k))el.append(rankRow(k));el.append(detailTabs(el),...skinRow(k,un));
   {const r=el.querySelector('.skins'),on=r&&r.querySelector('.on');if(on)r.scrollLeft=Math.max(0,on.offsetLeft-(r.clientWidth-on.offsetWidth)/2);}   // kleine Handys: Die Reihe rollt zum gewählten Skin
   const stats=[['Leben',num(Math.round(b.hp*pw)),b.hp*pw/8600],['Tempo',b.speed>=200?'sehr schnell':b.speed>=180?'schnell':b.speed>=165?'normal':'langsam',b.speed/215],
     ['Reichweite',b.range>=600?'sehr weit':b.range>=450?'weit':b.range>=350?'mittel':'kurz',b.range/650],['Nachladen',String(b.reload).replace('.',',')+' s',clamp((2.2-b.reload)/1.1,.1,1)]];
@@ -1012,7 +1012,7 @@ function showResult(res){
   const mvp=AC.mvpOf(res);
   // Münzen für die Runde und Fortschritt bei den Tagesaufgaben
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,lvl,friends);
-  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
+  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
   // Schlüssel, Truhen und neue Brawler
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec}),nc=got.chests.length;heroQ.push(...got.neu);save();
   keepSafe();

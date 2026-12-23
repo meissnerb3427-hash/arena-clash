@@ -8,6 +8,13 @@ Arena-Brawler für Browser und Handy: 22 Brawler (z. B. Junkie, Wirbel, Schatten
 - Neue Versionen holt sich das Spiel selbst, auch die Android-App. Unter *Einstellungen* › **Was ist neu?** steht, was dazugekommen ist.
 - Hast du die Android-App vor Version 3.11 installiert? Dann hol dir einmal die neue Datei und installiere sie über die alte (nicht vorher löschen, sonst ist dein Fortschritt weg). Danach geht es von selbst. Deine Version steht auf dem Startbildschirm unten rechts und unten in den Einstellungen.
 
+## Neues Handy? Spielstand mitnehmen
+Dein Fortschritt liegt auf deinem Gerät. So nimmst du ihn mit, zum Beispiel auf ein neues Handy oder vom Browser in die Android-App:
+1. Auf dem alten Gerät: *Einstellungen* › **Spielstand umziehen** › *Spielstand mitnehmen*. Du bekommst einen Code mit vier Zeichen und einen Link.
+2. Auf dem neuen Gerät: denselben Knopf antippen, *Spielstand holen* wählen und den Code eintippen. Oder einfach den Link öffnen.
+
+Der Spielstand zieht um, er wird nicht kopiert. Hast du auf dem neuen Gerät schon gespielt, werden beide zusammengelegt, und du siehst vorher, was dabei herauskommt. Beide Geräte brauchen dafür Internet.
+
 ## Level
 Jeder Brawler hat ein Level von 1 bis 10. Jedes Level bringt 5 % mehr Leben und Schaden, auch für Super, Trick und Heilung.
 - Du brauchst dafür **XP** für genau diesen Brawler (gibt es in Truhen) und **Münzen** (gibt es für jede Runde). Steht *LEVEL UP!* da, reicht beides.

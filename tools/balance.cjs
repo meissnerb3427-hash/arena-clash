@@ -1,13 +1,15 @@
 // Balance messen: viele Bot-Runden auf allen Kernen, dann Siegquote, Schaden, Abschüsse und Supers je Brawler.
 // Aufruf: node tools/balance.cjs [Runden=800] [Bot-Stufe=7] [Modi=bounty,gems,ball,zone]   (showdown: Platz statt Siegquote)
 // Werte ausprobieren, ohne data.js zu ändern: SET="AC.BRAWLERS.volt.hp=3000" node tools/balance.cjs
+// Nur bestimmte Brawler messen, dafür mit einem Viertel der Runden genauso genau (in jeder Runde spielt einer davon mit): WER=volt,rex node tools/balance.cjs 400
 // "Kette" = Anteil der Supers, die weniger als 3 s nach dem vorigen kamen (hoch = der Super lädt sich selbst auf)
 const { fork } = require('child_process'), os = require('os'), root = __dirname + '/../';
 if (process.argv[2] === 'kind') {
-  const [, , , n, lvl, modes, seed] = process.argv; let s = +seed; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const [, , , n, lvl, modes, seed] = process.argv, W = (process.env.WER || '').split(','); let s = +seed; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
   require(root + 'data.js'); require(root + 'rewards.js'); require(root + 'progress.js'); require(root + 'world.js'); require(root + 'boss.js'); require(root + 'special.js'); require(root + 'trick.js'); const AC = globalThis.AC; if (process.env.SET) eval(process.env.SET); const K = AC.BRAWLER_KEYS, M = modes.split(','), out = {};
   for (let m = 0; m < +n; m++) {
     const mode = M[m % M.length], sd = mode === 'showdown', pick = [...K]; for (let i = pick.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[pick[i], pick[j]] = [pick[j], pick[i]]; }
+    if (W[0]) { const k = pick.indexOf(W[Math.floor(m / M.length) % W.length]), j = Math.floor(Math.random() * 6); if (k > 5)[pick[k], pick[j]] = [pick[j], pick[k]]; }
     const w = new AC.World(mode, pick.slice(0, 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: sd ? i : i % 2, isBot: true })), { lvl: +lvl }), last = {}, sup = {}, ch = {};
     for (let i = 0; !w.over && i < 60 * 300; i++) { w.update(1 / 60); for (const e of w.events) if (e.k === 'super') { sup[e.id] = (sup[e.id] || 0) + 1; if (w.time - (last[e.id] ?? -99) < 3) ch[e.id] = (ch[e.id] || 0) + 1; last[e.id] = w.time; } w.events.length = 0; w.tileChanges.length = 0; }
     const win = w.result ? w.result.winTeam : -1;
@@ -20,7 +22,7 @@ for (let i = 0; i < C; i++) fork(__filename, ['kind', Math.ceil(N / C), lvl, mod
 function zeigen() {
   const M = Object.keys(all), sum = {}; for (const m of M) for (const k in all[m]) { const a = (sum[k] ??= {}); for (const q in all[m][k]) a[q] = (a[q] || 0) + all[m][k][q]; }
   const sd = modes === 'showdown', q = o => o ? sd ? (7 - o.w / o.n).toFixed(2) : Math.round(o.w / o.n * 100) + '%' : '-', r = (o, x) => (o[x] / o.m);
-  console.log('Stufe ' + lvl + ', ' + N + ' Runden, Messfehler etwa ±' + ((sd ? 1.7 : 50) / Math.sqrt(N * 6 / 16)).toFixed(1) + (sd ? ' Plätze' : ' %'));
+  console.log('Stufe ' + lvl + ', ' + N + ' Runden, Messfehler etwa ±' + ((sd ? 1.7 : 50) / Math.sqrt(process.env.WER ? N / process.env.WER.split(',').length : N * 6 / 22)).toFixed(1) + (sd ? ' Plätze' : ' %'));
   console.log('Brawler    ' + (sd ? 'Platz' : 'Sieg ') + M.map(m => m.padStart(9)).join('') + '  Schaden/min  Besiegt/min  Tode/min  Super/min  Kette');
-  for (const k of Object.keys(sum).sort((a, b) => sum[b].w / sum[b].n - sum[a].w / sum[a].n)) { const o = sum[k]; console.log(k.padEnd(10), q(o).padStart(5), M.map(m => q(all[m][k]).padStart(8)).join(' '), String(Math.round(r(o, 'd'))).padStart(11), r(o, 'k').toFixed(1).padStart(11), r(o, 't').toFixed(1).padStart(10), r(o, 's').toFixed(1).padStart(10), (Math.round(o.c / (o.s || 1) * 100) + '%').padStart(7)); }
+  for (const k of Object.keys(sum).filter(k => !process.env.WER || process.env.WER.split(',').includes(k)).sort((a, b) => sum[b].w / sum[b].n - sum[a].w / sum[a].n)) { const o = sum[k]; console.log(k.padEnd(10), q(o).padStart(5), M.map(m => q(all[m][k]).padStart(8)).join(' '), String(Math.round(r(o, 'd'))).padStart(11), r(o, 'k').toFixed(1).padStart(11), r(o, 't').toFixed(1).padStart(10), r(o, 's').toFixed(1).padStart(10), (Math.round(o.c / (o.s || 1) * 100) + '%').padStart(7)); }
 }

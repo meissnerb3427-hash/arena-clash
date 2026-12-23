@@ -82,7 +82,7 @@ AC.recordRound=function(P,m){
 
 /* ================= Tagesaufgaben =================
    Jeden Tag drei Aufgaben, für alle Spieler dieselben (man kann sie mit Freunden zusammen machen): eine allgemeine, eine für einen Modus
-   und abwechselnd eine mit einem Brawler oder noch eine allgemeine. got(m) = Fortschritt aus einer Runde, m = {res, me, win, best}.
+   und abwechselnd eine mit einem Brawler oder noch eine allgemeine. got(m) = Fortschritt aus einer Runde, m = {res, me, win, best, keys}.
    Die Ziele sind so gewählt, dass eine Aufgabe ein bis drei Runden dauert (mittlere Werte je Runde: Schaden 4.000 im Showdown bis 39.000 in der Edelsteinjagd,
    Supers 1 bis 13, Heilpilze 1, Edelsteine 16, Zeit im Kreis 16 s) */
 const GEN=[
@@ -93,7 +93,9 @@ const GEN=[
   {id:'dmg',  n:40000,text:'Mach 40.000 Schaden',                    got:m=>m.me.dmg||0},
   {id:'heal', n:3,    text:'Sammle 3 Heilpilze',                     got:m=>m.me.heal||0},
   {id:'best', n:1,    text:'Werde einmal bester Spieler der Runde',  got:m=>m.best?1:0},
-  {id:'trick',n:12,   text:'Setz 12-mal deinen Trick ein',           got:m=>m.me.trk||0}
+  {id:'trick',n:12,   text:'Setz 12-mal deinen Trick ein',           got:m=>m.me.trk||0},
+  {id:'keys', n:8,    text:'Sammle 8 Schlüssel',                     got:m=>m.keys||0},
+  {id:'five', n:1,    text:'Besiege 5 Gegner in einer Runde',        got:m=>(m.me.kills||0)>=5?1:0}
 ];
 const MOD=[
   {id:'m_gems',    mode:'gems',    n:20,text:'Edelsteinjagd: Sammle 20 Edelsteine',       got:m=>m.me.gem||0},
@@ -104,12 +106,13 @@ const MOD=[
   {id:'m_bounty',  mode:'bounty',  n:10,text:'Kopfgeldjagd: Besiege 10 Gegner',           got:m=>m.me.kills}
 ];
 const WHO=['junkie','brocken','funke','nova'].map(k=>({id:'b_'+k,type:k,n:2,text:'Spiele 2 Runden mit '+BR[k].name,got:()=>1}));   // nur Brawler, die von Anfang an frei sind
+const NEW_TASK={trick:20813,keys:20814,five:20814};   // ab welchem Tag es neue allgemeine Aufgaben gibt
 AC.TASK_POOL=[...GEN,...MOD,...WHO];
 /* Laufende Nummer des Tages in der Zeitzone des Spielers */
 AC.dayOf=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
 AC.dailyTasks=function(day){
-  // Neue Aufgaben gibt es erst ab einem späteren Tag, damit sich am Tag des Updates nichts ändert: den Bosskampf ab dem 25.12.2026, den Trick ab dem 26.12.2026
-  const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD,gen=day<20813?GEN.filter(t=>t.id!=='trick'):GEN;
+  // Neue Aufgaben gibt es erst ab einem späteren Tag, damit sich am Tag des Updates nichts ändert: den Bosskampf ab dem 25.12.2026, den Trick ab dem 26.12.2026, die Schlüssel und die fünf Gegner ab dem 27.12.2026
+  const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD,gen=GEN.filter(t=>day>=(NEW_TASK[t.id]||0));
   const a=gen[day*3%gen.length],b=mod[day%mod.length],c=day%2?WHO[(day>>1)%WHO.length]:gen[(day*3+1+day%3)%gen.length];
   return[a,b,c];
 };

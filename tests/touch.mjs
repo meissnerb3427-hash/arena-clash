@@ -41,7 +41,11 @@ const run = async dev => {
   await tr(0); await down(1, K); await pg.waitForTimeout(40); await up(1); await pg.waitForTimeout(60); b = await st(); ok('Antippen löst den Trick aus', await trN() === 1 && b.ammo === 3, 'Munition ' + b.ammo.toFixed(2));
   await tr(0); await down(1, K); await pg.waitForFunction(() => __ac.S.me.trN === 1, null, { timeout: 2000 }).catch(() => {}); ok('Festhalten löst ihn auch aus', await trN() === 1); await up(1);
   await tr(3, 9); await down(1, K); await up(1); await pg.waitForTimeout(60); b = await st(); ok('In der Pause passiert beim Antippen nichts', await trN() === 0 && b.ammo === 3 && !b.bullets);
-  const links = K.x < await pg.evaluate(() => innerWidth / 2); await tr(3); a = await st(); await drag(1, K, 0, -55); b = await st(); ok('Weggezogen = kein Trick, sondern ' + (links ? 'Laufen' : 'ein Schuss'), await trN() === 0 && (links ? b.ammo === 3 : b.ammo < 2.4), 'Munition ' + b.ammo.toFixed(2));
+  const links = K.x < await pg.evaluate(() => innerWidth / 2); 
+  // Wer länger als 130 ms still auf dem Knopf bleibt, löst den Trick aus. Auf einem voll ausgelasteten Rechner kommt die Bewegung manchmal erst danach an, dann war es kein Wegziehen: noch einmal
+  await pg.evaluate(() => { window.__tt = {}; addEventListener('touchstart', () => __tt.a = performance.now(), true); addEventListener('touchmove', () => __tt.b = performance.now(), true); });
+  let zug = 999; for (let i = 0; i < 8 && zug > 100; i++) { if (i) await pg.waitForTimeout(300); await tr(3); a = await st(); await drag(1, K, 0, -55); b = await st(); zug = await pg.evaluate(() => __tt.b - __tt.a); }
+  ok('Weggezogen = kein Trick, sondern ' + (links ? 'Laufen' : 'ein Schuss'), await trN() === 0 && (links ? b.ammo === 3 : b.ammo < 2.4), 'Munition ' + b.ammo.toFixed(2) + ', nach ' + Math.round(zug) + ' ms weggezogen');
   a = await st(); await down(0, pos.L); await move(0, { x: pos.L.x + 45, y: pos.L.y }); await pg.waitForFunction(x => __ac.S.me.x - x > 30, a.x, { timeout: 4000 }).catch(() => {}); b = await st(); ok('Linker Daumen läuft', b.x - a.x > 30, Math.round(b.x - a.x) + ' px');
   await full(); await drag(1, pos.R, 0, -50); b = await st(); ok('Schießen beim Laufen', b.ammo < 2.4, 'Munition ' + b.ammo.toFixed(2));
   await tr(0); a = await st(); await down(1, K); await pg.waitForTimeout(40); await up(1); await pg.waitForTimeout(150); b = await st(); ok('Trick beim Laufen, der Daumen läuft weiter', await trN() === 1 && b.x > a.x + 8, Math.round(b.x - a.x) + ' px');

@@ -3,10 +3,11 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 6;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '4.0.0';
+AC.VERSION = '4.1.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
+  {v:'4.1', t:['Neues Handy? Mit Einstellungen, Spielstand umziehen nimmst du deinen ganzen Fortschritt mit.','Das geht auch vom Browser in die Android-App. Du brauchst nur einen Code mit vier Zeichen.','Bei den Brawlern siehst du jetzt auf jeder Karte, wie viele Trophäen du mit ihm hast.','Auf Tablets und kleinen Handys ist bei den Brawlern nichts mehr abgeschnitten.','Ab dem 27. Dezember gibt es zwei neue Tagesaufgaben.']},
   {v:'4.0', t:['Truhen! Jede Runde bringt Schlüssel, zehn sind eine Truhe mit Münzen, XP und mit Glück einem neuen Brawler.','Jeder Brawler hat jetzt ein Level von 1 bis 10. Mit XP und Münzen machst du ihn stärker.','Sechs neue Brawler: Hein, Buddel, Kiwi, Buh, Kasimir und Plopp. Damit sind es 22.','Neue Brawler gibt es für Trophäen, für Aufgaben oder aus Truhen. Was du erspielt hast, bleibt deins.','Die Bots werden mit deinen Trophäen stärker. Von Hand einstellen geht weiter.']},
   {v:'3.13', t:['Neu: Jeder Brawler hat jetzt einen Trick. Am Handy ist das der türkise Knopf, am PC die Taste Q.','Ein Tipp genügt, danach braucht der Trick eine kurze Pause. Du musst nichts freischalten.','Was jeder Trick macht, steht bei den Brawlern. Mit TESTEN probierst du ihn gleich aus.','Die Brawler-Seite ist am Handy übersichtlicher: Können, Werte und Looks haben eigene Reiter.','In kleinen Showdown-Runden startet niemand mehr in einer Mauer.']},
   {v:'3.12', t:['Neu bei den Spielmodi: Zufall. Nach jeder Runde kommt ein anderer Modus, und du siehst vorher, welcher.','Zufall geht auch mit Freunden im Raum. Eure Teams bleiben dabei zusammen.','Mit Freunden: Nach einem Treffer am Mondtor springt deine Figur nicht mehr hin und her.','Wer gerade sprintet, lässt sich nicht mehr wegschieben. Das hilft vor allem Funke.']},

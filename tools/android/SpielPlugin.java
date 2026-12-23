@@ -9,7 +9,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.Locale;
 
-/** Was das Spiel (main.js) vom Handy braucht: das Teilen-Menü und Einladungslinks der Form arenaclash://raum/CODE. */
+/** Was das Spiel (main.js) vom Handy braucht: das Teilen-Menü, Einladungslinks der Form arenaclash://raum/CODE und Bescheid, wenn man die App verlässt. */
 @CapacitorPlugin(name = "Spiel")
 public class SpielPlugin extends Plugin {
 
@@ -24,6 +24,19 @@ public class SpielPlugin extends Plugin {
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
         if (merken(intent)) getBridge().eval("window.acLink&&acLink()", null);
+    }
+
+    /** App verlassen: Das Spiel macht sofort Pause und wird still. Der Browser darin merkt es selbst erst, wenn der andere Bildschirm fertig ist. */
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        getBridge().eval("window.acWeg&&acWeg(1)", null);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        getBridge().eval("window.acWeg&&acWeg(0)", null);
     }
 
     /** Raum-Code aus dem Link merken. Aus der Liste der letzten Apps geöffnet: Der alte Link gilt dann nicht noch einmal. */
