@@ -13,6 +13,7 @@
     "truhen": "node tests/truhen.mjs",
     "smoke": "node tests/smoke.mjs",
     "net": "node tests/net.mjs",
+    "umzug": "node tests/umzug.mjs",
     "keys": "node tests/keyboard.mjs",
     "skins": "node tests/skins.mjs",
     "flash": "node tests/flash.mjs",

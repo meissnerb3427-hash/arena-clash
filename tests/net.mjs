@@ -4,26 +4,14 @@
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); const start = require('./serve.cjs');
+import { peers, asleep, wire, direkt, ARGS } from './vermittler.mjs';
 const PORT = 9500 + Math.floor(Math.random() * 90), URL0 = `http://localhost:${PORT}/index.html`;
-const srv = await start(PORT), browser = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
 let fail = 0; const t0 = Date.now(), ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (!c) fail++; };
 const errs = [];
-/* Vermittlungsserver: verteilt Kennungen und reicht Nachrichten weiter */
-const peers = new Map(), asleep = new Set(); let nr = 0;   // asleep: Geräte, die gerade nicht ins Netz kommen
-async function wire(ctx) {
-  await ctx.route(/0\.peerjs\.com.*\/id/, r => r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'test-' + ++nr }));
-  await ctx.routeWebSocket(/0\.peerjs\.com/, ws => {
-    const id = new URL(ws.url()).searchParams.get('id');
-    if (asleep.has(id)) { ws.close(); return; }
-    if (peers.has(id)) { ws.send(JSON.stringify({ type: 'ID-TAKEN', payload: { msg: 'taken' } })); return; }
-    peers.set(id, ws); ws.send('{"type":"OPEN"}');
-    ws.onMessage(d => { const m = JSON.parse(d); if (m.type === 'HEARTBEAT') return; const to = peers.get(m.dst); if (to) to.send(JSON.stringify({ ...m, src: id })); else if (m.type === 'OFFER') ws.send(JSON.stringify({ type: 'EXPIRE', src: m.dst, dst: id })); });
-    ws.onClose(() => { if (peers.get(id) === ws) peers.delete(id); });
-  });
-}
 async function page(name) {
   const ctx = await browser.newContext({ viewport: { width: 760, height: 430 } }); await wire(ctx);
-  await ctx.addInitScript(() => { const R = window.RTCPeerConnection; window.RTCPeerConnection = class extends R { constructor(c) { super({ ...c, iceServers: [] }); } }; });   // nur direkte Verbindung auf diesem Rechner
+  await direkt(ctx);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load/.test(m.text())) errs.push(name + ': ' + m.text()); });
   await p.goto(URL0); await p.waitForFunction(() => window.__ac); await p.evaluate(n => { __ac.setP({ name: n, mode: 'bounty' }); __ac.P.settings.sound = 0; __ac.P.settings.music = 0; }, name); p._n = name; return p;

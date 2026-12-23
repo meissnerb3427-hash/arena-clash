@@ -12,7 +12,9 @@ let P;
    Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
 function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
   settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
-try{P=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){P=null;}
+/* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
+function adopt(o){
+P=o&&typeof o==='object'?o:null;
 // Wer schon vor den Münzen (v3.4) gespielt hat, bekommt sie für seine bisherigen Runden nachträglich
 if(P&&P.coins==null)P.coins=AC.COINS.start+Math.min(400,(P.wins||0)*15+(P.games||0)*5);
 P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P.settings||{});
@@ -23,6 +25,9 @@ if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // 
 if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen (v4.0): Alte Spielstände behalten ihre Brawler, und die Bots passen sich ab jetzt von selbst an
 if(!Array.isArray(P.chests))P.chests=[];for(const k of['lv','xp','own'])if(!P[k]||typeof P[k]!=='object')P[k]={};P.keys=Math.max(0,P.keys|0);
 if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);
+if(!P.id){P.id=AC.newId();save();}   // Kennung dieses Spielstands (mergeProfile in progress.js)
+}
+{let t=null,o=null;try{t=localStorage.getItem(KEY);o=JSON.parse(t||'null');}catch(e){try{if(t)localStorage.setItem(KEY+'_kaputt',t);}catch(x){}}adopt(o);}   // unlesbar? Den alten Text aufheben, statt ihn zu überschreiben
 {const m=/[?&]season=(\w+)/.exec(location.search);if(m){AC.forceNewYear=m[1]==='silvester';AC.forceSeason=m[1]==='none'?'':AC.forceNewYear?'xmas':m[1];}}   // zum Ausprobieren: ?season=xmas, ?season=silvester oder ?season=none
 const SEASON=AC.season();
 let YEAR=AC.newYear();   // Silvester: das neue Jahr, sonst 0 (newYearTick hält es aktuell)
@@ -31,6 +36,8 @@ const plural=(n,a,b)=>num(n)+' '+(n===1?a:b);
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
+/* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes'].includes(screen))show(screen,false);});
 const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;};applySettings();
 const isUnlocked=k=>AC.owns(P,k);
 const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
@@ -65,8 +72,8 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('
 {const all=[...document.querySelectorAll('.modal')],behind=()=>document.querySelectorAll('.scr,#pauseBtn,#emoBtn,#swapBtn,#emoPanel');let top=null,from=null;
   for(const m of all)m.firstElementChild.tabIndex=-1;
   const ob=new MutationObserver(()=>{const m=all.filter(x=>x.classList.contains('on')).pop()||null;if(m===top)return;
-    if(m&&!top)from=document.activeElement;top=m;guard();for(const x of all)x.inert=!!m&&x!==m;$('toast').classList.toggle('up',toastUp(screen));behind().forEach(e=>e.inert=!!m);
-    if(m){const b=m.id==='settings'?null:[...m.querySelectorAll('.btn')].find(x=>!x.hidden&&!x.disabled&&x.style.display!=='none'&&!x.classList.contains('red'));(b||m.firstElementChild).focus({preventScroll:true});}
+    const a=document.activeElement,tippt=!!m&&a.tagName==='INPUT'&&m.contains(a);if(m&&!top)from=tippt?null:a;top=m;guard();for(const x of all)x.inert=!!m&&x!==m;$('toast').classList.toggle('up',toastUp(screen));behind().forEach(e=>e.inert=!!m);
+    if(tippt)return;if(m){const b=m.id==='settings'?null:[...m.querySelectorAll('.btn')].find(x=>!x.hidden&&!x.disabled&&x.style.display!=='none'&&!x.classList.contains('red'));(b||m.firstElementChild).focus({preventScroll:true});}
     else if(from&&from.isConnected&&from.offsetParent)from.focus({preventScroll:true});});
   for(const m of all)ob.observe(m,{attributes:true,attributeFilter:['class']});}
 
@@ -125,8 +132,9 @@ function drawShowcase(dt){
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
   else if(screen==='result'&&resultAnim){animPortrait($('rCv'),resultAnim.type,menuT,resultAnim);if(resultAnim.win)winSky(dt);}
   if(isOn('gift'))drawGift($('giftCv'),menuT-giftT);
-  if(op&&isOn('open'))drawOpen(dt);
+  if(op&&isOn('open')&&!(op.done&&isOn('hero')))drawOpen(dt);   // hinter dem Fenster „Neuer Brawler“ steht das Bild still, das spart auf schwachen Handys viel
   if(heroNow&&isOn('hero')){const c=$('heCv'),t=menuT-heroT;animPortrait(c,heroNow,t,{win:1,ring:1});if(!calm)drawSparks(c,(t%1.6)/1.6);}
+  if(isOn('move')&&$('move').dataset.v==='done')animPortrait($('moCv'),P.sel,menuT-moT,{win:1,ring:1,skin:mySkin(P.sel)});
   if(ruFig&&isOn('rankUp')){const c=$('ruCv'),t=menuT-ruT;animPortrait(c,ruFig.type,t,{skin:ruFig.skin,win:1});if(!calm)drawSparks(c,(t%1.6)/1.6);}
 }
 
@@ -380,8 +388,11 @@ const giftDone=()=>{$('gift').classList.remove('on');skinView=null;if(screen==='
 $('giftWear').onclick=()=>{const party=giftNow==='party';if(party&&!P.party)P.party=Object.assign({},P.skin);for(const k of AC.BRAWLER_KEYS)P.skin[k]=party?AC.SKIN_PARTY:AC.SKIN_XMAS;if(!party)P.hats=1;save();if(L)lobbyPick(P.sel);giftDone();toast(party?'Alle Brawler haben ihren Partyhut auf.':'Alle Brawler haben ihre Mütze auf.');};
 $('giftLater').onclick=giftDone;
 /* Nach Silvester kommt wieder auf den Kopf, was vorher dort war, und nach der Weihnachtszeit kommen die Mützen in den Schrank (sie gehören einem weiter) */
-if(!YEAR&&P.party){for(const k in P.skin)if(P.skin[k]===AC.SKIN_PARTY)P.skin[k]=P.party[k]|0;delete P.party;save();}
-if(SEASON!=='xmas'&&P.hats){for(const k in P.skin)if(P.skin[k]===AC.SKIN_XMAS)P.skin[k]=0;delete P.hats;save();}
+function hatsOff(){
+  if(!YEAR&&P.party){for(const k in P.skin)if(P.skin[k]===AC.SKIN_PARTY)P.skin[k]=P.party[k]|0;delete P.party;save();}
+  if(SEASON!=='xmas'&&P.hats){for(const k in P.skin)if(P.skin[k]===AC.SKIN_XMAS)P.skin[k]=0;delete P.hats;save();}
+}
+hatsOff();
 const flakes=Array.from({length:70},(_,i)=>({x:Math.random(),y:Math.random(),r:1.2+Math.random()*2.6,v:.035+Math.random()*.05,p:i*1.7}));
 function snowOn(g,w,h,dt,n){
   g.fillStyle='rgba(255,255,255,.75)';g.beginPath();
@@ -573,7 +584,7 @@ function openSettings(){
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
       b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();openSettings();};});});
-  renderLevels();seekUpdate(30000);verInfo();
+  renderLevels();seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
   $('settings').classList.add('on');
 }
 /* ----- Stärke der Bots -----
@@ -629,7 +640,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -653,8 +664,13 @@ for(const ev of['pointerup','keyup'])addEventListener(ev,guard,true);
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;});
 // App im Hintergrund (z. B. Anruf oder andere App): Musik aus und ein Offline-Spiel anhalten
-document.addEventListener('visibilitychange',()=>{Music.setHidden(document.hidden);if(!document.hidden&&Audio.ctx)Audio.resume();
-  if(document.hidden){keys.clear();mouse.down=false;sticks.move=sticks.aim=null;superTouch=trickTouch=null;if(S&&S.kind==='offline'&&!S.paused&&!S.view.over)openPause();}});
+let gone=false;
+function setGone(h){
+  if(h===gone)return;gone=h;Music.setHidden(h);if(!h&&Audio.ctx)Audio.resume();
+  if(h){keys.clear();mouse.down=false;sticks.move=sticks.aim=null;superTouch=trickTouch=null;if(S&&S.kind==='offline'&&!S.paused&&!S.view.over)openPause();}
+}
+document.addEventListener('visibilitychange',()=>setGone(document.hidden));
+window.acWeg=h=>setGone(!!h||document.hidden);   // ruft die Android-App auf, sobald man sie verlässt. visibilitychange kommt dort erst, wenn der andere Bildschirm fertig ist, auf langsamen Handys Sekunden später
 cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;});
 cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;emoPanel(false);if(!S)return;
   // Klick = ein Schuss; erst wer die Taste hält, bekommt nach 340 ms das Dauerfeuer (vorher feuerte ein Klick oft doppelt)
@@ -999,6 +1015,7 @@ function showResult(res){
   const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
   // Schlüssel, Truhen und neue Brawler
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec}),nc=got.chests.length;heroQ.push(...got.neu);save();
+  keepSafe();
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' '+CUP+'</span> · <span class="co">+'+coins+' '+COIN+'</span>'+(got.keys?' · <span class="ke">+'+got.keys+' '+KEYS+'</span>':'')+'<small><i>gesamt </i>'+P.trophies+' '+CUP+' · '+num(P.coins)+' '+COIN+' · '+(P.keys|0)+' / '+AC.KEYS.chest+' '+KEYS+(easy<1?' · leichte Bots: '+pct(easy):'')+'</small>';
   const rt=$('rTasks');rt.textContent='';rt.append(rankRow(me.type,rank));for(const t of day.list)if(t.moved)rt.append(taskRow(t));
   if(day.all){const a=document.createElement('span');a.className='task done fresh';a.innerHTML='<span>Alle drei Tagesaufgaben geschafft!</span><span class="tv">+'+AC.COINS.allTasks+' '+COIN+' und Truhe</span>';rt.append(a);}
@@ -1025,6 +1042,9 @@ function showResult(res){
   clearTimeout(rankT);rankNews=rank.to>rank.from?rank:null;if(rankNews||heroQ.length)rankT=setTimeout(()=>{if(screen==='result'&&!document.querySelector('.modal.on'))afterRank();},1500);
   if(L)setTimeout(()=>{if(L&&!S)lobbyPick(P.sel);},800);   // den neuen Rang sehen auch die Freunde im Raum, und die Bots richten sich nach allen
 }
+/* Den Browser bitten, den Spielstand nicht zu löschen, wenn auf dem Gerät der Platz knapp wird. Firefox würde dafür nachfragen, dort also nicht */
+let keepAsked=false;
+function keepSafe(){if(keepAsked||window.Capacitor||/firefox/i.test(navigator.userAgent))return;keepAsked=true;try{navigator.storage.persist().catch(()=>{});}catch(e){}}
 /* Warten Truhen, steht die beste neben den Knöpfen und lässt sich gleich hier öffnen */
 function resChest(){const b=$('rChest'),k=bestChest();b.hidden=!k;if(!k)return;AC.chestPic(b.firstChild,k);b.lastChild.textContent=P.chests.length;b.setAttribute('aria-label',plural(P.chests.length,'Truhe','Truhen')+' öffnen');}
 $('rChest').onclick=()=>afterRank(()=>openBox());
@@ -1115,7 +1135,7 @@ let joining=null;   // laufender Versuch {code}. Ein anderer Bildschirm oder ein
 /* link: über einen Einladungslink gekommen. Verschickt der Gastgeber gerade noch Einladungen, schläft das Spiel auf seinem Handy: dann 2 Minuten lang weiter anklopfen */
 async function joinRoom(link){
   link=link===true;P.name=cleanName($('fName').value);save();
-  const code=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){$('fStatus').textContent='Der Code hat 5 Zeichen.';return;}
+  const code=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5||code[0]==='0'){$('fStatus').textContent='Ein Raum-Code hat 5 Zeichen.'+(code.length===4||code[0]==='0'?' Einen Spielstand holst du in den Einstellungen.':'');return;}
   if(L&&L.myPid||joining&&joining.code===code)return;if(L){L.net.close();L=null;}
   const me=joining={code},end=performance.now()+(link?120000:14000);
   $('fStatus').textContent='Verbinde mit Raum '+code+' …';
@@ -1284,8 +1304,128 @@ function bgRun(on){
 let hidAt=0;
 document.addEventListener('visibilitychange',()=>{const hid=document.hidden,now=Date.now();if(S&&S.kind==='host')S.me.away=hid;bgRun(!!(S&&S.kind==='host'&&hid));
   if(hid){hidAt=now;hostNote();if(L&&!L.net.isHost&&L.myPid)roomNote({code:L.code,t:now});}
+  else if(mo&&mo.role==='send'&&mo.net)mo.net.wake(hidAt?now-hidAt:0);
   else if(L){L.net.wake(hidAt?now-hidAt:0);if(!S)requestWake();}});   // nach dem Verschicken der Einladung wieder da: beim Vermittlungsserver neu melden, Bildschirm anlassen
 addEventListener('online',()=>{if(L)L.net.wake(0);});
+
+/* ================= Spielstand umziehen =================
+   Neues Handy, oder vom Browser in die App: Das Gerät mit dem Spielstand zeigt einen Code, das andere holt ihn damit ab (Direktverbindung wie bei einem Raum).
+   mv1 das neue Gerät fragt · mv2 das alte schickt den Stand in Stücken · das neue legt ihn dazu, speichert und prüft · mv3 angekommen · das alte fängt neu an · mv4 erledigt · mv0 geht nicht.
+   Bricht es irgendwo ab, gibt es den Stand höchstens zweimal, aber nie gar nicht mehr. Dazu bleibt eine Sicherheitskopie im Speicher: KEY_weg auf dem alten, KEY_vor auf dem neuen Gerät.
+   Die Codes beginnen mit 0, das kommt in Raum-Codes nie vor. Zu sehen sind nur die vier Zeichen danach. So erkennt sie die App auch in einem Link arenaclash://raum/0ABCD */
+let mo=null,moT=0;   // mo = laufender Umzug: {role:'send'|'recv', code (mit der 0), net · beim Abgeben: pid und who = wer ihn gerade holt, k = Merkzettel im Speicher, over = Kennung des abgegebenen Stands · beim Holen: B = Stand vom anderen Gerät, me = wer hier fragt, took = übernommen, lost = Leitung weg, ok = das andere weiß Bescheid}
+const moSay=(t,bad)=>{$('moSay').textContent=t||'';$('moSay').classList.toggle('bad',!!bad);};
+const moSum=s=>plural(s.trophies,'Trophäe','Trophäen')+', '+s.own+' Brawler, '+plural(s.coins,'Münze','Münzen')+(s.chests?' und '+plural(s.chests,'Truhe','Truhen'):'');
+function moView(v,ttl,txt){
+  const w=$('move');w.dataset.v=v;for(const e of w.querySelectorAll('[data-in]'))e.hidden=!e.dataset.in.split(' ').includes(v);
+  if(window.Capacitor||!/android/i.test(navigator.userAgent))$('moApp').hidden=true;
+  $('moTtl').textContent=ttl;$('moTxt').textContent=txt||'';$('moTxt').hidden=!txt;moSay('');$('moBack').textContent=v==='done'?'LOS GEHT’S':v==='gone'?'ALLES KLAR':'ABBRECHEN';$('moBack').classList.toggle('gray',v!=='done'&&v!=='gone');
+  if(!moOn())w.classList.add('on');w.firstElementChild.scrollTop=0;
+}
+const moOn=()=>isOn('move');
+function moStop(){const m=mo;mo=null;if(!m)return;clearTimeout(m.to);releaseWake();if(m.net&&!m.took)setTimeout(()=>m.net.close(),m.over?20000:150);}   // nach der Übergabe noch kurz erreichbar bleiben, falls die Bestätigung ein zweites Mal gebraucht wird. Das neue Gerät legt in moTell selbst auf
+function moOpen(v){
+  moStop();if(v==='recv'){moView('recv','Spielstand holen','Dein altes Gerät zeigt dir einen Code: Einstellungen, SPIELSTAND UMZIEHEN, SPIELSTAND MITNEHMEN.');$('moIn').value='';$('moIn').disabled=$('moGo').disabled=false;if(!touchMode)$('moIn').focus();return;}
+  const leer=AC.isFresh(P);moView('start','Spielstand umziehen','Neues Handy? Oder vom Browser in die App? Nimm alles mit: Brawler, Level, Münzen und Truhen.');$('moSend').disabled=leer;if(leer)moSay('Hier hast du noch nicht gespielt, also gibt es nichts mitzunehmen.');
+}
+const moFail=(t,m=mo)=>{if(!m||mo!==m)return;const send=m.role==='send';moStop();if(send){moOpen();moSay(t,1);}else{const c=$('moIn').value;moOpen('recv');$('moIn').value=c;moSay(t,1);}};
+
+/* ----- altes Gerät: Code zeigen und den Stand abgeben ----- */
+async function moSend(){
+  moStop();const m=mo={role:'send'};moView('send','Dein Code','Gib ihn auf dem anderen Gerät ein: Einstellungen, SPIELSTAND UMZIEHEN, SPIELSTAND HOLEN. Lass das Spiel hier so lange offen.');$('moCode').replaceChildren(...'····'.split('').map(c=>elm('b','',c)));$('moApp').disabled=true;moSay('Einen Moment …');requestWake();
+  let err='Das hat nicht geklappt. Versuch es noch einmal.',net=null,code='';
+  for(let i=0;i<4&&!code&&mo===m;i++){net=AC.makeNet();if(!net){err='Dieses Gerät unterstützt keine Direktverbindung.';break;}
+    try{code=await net.host('0'+AC.newCode().slice(1));}catch(e){net.close();if(e.message==='taken')continue;err=friendlyErr(e);await sleep(1200);}}
+  if(mo!==m){if(net)net.close();return;}if(!code){moFail(err,m);return;}
+  m.net=net;m.code=code;m.k=AC.newId();try{localStorage.setItem('ac_mv',m.k);}catch(e){}   // Zwei Tabs teilen sich den Speicher: Findet das andere Gerät diesen Zettel bei sich, gibt es nichts umzuziehen
+  net.onMsg=(pid,d)=>moHost(m,pid,d);net.onLeave=pid=>{if(m.pid===pid){m.pid=null;if(mo===m&&!m.over)moSay('Das andere Gerät ist wieder weg. Der Code gilt noch.');}};
+  $('moCode').replaceChildren(...code.slice(1).split('').map(c=>elm('b','',c)));$('moCode').setAttribute('aria-label','Code '+code.slice(1).split('').join(' '));$('moApp').disabled=false;moSay('Ich warte auf das andere Gerät. Danach geht es dort weiter, und hier fängst du neu an.');
+  m.to=setTimeout(()=>{if(!m.pid&&!m.over)moFail('Der Code ist abgelaufen.',m);},900000);
+}
+function moHost(m,pid,d){
+  if(mo!==m&&!m.over||!d||typeof d!=='object')return;const net=m.net,no=(msg,o)=>net.send(pid,Object.assign({t:'mv0',msg},o));
+  // Eine App vor 4.1 hält den Code für einen Raum. Diese Antwort bringt sie dazu, sich die neue Fassung zu holen, danach kommt sie von selbst wieder
+  if(d.t==='hello'){net.send(pid,{t:'reject',n:99,msg:'Dafür brauchst du die neue Version. Schließ das Spiel ganz und öffne es neu.'});setTimeout(()=>net.kick(pid),400);return;}
+  if(d.t==='mv1'){
+    if(UP.newer(AC.VERSION,String(d.v||'0'))){no('Hier läuft eine ältere Version.',{up:1});return;}
+    if(m.over){no('Der Spielstand ist schon umgezogen.');return;}
+    const vor=m.pid;m.pid=pid;m.who=d.id;if(vor&&vor!==pid)net.kick(vor);   // Es gilt immer, wer zuletzt gefragt hat: So hält kein Gerät den Platz besetzt, das längst weg ist, und nie bekommen ihn zwei
+    const s=JSON.stringify(P),C=9000,n=Math.ceil(s.length/C);for(let i=0;i<n;i++)net.send(pid,{t:'mv2',i,n,k:m.k,d:s.slice(i*C,i*C+C)});
+    moSay('Das andere Gerät ist da. Fragt es dort nach, tippe auf ZUSAMMENLEGEN.');return;
+  }
+  if(d.t==='mv3'){
+    if(d.who!==m.who)return;if(!m.over&&d.id===P.id){
+      try{localStorage.setItem(KEY+'_weg',JSON.stringify(P));}catch(e){}
+      const s=AC.sumUp(P);m.over=P.id;clearTimeout(m.to);adopt(AC.afterMove(P));save();applySettings();heroQ.length=0;if(screen==='home')renderHome();Audio.play('gate');
+      if(mo===m)moView('gone','Umgezogen!','Dein Spielstand ist jetzt auf dem anderen Gerät: '+moSum(s)+'. Spiel dort weiter, hier fängst du neu an. Willst du ihn zurück, geht das genauso.');
+    }
+    if(d.id===m.over)net.send(pid,{t:'mv4'});
+  }
+}
+
+/* ----- neues Gerät: Code eingeben, Stand holen und dazulegen ----- */
+/* link: über einen Link gekommen, das Spiel im Browser schläft dann vielleicht gerade. Also länger anklopfen */
+async function moGet(c,link){
+  c=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===5&&c[0]==='0')c=c.slice(1);if(c.length!==4){moSay('Der Code hat 4 Zeichen.',1);return;}
+  moStop();roomNote(null);const m=mo={role:'recv',code:'0'+c,me:P.id},end=performance.now()+(link?75000:7000);$('moIn').value=c;$('moIn').disabled=$('moGo').disabled=true;moSay('Ich suche das andere Gerät …');requestWake();
+  for(;;){
+    let err=await moJoin(m);if(mo!==m)return;
+    if(!err){m.net.send('host',{t:'mv1',v:AC.VERSION,id:m.me});moSay('Gefunden! Der Spielstand kommt …');m.to=setTimeout(()=>moFail('Das andere Gerät antwortet nicht. Versuch es noch einmal.',m),12000);return;}
+    if(performance.now()>end||navigator.onLine===false||/unterstützt/.test(err)){moFail(/nicht gefunden/.test(err)?'Unter diesem Code meldet sich niemand. Steht er auf dem anderen Gerät noch da?':err,m);return;}
+    await sleep(1200);if(mo!==m)return;
+  }
+}
+async function moJoin(m){
+  const net=AC.makeNet();if(!net)return'Dieses Gerät unterstützt keine Direktverbindung.';
+  net.onMsg=(_,d)=>{if(m.net===net)moGuest(m,d);};net.onLeave=()=>{if(m.net===net){m.lost=true;if(!m.B)moFail('Die Verbindung ist abgebrochen. Versuch es noch einmal.',m);}};
+  try{await net.join(m.code,12000);}catch(e){net.close();return friendlyErr(e);}
+  if(m.net)m.net.close();m.net=net;m.lost=false;return'';
+}
+async function moGuest(m,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='mv4'){m.ok=true;return;}if(mo!==m||m.B)return;
+  if(d.t==='mv0'){
+    if(!d.up){moFail(String(d.msg||'').slice(0,120),m);return;}
+    moSay('Hier läuft eine ältere Version. Ich hole die neue …');clearTimeout(m.to);if(await catchUp()){roomNote({code:m.code,t:Date.now()});location.reload();}else moFail('Auf dem anderen Gerät läuft eine neuere Version. Schließ das Spiel hier ganz, öffne es neu und versuch es noch einmal.',m);return;
+  }
+  if(d.t!=='mv2'||typeof d.d!=='string'||!(d.n>0&&d.n<100&&d.i>=0&&d.i<d.n))return;
+  m.part=m.part||[];m.part[d.i|0]=d.d.slice(0,20000);for(let i=0;i<d.n;i++)if(m.part[i]===undefined)return;
+  clearTimeout(m.to);let B=null;try{B=AC.cleanProfile(JSON.parse(m.part.join('')));}catch(e){}
+  if(!B){moFail('Der Spielstand kam beschädigt an. Versuch es noch einmal.',m);return;}
+  let da=null;try{da=localStorage.getItem('ac_mv');}catch(e){}
+  if(d.k&&d.k===da){moFail('Das ist derselbe Browser, dein Spielstand ist schon hier.',m);return;}
+  if(AC.isFresh(B)){moFail('Auf dem anderen Gerät wurde noch nicht gespielt.',m);return;}
+  m.B=B;if(AC.isFresh(P)){moTake();return;}
+  // Hier gibt es auch schon einen: zeigen, was herauskommt
+  const a=AC.sumUp(B),b=AC.sumUp(P),z=AC.sumUp(AC.mergeProfile(P,B)),t=$('moCmp');moView('ask','Zusammenlegen?','Auf beiden Geräten hast du schon gespielt. Daraus wird jetzt ein Spielstand, und nichts geht verloren. Auf dem anderen Gerät fängst du danach neu an.');
+  t.replaceChildren(...['','DORT','HIER','DANACH'].map(x=>elm('span','mh',x)),...[['Trophäen','trophies'],['Brawler','own'],['Bestes Level','lv'],['Münzen','coins'],['Truhen','chests']].flatMap(([n,k])=>[elm('span','ml',n),elm('span','',num(a[k])),elm('span','',num(b[k])),elm('span','mz',num(z[k]))]));
+}
+function moTake(){
+  const m=mo;if(!m||!m.B)return;if(m.lost){moFail('Das andere Gerät ist nicht mehr da. Lass das Spiel dort offen und versuch es noch einmal.',m);return;}
+  const vor=JSON.stringify(P),da=new Set([...AC.owned(P),...AC.owned(m.B)]);
+  adopt(AC.mergeProfile(P,m.B));hatsOff();save();let ok=false;try{ok=localStorage.getItem(KEY)===JSON.stringify(P);if(ok)localStorage.setItem(KEY+'_vor',vor);}catch(e){}
+  if(!ok){adopt(JSON.parse(vor));save();moFail('Dieses Gerät kann gerade nichts speichern. Ist es ein privates Fenster, oder ist der Speicher voll?',m);return;}   // erst wenn hier wirklich alles liegt, gibt das andere Gerät seinen ab
+  m.took=true;keepSafe();heroQ.push(...AC.owned(P).filter(k=>!da.has(k)&&!heroQ.includes(k)));applySettings();if(screen==='home')renderHome();
+  moT=menuT;moView('done','Geschafft!','Dein Spielstand ist jetzt hier: '+moSum(AC.sumUp(P))+'.');Audio.play('rankup');AC.vibrate([40,40,80]);moTell(m);
+}
+/* Dem alten Gerät sagen, dass alles da ist. Ist die Leitung weg, ein paarmal neu anklopfen */
+async function moTell(m){
+  for(let i=0;i<4&&!m.ok;i++){
+    if(m.lost&&await moJoin(m)){await sleep(1500);continue;}
+    m.net.send('host',{t:'mv3',id:m.B.id,who:m.me});for(let j=0;j<20&&!m.ok&&!m.lost;j++)await sleep(150);
+  }
+  if(mo===m&&!m.ok)moSay('Das andere Gerät hat sich nicht mehr gemeldet. Vielleicht liegt er dort noch einmal.');setTimeout(()=>m.net.close(),400);
+}
+/* Mit einem Link gekommen (arenaclash://raum/0ABCD), auch mitten in einer Runde */
+function moHere(code){
+  if(mo&&mo.code===code)return;if(L)closeRoom();document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
+  navStack.length=0;show('home',false);moOpen('recv');moGet(code,true);
+}
+$('setMove').onclick=()=>{$('settings').classList.remove('on');moOpen();};$('moSend').onclick=()=>{Audio.play('click');moSend();};$('moRecv').onclick=()=>{Audio.play('click');moOpen('recv');};$('moYes').onclick=moTake;
+$('moGo').onclick=()=>moGet($('moIn').value);$('moIn').onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)moGet($('moIn').value);};
+$('moBack').onclick=()=>{const v=$('move').dataset.v;moStop();$('move').classList.remove('on');if(v==='done'||v==='gone'){if(screen==='home')renderHome();tellMoved();}};
+/* Android: Die App auf demselben Handy öffnen. Fehlt sie, kommt man mit ?app=fehlt hierher zurück */
+$('moApp').onclick=()=>{if(mo&&mo.code)window.open('intent://raum/'+mo.code+'#Intent;scheme=arenaclash;S.browser_fallback_url='+encodeURIComponent(APP_URL+'?app=fehlt')+';end','_self');};
 
 /* ----- Client ----- */
 function clientMsg(_,m){
@@ -1318,7 +1458,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
@@ -1403,7 +1543,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;updat
 addEventListener('appinstalled',()=>{installEvt=null;updateInstall();toast('Installiert! Arena Clash liegt jetzt auf deinem Startbildschirm.',3500);});
 async function doInstall(){
   if(installEvt){const e=installEvt;installEvt=null;e.prompt();try{await e.userChoice;}catch(_){}updateInstall();return;}
-  if(isIOS)await infoBox('So kommt Arena Clash auf dein iPhone:\n1. Unten in Safari auf „Teilen“ tippen (Quadrat mit Pfeil nach oben).\n2. „Zum Home-Bildschirm“ wählen.\n3. Oben rechts auf „Hinzufügen“ tippen.');
+  if(isIOS)await infoBox('So kommt Arena Clash auf dein iPhone:\n1. Unten in Safari auf „Teilen“ tippen (Quadrat mit Pfeil nach oben).\n2. „Zum Home-Bildschirm“ wählen.\n3. Oben rechts auf „Hinzufügen“ tippen.'+(AC.isFresh(P)?'':'\nDort fängst du neu an. Deinen Spielstand kannst du über ein zweites Gerät mitnehmen: Einstellungen, SPIELSTAND UMZIEHEN.'));
 }
 // Fertige Android-App (wird von GitHub automatisch gebaut), nur auf der GitHub-Seite und nicht auf dem iPhone
 (function(){const m=/^([\w-]+)\.github\.io$/.exec(location.hostname),repo=location.pathname.split('/')[1];
@@ -1414,15 +1554,16 @@ $('installBtn').onclick=doInstall;$('setInstall').onclick=()=>{$('settings').cla
 const UP=AC.Update,shortV=v=>v.replace(/\.0$/,'');let hand=-1e9;
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{hand=performance.now();},true);
 function verInfo(){$('homeVer').textContent='Version '+shortV(AC.VERSION);$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
-/* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? */
-function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!YEAR;b.hidden=!v&&!n;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':'Neu in '+shortV(AC.VERSION);newYearBar();verInfo();}
+/* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? Wer hier noch nie gespielt hat, kann seinen Spielstand von einem anderen Gerät holen */
+const otherDev=()=>!YEAR&&AC.isFresh(P);
+function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!YEAR,o=!v&&!n&&otherDev();b.hidden=!v&&!n&&!o;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
 if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
 function openNews(){
   $('newsList').innerHTML=AC.NEWS.slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
   P.news=0;save();newsBar();$('news').classList.add('on');$('news').firstElementChild.scrollTop=0;
 }
 $('newsOk').onclick=()=>$('news').classList.remove('on');$('homeVer').onclick=openNews;$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
-$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(APK_URL,'_blank');else openNews();};
+$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(APK_URL,'_blank');else if(!P.news&&otherDev())moOpen('recv');else openNews();};
 /* Von selbst neu laden nur, wenn es niemanden stört: auf dem Startbildschirm, ohne Fenster, und seit ms Millisekunden hat niemand getippt. Je Fassung höchstens einmal, sonst drehte es sich im Kreis */
 const resting=ms=>!S&&!L&&!joining&&screen==='home'&&!document.hidden&&!document.querySelector('.modal.on')&&performance.now()-hand>ms;
 function freshen(v){try{if(sessionStorage.getItem('ac_rl')===v)return;sessionStorage.setItem('ac_rl',v);}catch(e){return;}location.reload();}
@@ -1440,6 +1581,7 @@ show('home',false);
 document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();});
 /* Einladung annehmen, auch mitten in einer Runde gegen Bots (die App läuft oft schon, wenn man auf einen Link tippt) */
 function enterRoom(code){
+  if(code[0]==='0'){moHere(code);return;}   // Spielstand holen
   if(L&&L.code===code)return;if(L)closeRoom();
   document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
   navStack.length=0;navStack.push('home');show('friends',false);$('joinCode').value=code;$('fStatus').textContent='Verbinde mit Raum '+code+' …';setTimeout(()=>{if(!L)joinRoom(true);},400);
@@ -1456,6 +1598,8 @@ function openApp(code){closeRoom();setTimeout(()=>window.open('intent://raum/'+c
   if(m)try{history.replaceState(null,'',location.pathname+(localTest?location.search.replace(/[?&](?:raum|room)=[^&]*/,'').replace(/^&/,'?'):''));}catch(e){}
   if(m&&/android/i.test(navigator.userAgent)&&!window.Capacitor&&!standalone())try{if(!sessionStorage.getItem('ac_app')){sessionStorage.setItem('ac_app','1');offerApp=1;}}catch(e){}
   enterRoom(code);})();
+if(/[?&]app=fehlt/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}
+  confirmBox('Auf diesem Handy fehlt die App noch, oder sie ist zu alt. Willst du sie jetzt laden?\nInstallier sie und starte sie einmal. Danach machst du hier weiter: Einstellungen, SPIELSTAND UMZIEHEN.',false,true).then(y=>{if(y)location.href=APK_URL;});}
 if(window.Capacitor){window.acBack=goBack;acLink();}
 {const l=AC.claimBrawlers(P);if(l.length){heroQ.push(...l);save();}}   // wer die Bedingung schon vor diesem Start erfüllt hat, zum Beispiel nach dem Update
 setTimeout(()=>{if(!tellRanks())tellMoved();},700);

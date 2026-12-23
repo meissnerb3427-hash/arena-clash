@@ -174,4 +174,62 @@ AC.moveProfile=function(P){
   for(const c of AC.WELCOME)AC.addChest(P,c);
   return P.moved={all:all?1:0,lv:Object.keys(P.lv).length};
 };
+
+/* ================= Umzug auf ein anderes Gerät =================
+   Neues Handy, oder vom Browser in die App: Das neue Gerät legt den Spielstand mit seinem eigenen zusammen (mergeProfile), danach fängt das alte neu an (afterMove).
+   Einfach kopieren geht nicht, sonst könnte man alle Brawler verschenken.
+   id = Kennung eines Spielstands, had = Kennungen, die schon hineingezählt sind. Kommt derselbe noch einmal an (Leitung im falschen Moment weg), wird nichts doppelt gezählt */
+AC.newId=()=>Array.from({length:12},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o),nn=(v,max=1e8)=>{v=Math.round(+v);return v>0?Math.min(v,max):0;},isId=s=>typeof s==='string'&&/^[a-z0-9]{6,20}$/.test(s);
+const perK=(o,f)=>{const r={};if(isO(o))for(const k of AC.BRAWLER_KEYS){const v=f(o[k],k);if(v)r[k]=v;}return r;};
+/* Was über die Leitung kam, auf bekannte Felder und mögliche Werte bringen. null = das ist kein Spielstand */
+AC.cleanProfile=function(o){
+  if(!isO(o)||!isO(o.own)||!isO(o.st)||!isId(o.id))return null;
+  const S=o.st,flag=(q,max)=>{const r={};if(isO(q))for(const k of Object.keys(q).slice(0,80))if(/^\w{1,24}$/.test(k)&&typeof q[k]==='number')r[k]=nn(q[k],max);return r;},st=AC.newStats();
+  for(const k of Object.keys(st))if(typeof st[k]==='number')st[k]=nn(S[k],1e10);if(S.old)st.old=1;
+  st.b=perK(S.b,b=>isO(b)&&{p:nn(b.p),n:nn(b.n),w:nn(b.w)});for(const m of AC.MODE_KEYS){const v=isO(S.m)&&S.m[m];if(isO(v))st.m[m]={n:nn(v.n),w:nn(v.w)};}
+  const boss={};if(isO(o.boss))for(let l=1;l<=10;l++){const s=nn(o.boss[l],9999);if(s)boss[l]=s;}
+  const D=o.day,day=isO(D)&&nn(D.d)&&Array.isArray(D.p)?{d:nn(D.d),p:[0,1,2].map(i=>nn(D.p[i])),all:D.all?1:0}:null,skin=q=>perK(q,(i,k)=>AC.validSkin(k,i));
+  const P={id:o.id,had:(Array.isArray(o.had)?o.had:[]).filter(isId).slice(-40),name:String(o.name||'').replace(/[<>&"']/g,'').trim().slice(0,12),sel:AC.BRAWLER_KEYS.includes(o.sel)?o.sel:'funke',
+    trophies:nn(o.trophies,1e5),top:nn(o.top,1e5),coins:nn(o.coins),games:nn(o.games),wins:nn(o.wins),bt:perK(o.bt,v=>nn(v,1e5)),st,
+    own:perK(o.own,(v,k)=>v&&!AC.starter(k)?1:0),lv:perK(o.lv,v=>v?AC.validLevel(v):0),xp:perK(o.xp,v=>nn(v,1e4)),keys:nn(o.keys,AC.KEYS.chest-1),box:nn(o.box,1e6),pity:nn(o.pity,AC.CHEST.pity-1),
+    chests:(Array.isArray(o.chests)?o.chests:[]).filter(c=>typeof c==='string'&&AC.CHEST_KEYS.includes(c)).slice(0,AC.CHEST.max),
+    skins:perK(o.skins,(l,k)=>{l=Array.isArray(l)?[1,2].filter(i=>l.includes(i)):[];return l.length?l:null;}),skin:skin(o.skin),gifts:['xmas','party'].filter(g=>Array.isArray(o.gifts)&&o.gifts.includes(g)),giftY:nn(o.giftY,9999),partyY:nn(o.partyY,9999),
+    boss,day,seen:flag(o.seen,1e6),settings:flag(o.settings,10),mode:AC.MODE_KEYS.includes(o.mode)?o.mode:'showdown',mix:o.mix?1:0,world:typeof o.world==='string'&&AC.MAP_THEMES[o.world]?o.world:'',special:o.special===0?0:1,bl:nn(o.bl,10)};
+  if(o.hats)P.hats=1;if(isO(o.party))P.party=skin(o.party);if(isO(o.moved))P.moved={all:o.moved.all?1:0,lv:nn(o.moved.lv,99)};
+  for(const k in P.skin)if(!AC.ownsSkin(P,k,P.skin[k]))delete P.skin[k];if(!AC.owns(P,P.sel))P.sel='funke';return P;
+};
+/* Wurde mit diesem Spielstand schon gespielt? */
+AC.isFresh=P=>!(P.games>0||P.box>0||(P.chests||[]).length||P.trophies>0);
+/* A = Spielstand dieses Geräts, B = der ankommende (aus cleanProfile). Zurück kommt ein neuer, A und B bleiben unberührt.
+   Münzen, XP, Truhen und Statistik zählen zusammen, bei Trophäen und Leveln gilt der höhere Stand. Was der kleinere von zwei Leveln gekostet hat, gibt es als XP und Münzen zurück */
+AC.mergeProfile=function(A,B){
+  A=JSON.parse(JSON.stringify(A));B=JSON.parse(JSON.stringify(B));
+  const neu=AC.isFresh(A),same=A.id===B.id||(A.had||[]).includes(B.id),hi=(a,b)=>Math.max(a||0,b||0),sum=same?hi:(a,b)=>(a||0)+(b||0),V=same&&B.games>A.games?B:A,R=neu?Object.assign({},A,B):Object.assign({},A),K=AC.BRAWLER_KEYS;
+  // V: Ist es derselbe Spielstand, zählt bei Münzen, Schlüsseln und Truhen der, mit dem zuletzt mehr gespielt wurde. Sonst kämen schon ausgegebene zurück
+  const each=(f,x,y)=>perK(Object.fromEntries(K.map(k=>[k,1])),(_,k)=>f((x||{})[k],(y||{})[k],k)),uni=(x,y)=>[...new Set([...(x||[]),...(y||[])])];
+  if(neu){R.settings=Object.assign({},A.settings,B.settings);if(A.settings&&A.settings.flash===0)R.settings.flash=0;if(!R.name)R.name=A.name;}   // neues Gerät: Name und Einstellungen kommen mit. Sanfte Lichtblitze bleiben in jedem Fall sanft
+  R.trophies=hi(A.trophies,B.trophies);R.top=Math.max(hi(A.top,B.top),R.trophies);R.bt=each(hi,A.bt,B.bt);R.games=sum(A.games,B.games);R.wins=sum(A.wins,B.wins);R.box=sum(A.box,B.box);R.pity=hi(A.pity,B.pity);
+  R.coins=same?V.coins|0:(neu?Math.max(0,(A.coins|0)-AC.COINS.start):A.coins|0)+(B.coins|0);   // das Startguthaben des neuen Geräts zählt nicht mit
+  R.own=each((a,b)=>a||b?1:0,A.own,B.own);R.boss={};for(let l=1;l<=10;l++){const t=[A,B].map(P=>(P.boss||{})[l]).filter(Boolean);if(t.length)R.boss[l]=Math.min(...t);}
+  R.skins=each((a,b)=>{const l=uni(a,b);return l.length?l.sort():null;},A.skins,B.skins);R.skin=each((a,b)=>neu?b||a:a||b,A.skin,B.skin);R.gifts=uni(A.gifts,B.gifts);R.giftY=hi(A.giftY,B.giftY);R.partyY=hi(A.partyY,B.partyY);
+  R.seen={};for(const s of[A.seen||{},B.seen||{}])for(const k in s)R.seen[k]=hi(R.seen[k],s[k]);
+  const a=A.day,b=B.day;R.day=a&&b&&a.d===b.d?{d:a.d,p:[0,1,2].map(i=>hi(a.p[i],b.p[i])),all:a.all||b.all?1:0}:b&&(!a||b.d>a.d)?b:a||null;
+  // Statistik und Ränge. Steigt ein Brawler erst durch das Zusammenzählen auf, gibt es die Belohnung dafür
+  const s=A.st||AC.newStats(),t=B.st||AC.newStats(),C=R.st=AC.newStats();for(const k of['k','d','dmg','sup','best','sec'])C[k]=sum(s[k],t[k]);C.runMax=hi(s.runMax,t.runMax);C.kMax=hi(s.kMax,t.kMax);C.run=hi(s.run,t.run);if(s.old||t.old)C.old=1;if(s.news)C.news=s.news;
+  const add=(x,y,f)=>{const r={};for(const k of f)r[k]=sum((x||{})[k],(y||{})[k]);return r;};C.b=each((x,y)=>(x||y)&&add(x,y,['p','n','w']),s.b,t.b);for(const m of AC.MODE_KEYS)if((s.m||{})[m]||(t.m||{})[m])C.m[m]=add((s.m||{})[m],(t.m||{})[m],['n','w']);
+  R.chests=same?(V.chests||[]).slice():[];if(!same)for(const c of[...(A.chests||[]),...(B.chests||[])])AC.addChest(R,c);
+  for(const k of K)for(let i=AC.rankAt(hi(AC.rankPts(A,k),AC.rankPts(B,k)))+1;i<=AC.rankOf(R,k);i++){R.coins+=AC.RANKS[i].coins||0;AC.addChest(R,AC.RANKS[i].chest);}
+  R.keys=0;AC.addKeys(R,same?V.keys|0:(A.keys|0)+(B.keys|0));
+  // Level: Der höhere gilt. Beim Zusammenzählen kommt zurück, was der andere gekostet hat
+  R.lv={};R.xp={};const cost=(l,t)=>t.slice(0,l).reduce((x,y)=>x+y,0);
+  for(const k of K){const x=AC.levelOf(A,k),y=AC.levelOf(B,k),lo=Math.min(x,y),l=Math.max(x,y),xa=(A.xp||{})[k]|0,xb=(B.xp||{})[k]|0;if(l>1)R.lv[k]=l;
+    const n=same?(x===y?V===A?xa:xb:x>y?xa:xb):xa+xb+cost(lo,LV.xp);if(!same)R.coins+=cost(lo,LV.coins);if(n)AC.addXp(R,k,n);}
+  R.id=neu?B.id:A.id;R.had=uni([...(A.had||[]),A.id],[...(B.had||[]),B.id]).filter(i=>i&&i!==R.id).slice(-40);
+  AC.claimBrawlers(R);if(!AC.owns(R,R.sel))R.sel='funke';if(B.moved&&!R.moved)R.moved=B.moved;return R;
+};
+/* Womit das alte Gerät danach weitermacht: Name und Einstellungen bleiben, das Spiel fängt von vorn an. Kein neues Startguthaben, und geöffnete Geschenke und Tagesaufgaben bleiben erledigt */
+AC.afterMove=P=>({id:AC.newId(),name:P.name,settings:P.settings,seen:P.seen,gifts:P.gifts,giftY:P.giftY,partyY:P.partyY,day:P.day,ver:P.ver,world:P.world,special:P.special,coins:0,trophies:0,games:0,wins:0,own:{},st:AC.newStats()});
+/* Kurz zusammengefasst, damit man vor dem Umzug sieht, was da kommt */
+AC.sumUp=P=>({name:P.name||'',trophies:P.trophies|0,own:AC.owned(P).length,lv:AC.owned(P).reduce((m,k)=>Math.max(m,AC.levelOf(P,k)),1),coins:P.coins|0,chests:(P.chests||[]).length,games:P.games|0});
 })();

@@ -665,6 +665,16 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 @media (max-width:430px){#moved .btn{font-size:18px;padding:9px 10px}#mvPics canvas{width:70px;height:61px}}
 @media (max-height:340px){#mvPics{display:none}}
 @media (max-width:359px){#moved .box{gap:7px}#moved ul{font-size:14.5px}#moved h2{font-size:26px}#mvPics canvas{width:58px;height:51px}#moved .btn{font-size:16px}}
+/* Spielstand umziehen: ein Fenster, data-v sagt, was gerade zu sehen ist */
+#move .box{text-align:center;width:min(480px,100%)}#move [hidden]{display:none!important}#move .sub{font-size:16px;line-height:1.4;opacity:1;text-wrap:balance}#moSay{color:#cbbfff;min-height:1.4em}#moSay.bad{color:#ffb4a8}
+.mopick{padding:10px 12px;font-size:22px}.mopick small{display:block;font:600 15px/1.3 system-ui;margin-top:2px;text-shadow:none}.mopick:disabled{filter:grayscale(.8) brightness(.7);cursor:default}
+#moCode{display:flex;justify-content:center;gap:10px}#moCode b{display:grid;place-items:center;width:64px;height:72px;font-size:46px;font-weight:400;color:var(--ink);background:linear-gradient(#ffe46b,var(--y2));border:3px solid #120a33;border-radius:14px}
+#moRow{justify-content:center;flex-wrap:nowrap}#moIn{flex:0 1 230px;width:auto;min-width:0;font-size:26px}#moGo{flex:none;padding-left:20px;padding-right:20px}#moRow .btn:disabled{filter:grayscale(.6) brightness(.75)}
+#moCmp{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));background:rgba(0,0,0,.3);border-radius:12px;padding:8px 12px;font-size:20px;line-height:1.55;align-items:center}#moCmp .mh{font-size:14px;color:#cbbfff}#moCmp .ml{text-align:left;font:700 15px/1.3 system-ui}#moCmp .mz{color:var(--y)}#move .mfoot{gap:9px}#moApp{align-self:center}
+@media (max-width:359px){#move .box{padding:14px;gap:9px}#move h2{font-size:27px}#move .sub{font-size:15px;line-height:1.35}#move .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px;gap:7px}.mopick{font-size:18px}.mopick small{font-size:14px}#moGo{font-size:21px;padding-left:12px;padding-right:12px}#moCode{gap:7px}#moCode b{width:54px;height:62px;font-size:38px}#moCmp{line-height:1.4}#moCmp{font-size:17px;padding:7px 9px}#moCmp .mh{font-size:12px}#moCmp .ml{font-size:14px}}
+@media (max-height:500px){#move .box{width:min(620px,100%);gap:7px;padding:10px 16px 12px}#move h2{font-size:25px}#move .sub{font-size:14.5px;line-height:1.32}#moCode b{width:54px;height:56px;font-size:38px}.mopick{padding:6px 14px;font-size:21px}.mopick small{font-size:14px}#moCmp{line-height:1.3;font-size:18px;padding:5px 12px}#move .rufig{height:104px}#move .rufig .fig{width:112px;height:112px}
+  #move[data-v=ask] .box{width:min(700px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 16px;align-items:center}#move[data-v=ask] #moCmp{grid-column:2;grid-row:1/4}#move[data-v=ask] .mfoot{grid-column:1/-1}#move[data-v=ask] #moSay:empty{display:none}#move[data-v=ask] .mfoot{flex-direction:row-reverse}#move[data-v=ask] .mfoot .btn{flex:1}#move .mfoot .btn{min-height:44px;padding:5px 10px}}
+@media (max-height:340px){#move{padding:6px}#move .box{gap:5px;padding:7px 14px 10px}#move h2{font-size:22px}#move .sub{font-size:13.5px;line-height:1.28}#moSay{min-height:0}#moSay:empty{display:none}#moCode b{height:48px;font-size:34px}.mopick{padding:4px 12px;font-size:19px}.mopick small{font-size:13px}#move .rufig{height:92px}#move .rufig .fig{width:100px;height:100px}#move .mfoot{bottom:-10px;margin:0 -14px -10px;padding:4px 14px 10px}#moCmp{font-size:16px}}
 #lvlWin .sub{font-size:15px;line-height:1.4;opacity:1}#lvlAuto.on{outline:3px solid #fff;outline-offset:2px}#lvlAuto:not(.on){filter:saturate(.35) brightness(.85)}#lvlAuto[hidden]{display:none}#lvlNote{min-height:2.8em;color:#cbbfff}#lvlWin .lvls{margin:0}#lvlWin .lvls button{min-height:46px}.lvls button small{display:block;font:800 11px/1 system-ui;margin-top:-1px}
 @media (max-width:430px){#lvlAuto{font-size:20px;padding:9px 6px}}
 @media (max-width:559px){#lvlWin .lvls{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}}
@@ -684,7 +694,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="tog">Lichtblitze <div class="seg" data-key="flash"><button data-v="1">Normal</button><button data-v="0">Sanft</button></div></div>
   <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
   <div class="tog">Bots <button class="btn blue sm" id="lvlOpen"></button></div>
-  <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><button class="btn blue sm" id="newsBtn">WAS IST NEU?</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
+  <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><button class="btn blue sm" id="setMove">SPIELSTAND UMZIEHEN</button><button class="btn blue sm" id="newsBtn">WAS IST NEU?</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
   <div class="sub" id="verInfo"></div>
   <div class="mfoot"><button class="btn" id="setClose">FERTIG</button></div>
 </div></div>
@@ -754,6 +764,19 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div id="mvPics" aria-hidden="true"></div>
   <ul id="mvTxt"></ul>
   <div class="mfoot"><button class="btn green" id="mvGo">TRUHEN ÖFFNEN</button><button class="btn gray" id="mvOk">SPÄTER</button></div>
+</div></div>
+<div class="modal" id="move"><div class="box">
+  <div class="rufig" data-in="done"><canvas id="moCv" class="fig" width="420" height="420" aria-hidden="true"></canvas></div>
+  <h2 id="moTtl"></h2>
+  <div class="sub" id="moTxt"></div>
+  <button class="btn green mopick" id="moSend" data-in="start">SPIELSTAND MITNEHMEN<small>Er liegt hier. Du bekommst einen Code.</small></button>
+  <button class="btn blue mopick" id="moRecv" data-in="start">SPIELSTAND HOLEN<small>Er soll hierher. Du brauchst den Code vom anderen Gerät.</small></button>
+  <div id="moCode" data-in="send" role="img"></div>
+  <div class="row" data-in="recv" id="moRow"><input type="text" class="code" id="moIn" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code vom anderen Gerät"><button class="btn green" id="moGo">HOLEN</button></div>
+  <div id="moCmp" data-in="ask"></div>
+  <div class="sub" id="moSay" role="status"></div>
+  <button class="btn green sm" id="moApp" data-in="send">IN DIE APP AUF DIESEM HANDY</button>
+  <div class="mfoot"><button class="btn green" id="moYes" data-in="ask">ZUSAMMENLEGEN</button><button class="btn gray" id="moBack">ABBRECHEN</button></div>
 </div></div>
 <div class="modal" id="rankNew"><div class="box" style="text-align:center">
   <h2>Neu: Ränge!</h2>

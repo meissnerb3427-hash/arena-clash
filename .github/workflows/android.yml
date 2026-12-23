@@ -92,6 +92,9 @@ jobs:
         run: node tests/app.mjs ArenaClash.apk
         env:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
+      - name: Was der Emulator dazu sagt (falls er selbst abgestürzt ist)
+        if: failure()
+        run: tail -60 emulator.txt; free -m; sudo dmesg | tail -25 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'Bilder-Android-${{ matrix.android }}', path: test-output/app/, if-no-files-found: ignore }
