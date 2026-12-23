@@ -1,0 +1,155 @@
+/* Arena Clash – Belohnungen: Münzen, Tagesaufgaben, Skins und Jahreszeiten. Kein DOM, läuft auch in Node (tests/rewards.cjs).
+   Grundsätze: feste, vorhersehbare Belohnungen. Keine Glücksboxen, kein echtes Geld, nichts wird wieder weggenommen, und kein Skin macht stärker. */
+(function(){
+'use strict';
+const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC,BR=AC.BRAWLERS;
+
+/* ================= Münzen ================= */
+AC.COINS={
+  start:100,                       // Startguthaben
+  win:30,draw:20,loss:12,          // Team-Modi
+  place:[32,24,18,13,10,8],        // Showdown, Platz 1 bis 6
+  kill:1,killMax:10,               // je besiegtem Gegner, höchstens so viele je Runde
+  friends:1.25,                    // mit mindestens einem Freund in der Runde
+  task:60,allTasks:70,             // je Tagesaufgabe, und zusätzlich für alle drei
+  gift:200                         // liegt im Weihnachtsgeschenk
+};
+/* Münzen für eine Runde. me = eigene Zeile aus result.units. Schwerere Bots bringen mehr: Stufe 1 0,78-fach, Stufe 4 einfach, Stufe 10 1,45-fach */
+AC.coinsFor=function(res,me,lvl,friends){
+  const C=AC.COINS;let n=res.mode==='showdown'?C.place[AC.clamp((me.rank||1)-1,0,5)]:res.winTeam===-1?C.draw:res.winTeam===me.team?C.win:C.loss;
+  n+=Math.min(C.killMax,me.kills||0)*C.kill;n*=.7+.075*AC.clamp(lvl||4,1,10);if(friends)n*=C.friends;
+  return Math.round(n);
+};
+/* Bester Spieler der Runde: Besiegte, Schaden, Tore, Zeit im Kreis, Platzierung und Sieg zählen */
+AC.mvpOf=function(res){
+  const sc=u=>u.kills*3+(u.dmg||0)/600+(u.goals||0)*5+(res.mode==='zone'?(u.hold||0)/5:0)+(res.mode==='showdown'?(7-(u.rank||6))*2:(res.winTeam===u.team?3:0));
+  return res.units.reduce((a,b)=>sc(b)>sc(a)?b:a,res.units[0]);
+};
+
+/* ================= Tagesaufgaben =================
+   Jeden Tag drei Aufgaben, für alle Spieler dieselben (man kann sie mit Freunden zusammen machen): eine allgemeine, eine für einen Modus
+   und abwechselnd eine mit einem Brawler oder noch eine allgemeine. got(m) = Fortschritt aus einer Runde, m = {res, me, win, best}.
+   Die Ziele sind so gewählt, dass eine Aufgabe ein bis drei Runden dauert (mittlere Werte je Runde: Schaden 4.000 im Showdown bis 39.000 in der Edelsteinjagd,
+   Supers 1 bis 13, Heilpilze 1, Edelsteine 16, Zeit im Kreis 16 s) */
+const GEN=[
+  {id:'win',  n:2,    text:'Gewinne 2 Runden',                       got:m=>m.win?1:0},
+  {id:'kills',n:12,   text:'Besiege 12 Gegner',                      got:m=>m.me.kills},
+  {id:'sup',  n:12,   text:'Setz 12-mal deinen Super ein',            got:m=>m.me.sup||0},
+  {id:'play', n:4,    text:'Spiele 4 Runden',                        got:()=>1},
+  {id:'dmg',  n:40000,text:'Mach 40.000 Schaden',                    got:m=>m.me.dmg||0},
+  {id:'heal', n:3,    text:'Sammle 3 Heilpilze',                     got:m=>m.me.heal||0},
+  {id:'best', n:1,    text:'Werde einmal bester Spieler der Runde',  got:m=>m.best?1:0}
+];
+const MOD=[
+  {id:'m_gems',    mode:'gems',    n:20,text:'Edelsteinjagd: Sammle 20 Edelsteine',       got:m=>m.me.gem||0},
+  {id:'m_ball',    mode:'ball',    n:2, text:'Torjagd: Schieß 2 Tore',                    got:m=>m.me.goals||0},
+  {id:'m_showdown',mode:'showdown',n:1, text:'Showdown: Komm unter die besten 3',         got:m=>(m.me.rank||6)<=3?1:0},
+  {id:'m_zone',    mode:'zone',    n:40,text:'Zonenkampf: Steh 40 Sekunden im Kreis',     got:m=>m.me.hold||0},
+  {id:'m_bounty',  mode:'bounty',  n:10,text:'Kopfgeldjagd: Besiege 10 Gegner',           got:m=>m.me.kills}
+];
+const WHO=['junkie','brocken','funke','nova'].map(k=>({id:'b_'+k,type:k,n:2,text:'Spiele 2 Runden mit '+BR[k].name,got:()=>1}));   // nur Brawler, die von Anfang an frei sind
+AC.TASK_POOL=[...GEN,...MOD,...WHO];
+/* Laufende Nummer des Tages in der Zeitzone des Spielers */
+AC.dayOf=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
+AC.dailyTasks=function(day){
+  const a=GEN[day*3%GEN.length],b=MOD[day%MOD.length],c=day%2?WHO[(day>>1)%WHO.length]:GEN[(day*3+1+day%3)%GEN.length];
+  return[a,b,c];
+};
+/* Stand der heutigen Aufgaben. P.day = {d: Tag, p: Fortschritt je Aufgabe, all: Extra für alle drei schon bekommen} */
+AC.tasksToday=function(P,day=AC.dayOf()){
+  if(!P.day||P.day.d!==day||!Array.isArray(P.day.p))P.day={d:day,p:[0,0,0],all:0};
+  return AC.dailyTasks(day).map((t,i)=>({id:t.id,text:t.text,n:t.n,mode:t.mode,type:t.type,have:Math.min(t.n,P.day.p[i]||0),done:(P.day.p[i]||0)>=t.n}));
+};
+/* Eine gespielte Runde eintragen. Zurück kommt der neue Stand (moved = in dieser Runde weitergekommen, fresh = gerade geschafft) und die Münzen dafür */
+AC.playedRound=function(P,m,day=AC.dayOf()){
+  const old=AC.tasksToday(P,day),def=AC.dailyTasks(day);let coins=0;
+  def.forEach((t,i)=>{if(old[i].done||t.mode&&t.mode!==m.res.mode||t.type&&t.type!==m.me.type)return;P.day.p[i]=(P.day.p[i]||0)+Math.max(0,Math.round(t.got(m))||0);});
+  const list=AC.tasksToday(P,day);list.forEach((t,i)=>{t.moved=t.have>old[i].have;t.fresh=t.done&&!old[i].done;if(t.fresh)coins+=AC.COINS.task;});
+  const all=!P.day.all&&list.every(t=>t.done);if(all){P.day.all=1;coins+=AC.COINS.allTasks;}
+  return{list,coins,all};
+};
+
+/* ================= Jahreszeiten ================= */
+/* 'xmas' vom 1. Dezember bis 6. Januar. AC.forceSeason (Tests, ?season=xmas oder ?season=none) hat Vorrang */
+AC.forceSeason=null;
+AC.season=function(d=new Date()){
+  if(AC.forceSeason!==null)return AC.forceSeason||null;
+  const m=d.getMonth()+1,t=d.getDate();return m===12||(m===1&&t<=6)?'xmas':null;
+};
+
+/* ================= Skins =================
+   Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk).
+   c = Körperfarben [Grundfarbe, dunkel, hell], m = weitere Farben austauschen (alt: neu, siehe C() in render.js), hat = andere Kopfbedeckung */
+const P1=200,P2=400;
+const S=(name,price,c,m)=>({name,price,c,m});
+AC.SKINS={
+  funke:[
+    S('Blaue Flamme',P1,['#3fa9ff','#123f7a','#b5e2ff'],{'#d6261e':'#1a3fbf','#fff27a':'#e6ffff','#ff9b2f':'#27c4ff','#a8460f':'#0f5aa8','#5a1a05':'#0c2a52','#6b3b1c':'#28406f'}),
+    S('Goldfunke',P2,['#ffc93a','#8a5a00','#fff3b0'],{'#d6261e':'#7a1fd6','#fff27a':'#ffffff','#ff9b2f':'#ffd23a','#a8460f':'#b37a00','#5a1a05':'#4a2f00','#6b3b1c':'#5a1f9a','#2c2c33':'#e0a92a','#55555f':'#fff0a8'})],
+  nova:[
+    S('Sonnen-Nova',P1,['#ff8a3a','#8a2f10','#ffd0a0'],{'#40258f':'#a83412','#2a1660':'#6a1c05','#cdbdff':'#ffd0a0','#7fe8ff':'#ffe14d','#120c26':'#2a0f06','#1d1830':'#3a1a10','#9a7bff':'#ff8a3a','#2e2650':'#6a2f18'}),
+    S('Gift-Nova',P2,['#3ddc6a','#0f5a2a','#b6ffcb'],{'#40258f':'#1b2a3a','#2a1660':'#0c141e','#cdbdff':'#b6ffcb','#7fe8ff':'#9dff4a','#120c26':'#06120a','#1d1830':'#101a14','#9a7bff':'#3ddc6a','#2e2650':'#24402e'})],
+  brocken:[
+    S('Lava-Brocken',P1,['#ff6a3a','#7a1f0a','#ffb08a'],{'#e08a1e':'#4a4650','#8a4f0a':'#1e1a22','#fff6b0':'#ffb02e','#1e4a0a':'#4a1005','#1e1e22':'#7a1410'}),
+    S('Eis-Brocken',P2,['#8adfff','#2a6a96','#e4f9ff'],{'#e08a1e':'#eef8ff','#8a4f0a':'#6aa8d0','#fff6b0':'#7fe8ff','#1e4a0a':'#1d4f75','#1e1e22':'#2a5ab0','#ffe04a':'#e6ffff','#ff7a2f':'#7fe8ff'})],
+  junkie:[
+    S('Weltraum-Junkie',P1,['#a86bff','#4a1f96','#e2ccff'],{'#2e9e44':'#1f3a9a','#ffd23a':'#3fd6ff','#e8402f':'#ff5fc8','#14501f':'#101f5c','#3a1a0a':'#14103a','#3a1756':'#0a3a44','#8a3fc2':'#2fc0b0','#8a5cff':'#14103a','#0f3d2b':'#2a0f5a'}),
+    S('Zombie-Junkie',P2,['#a9bf6a','#465420','#e6f2b8'],{'#2e9e44':'#5a4a6a','#ffd23a':'#8a7a9a','#e8402f':'#3f3350','#14501f':'#2a2036','#3a1a0a':'#1a1424','#3a1756':'#1e1e1e','#8a3fc2':'#5e5e5e','#8a5cff':'#6a5a44','#ff5fc8':'#8a7a5a','#ffe14d':'#5a4a38','#3fd6c0':'#7a8a5a','#ff8a2f':'#a03a2a','#0f3d2b':'#2a3010'})],
+  flora:[
+    S('Sonnenblume',P1,['#c98436','#6b3b10','#f2c98a'],{'#ffc3e6':'#ffe14d','#d0559a':'#c98a00','#ffe066':'#6b3b1c','#ff5fb8':'#ffd23a','#a0306e':'#5a2f08'}),
+    S('Nachtblüte',P2,['#7a6bff','#2a1f8a','#cfc8ff'],{'#ffc3e6':'#b9aeff','#d0559a':'#5a4ad0','#ffe066':'#8affe8','#4cc45a':'#2fbfa8','#2f8a3a':'#1a7a70','#ff5fb8':'#3fd6ff','#a0306e':'#1c1466'})],
+  volt:[
+    S('Neon-Volt',P1,['#ff5fd0','#8a1270','#ffc4f0'],{'#fffbe0':'#ffe6fb','#c99a00':'#d02fa8','#33384a':'#2a1440','#7fe8ff':'#b6ff3a','#ffd93a':'#ff5fd0','#fff6b0':'#ffd0f4','#7a5a00':'#5a0a48','#004a7a':'#5a0a7a'}),
+    S('Sturm-Volt',P2,['#5a7cff','#1c2f8a','#c2d0ff'],{'#fffbe0':'#dff0ff','#c99a00':'#4a7cf0','#33384a':'#161b36','#7fe8ff':'#ffe14d','#ffd93a':'#7fb0ff','#fff6b0':'#e6f4ff','#7a5a00':'#101c5a'})],
+  gummi:[
+    S('Blaubeere',P1,['#5a7cff','#1f2f96','#c2ccff'],{'#7a0e45':'#141f6a','#ff4fae':'#5a7cff','#ff8cc8':'#9ab0ff','rgba(255,140,200,.82)':'rgba(150,175,255,.82)'}),
+    S('Minze',P2,['#4fe6b0','#117a58','#c4ffe8'],{'#7a0e45':'#0a4a36','#ff4fae':'#4fe6b0','#ff8cc8':'#9affda','#8a5a2b':'#e8f4f0','rgba(255,140,200,.82)':'rgba(170,255,220,.82)'})],
+  glut:[
+    S('Geisterfeuer',P1,['#35cfae','#0f5a4a','#b8ffee'],{'#3a0c08':'#08302a','#ffb02e':'#3fffd0','#fff27a':'#eafff9','#ffe04a':'#d8fff6','#ff9b2f':'#3fffd0','#8a2a1a':'#1a5a4a','#ff5a2f':'#1fd6b0'}),
+    S('Schwarzglut',P2,['#544a5e','#1a1420','#94899f'],{'#3a0c08':'#c9301a','#8a2a1a':'#2a2230','#ffb02e':'#ff5a2f','#fff27a':'#ffb84a','#ffe04a':'#ff6a3a','#ff9b2f':'#ff2f1a','#4a4a52':'#2a2430','#2b2b30':'#131018'})],
+  mira:[
+    S('Waldhexe',P1,['#5fbf5a','#1f5e2a','#c8f5c0'],{'#ddd0ff':'#ffb05a','#8f6fd0':'#b3601a','#1a1f5c':'#4a2f1a','#0c0f33':'#24150a','#8a3cff':'#2e9e44','#5a2ca0':'#1f5e2a','#7a1f6e':'#5a2a10','#7ffcff':'#a6ff6a','#1a1240':'#24150a'}),
+    S('Blutmond',P2,['#e0486a','#6a0f28','#ffc2cf'],{'#ddd0ff':'#3a3042','#8f6fd0':'#15101a','#1a1f5c':'#3a0c1e','#0c0f33':'#160408','#8a3cff':'#ff3a5a','#5a2ca0':'#7a0f2a','#7a1f6e':'#5a0a1e','#7ffcff':'#ff7a92','#1a1240':'#2a0610'})],
+  frost:[
+    S('Rosa Kristall',P1,['#ffa8e0','#96407a','#ffe6f6'],{'#e8f8ff':'#fff0fa','#5cb8e6':'#e67ac0','#2d6e96':'#a02f7a','#1d4f75':'#6a1f52','#e8f6ff':'#fff0fa','#bdeaff':'#ffc4ea'}),
+    S('Nordlicht',P2,['#55e6b0','#157a5a','#d8fff0'],{'#e8f8ff':'#e6fff6','#5cb8e6':'#7a5cf0','#2d6e96':'#5a3ad6','#1d4f75':'#0f5a40','#e8f6ff':'#d8d0ff','#bdeaff':'#9affd8'})],
+  wirbel:[
+    S('Wüstensturm',P1,['#f0c878','#8a5a1a','#fff0cc'],{'#3a8cff':'#c9502a','#1a4f99':'#7a2a10','#ff4d4d':'#ffd23a','#3fd6c0':'#8a5a1a','#2a3550':'#5a3010','rgba(58,140,255,.7)':'rgba(190,110,40,.7)'}),
+    S('Gewitter',P2,['#6a7694','#20283c','#b4c0dc'],{'#3a8cff':'#ffd93a','#1a4f99':'#a87a00','#ff4d4d':'#7fe8ff','#3fd6c0':'#e6f4ff','#2a3550':'#10141f','rgba(58,140,255,.7)':'rgba(255,225,80,.8)'})],
+  rex:[
+    S('Gold-Rex',P1,['#ffd23a','#8a5a00','#fff3b0'],{'#6b7488':'#b8860f','#454e60':'#8a5a00','#ff3b3b':'#3fe0ff','#1a1d24':'#2a1c00','#3a404d':'#7a5000','#22262e':'#4a3000'}),
+    S('Tarn-Rex',P2,['#7f9150','#37421c','#c6d694'],{'#6b7488':'#4a5628','#454e60':'#37421c','#ff3b3b':'#ffb02e','#1a1d24':'#12160a','#3a404d':'#3f4a22','#22262e':'#1e2410'})],
+  schatten:[
+    S('Schneekatze',P1,['#f2f5fb','#8a96b0','#ffffff'],{'#d62a2a':'#2f7ad6','#7a0e0e':'#123a7a','#ffe04a':'#7fdcff','#5a4a00':'#1a4a7a','#1d1a27':'#5a6a8a'}),
+    S('Tigerkatze',P2,['#ff9a3a','#7a3a08','#ffd8a0'],{'#d62a2a':'#241a3a','#7a0e0e':'#0e0a18','#ffe04a':'#9dff5a','#5a4a00':'#1f5e1d','#1d1a27':'#4a2208'})],
+  bumm:[
+    S('Eisbär',P1,['#e6f2fa','#7a9ab8','#ffffff'],{'#6b4423':'#2a5a9a','#3a2410':'#12305a','#c9a24a':'#c8d6e4','#8fe3ff':'#ffe14d','#4f5d33':'#2f6aa0','#2c351b':'#163a5c','#6b7d45':'#5a9ad0','#ffb3b3':'#a8c8e6'}),
+    S('Bonbon-Bumm',P2,['#ff9ac0','#96305a','#ffe0ec'],{'#6b4423':'#7a2ad6','#3a2410':'#4a1290','#c9a24a':'#ffd23a','#8fe3ff':'#b6fff0','#4f5d33':'#c0408a','#2c351b':'#6a1a48','#6b7d45':'#ff7ab8','#ffb3b3':'#ffe6f0'})],
+  bollwerk:[
+    S('Schwarzer Ritter',P1,['#6a6a7c','#1c1c26','#a8a8bc'],{'#d62a2a':'#8a3ae6','#7a0e0e':'#3a0e7a','#eef2f8':'#6a7080','#8a94a8':'#24282f','#4a5266':'#0f1218','#5b6fa8':'#3a2a5a','#8a9cd6':'#6a4a9a','#ffd23a':'#b06bff'}),
+    S('Drachenritter',P2,['#3fae5a','#124a22','#b8f0c4'],{'#d62a2a':'#ff8a2f','#7a0e0e':'#a03a00','#eef2f8':'#ffe9a0','#8a94a8':'#c08a1a','#4a5266':'#6a4500','#5b6fa8':'#1f6b3a','#8a9cd6':'#4aa868'})],
+  stachel:[
+    S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034','rgba(20,80,20,.45)':'rgba(130,30,80,.4)'}),
+    S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})]
+};
+AC.SKIN_XMAS=3;
+for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}});
+/* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung (wird gemerkt) */
+const LOOK={};
+AC.look=function(type,i){
+  const s=i&&AC.SKINS[type]&&AC.SKINS[type][i-1]||null,key=type+(s?i:0);if(LOOK[key])return LOOK[key];
+  const b=BR[type];return LOOK[key]={b:s&&s.c?Object.assign({},b,{color:s.c[0],dark:s.c[1],light:s.c[2]}):b,m:s&&s.m||null,hat:s&&s.hat||null};
+};
+AC.skinName=(type,i)=>i&&AC.SKINS[type][i-1]?AC.SKINS[type][i-1].name:'Standard';
+/* Gültige Skin-Nummer (Netz-Nachrichten und alte Speicherstände) */
+AC.validSkin=(type,i)=>{i=i|0;return i>0&&AC.SKINS[type]&&i<=AC.SKINS[type].length?i:0;};
+/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas'] */
+AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
+/* Was trägt der Spieler gerade? */
+AC.wornSkin=(P,type)=>{const i=AC.validSkin(type,(P.skin||{})[type]);return AC.ownsSkin(P,type,i)?i:0;};
+/* Bots tragen manchmal einen Skin, zur Weihnachtszeit gern die Mütze */
+AC.botSkin=function(type,rnd=Math.random){
+  if(AC.season()==='xmas'&&rnd()<.55)return AC.SKIN_XMAS;
+  return rnd()<.35?1+Math.floor(rnd()*2):0;
+};
+})();

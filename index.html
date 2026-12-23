@@ -60,17 +60,42 @@ h2{margin:0;font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .sub{font-family:system-ui,sans-serif;font-weight:700;opacity:.8;font-size:14px}
 input[type=text]{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:3px solid #1a0f3a;background:#fff;color:#1a0f3a;width:100%;min-height:48px;text-transform:none}
 input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;max-width:90vw;text-align:center;pointer-events:none}.toast.up{bottom:auto;top:calc(10px + var(--st))}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="#ffc52e" stroke="#8a5200" stroke-width="1.7"/><circle cx="12" cy="12" r="7.4" fill="#ffdf6b" stroke="#d99a1a" stroke-width="1.1"/><path fill="#c47d0a" d="M13.4 5.8 8 12.9h3.4l-1 5.3 5.6-7.2h-3.5z"/></symbol></svg>
 
 <!-- ===== Hauptmenü ===== -->
 <style>
 #home .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
 #home h1{font-size:clamp(34px,6vw,64px);margin:0;color:var(--y);text-shadow:0 4px 0 #b3600f,0 8px 0 rgba(0,0,0,.35);transform:rotate(-2deg);line-height:1}
 #show{width:100%;max-width:360px;aspect-ratio:1;margin:0 auto}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.figbox{position:relative}
+.icon-btn{position:relative}.badge{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#e8402f;border:3px solid #120a33;font-size:14px;font-weight:400;line-height:18px;color:#fff}.badge.ok{background:#3dbb3a}.badge:empty{display:none}
+.ci{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+.pill.coins{padding-left:8px}
+/* Tagesaufgaben: Startbildschirm, Fenster und Ergebnis */
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;font-size:15px;color:#fff;background:none;border:0;padding:5px 0}
+.task+.task{border-top:2px solid rgba(255,255,255,.1)}
+.task .tv{font-size:14px;opacity:.85;white-space:nowrap}
+.task .bar{display:block;grid-column:1/-1;height:9px;background:#120a33;border-radius:8px;overflow:hidden}
+.task .bar i{display:block;height:100%;background:linear-gradient(90deg,#8dffa0,#3dbb3a)}
+.task.done{color:#a9f5b5}.task.done .tv{color:#8dffa0;opacity:1}.task.done .bar{display:none}
+#taskList .task{font-size:18px;padding:9px 0}#taskList .task .bar{height:12px}button.task{cursor:pointer}button.task .go{color:var(--y)}
+#tasksHome{color:#fff;border:0;cursor:pointer;text-align:left;width:100%}#tasksHome:hover{background:rgba(0,0,0,.5)}
+#tasksHome .th{margin:0 0 2px;font-size:17px;color:var(--y);display:flex;justify-content:space-between}
+#toBrawlers{position:relative}#toBrawlers .new{position:absolute;top:-9px;right:-6px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}#toBrawlers .new[hidden]{display:none}
+/* Geschenk neben der Figur (Weihnachtszeit) */
+#giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:84px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
+#giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}
+@media (max-height:500px){#tasks .box{gap:6px;padding:12px 16px}#tasks h2{font-size:24px}#taskList .task{font-size:15px;padding:4px 0}#taskList .task .bar{height:8px}#tasks .sub{font-size:12px}#taskClose{min-height:42px;padding:4px}
+  .modal{padding:10px}}
+@media (max-height:500px) and (min-width:520px){#gift .box{width:min(740px,100%);display:grid;grid-template-columns:1.15fr 1fr;gap:6px 16px;padding:14px;align-items:center}#giftCv{grid-row:1/4;aspect-ratio:auto;height:100%;object-fit:cover;min-height:0}#gift h2{font-size:24px}#gift .btn{width:100%;font-size:19px;padding:6px 8px;min-height:44px}}
+@keyframes wob{0%,58%,100%{transform:rotate(0)}64%{transform:rotate(-9deg) scale(1.06)}70%{transform:rotate(9deg) scale(1.06)}76%{transform:rotate(-7deg)}82%{transform:rotate(6deg)}90%{transform:rotate(0)}}
+#giftCv{width:100%;aspect-ratio:760/330;border-radius:14px;background:radial-gradient(ellipse at 50% 100%,#5a7ad0,#1b2a6a 75%)}
 /* Große Menüfiguren: Zeichenfläche ragt über ihren Platz hinaus (siehe animPortrait), Texte daneben bleiben davor */
 .fig{transform:scale(1.55);pointer-events:none}
 .pic{transform:scale(1.35);pointer-events:none}
@@ -90,7 +115,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #home .left{display:none}
   #show{max-width:210px}
   #home .bname{font-size:26px}
+  #giftBtn{width:64px;height:64px;bottom:52px;right:max(-6px,calc(50% - 128px))}
 }
+/* Wenig Platz in der Kopfzeile: „Teilen“ steht auch in den Einstellungen */
+@media (max-width:700px){#shareBtn{display:none}}
 /* Größere Trefferfläche für kleine Knöpfe (Daumen), ohne das Aussehen zu ändern */
 .lvlchip button,#profBtn{position:relative}
 .lvlchip button::after{content:'';position:absolute;inset:-6px}
@@ -127,12 +155,15 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 }
 </style>
 <div id="home" class="scr">
+  <canvas id="snow" aria-hidden="true"></canvas>
   <div class="top">
     <button class="pill" id="profBtn" aria-label="Name ändern"><span id="pName">Spieler</span></button>
     <span class="pill"><svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#7a4a00" stroke-width="1.5" d="M6 3h12v3h3v2a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.6V18h3v3H8v-3h3v-2.4A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V6h3z"/></svg><span id="pTro">0</span></span>
+    <span class="pill coins" title="Münzen für Skins"><svg aria-hidden="true"><use href="#ic-coin"/></svg><span id="pCoins">0</span></span>
     <span class="pill lvlchip" id="lvlChip"><button id="lvlDown" aria-label="Bots leichter">−</button><span class="lvlt"><small>BOTS</small><b id="lvlHome">3</b></span><button id="lvlUp" aria-label="Bots schwerer">+</button></span>
     <span class="grow"></span>
     <button class="pill instbtn" id="installBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7dff9a" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z"/></svg>APP</button>
+    <button class="icon-btn" id="taskBtn" aria-label="Tagesaufgaben"><svg viewBox="0 0 24 24"><path d="M9 3h6a1 1 0 0 1 1 1v1h2.5A1.5 1.5 0 0 1 20 6.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-13A1.5 1.5 0 0 1 5.5 5H8V4a1 1 0 0 1 1-1z"/><path d="M7.5 13.2l3.1 3.1 6-6.3" fill="none" stroke="#2a1d63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="badge" id="taskBadge"></b></button>
     <button class="icon-btn" id="shareBtn" aria-label="Spiel mit Freunden teilen"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.4l6.8 4.1M15.4 6.5l-6.8 4.1" stroke="#fff" stroke-width="2.2" fill="none"/></svg></button>
     <button class="icon-btn" id="setBtn" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
   </div>
@@ -140,14 +171,16 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
     <div class="col left">
       <h1>ARENA<br>CLASH</h1>
       <div class="road" id="road"></div>
+      <button class="road" id="tasksHome"></button>
     </div>
-    <div>
+    <div class="figbox">
+      <button id="giftBtn" hidden aria-label="Weihnachtsgeschenk öffnen"><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="23" ry="4" fill="rgba(0,0,0,.35)"/><rect x="9" y="27" width="46" height="31" rx="4" fill="#e23b46" stroke="#7a0a14" stroke-width="2.5"/><rect x="5" y="18" width="54" height="13" rx="4" fill="#ff5a63" stroke="#7a0a14" stroke-width="2.5"/><path fill="#ffd23f" d="M27 18h10v40H27z"/><path fill="#ffe88a" d="M27 18h10v13H27z"/><path d="M32 18C20 17 14 11 19 6.5 24 2.5 31 9 32 18zM32 18c12-1 18-7 13-11.5C40 2.5 33 9 32 18z" fill="#ffd23f" stroke="#b37a00" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
       <canvas id="show" class="fig" width="600" height="600"></canvas>
       <div class="bname" id="bName">Funke</div>
       <div class="brole" id="bRole">Kämpfer</div>
     </div>
     <div class="col right">
-      <button class="btn purple" id="toBrawlers">BRAWLER</button>
+      <button class="btn purple" id="toBrawlers">BRAWLER<span class="new" id="skinTag" hidden>SKINS</span></button>
       <button class="modebtn" id="toModes"><canvas id="modeIcon" width="80" height="80"></canvas><span><span id="modeName">Showdown</span><small id="modeShort">Jeder gegen jeden</small></span></button>
       <button class="btn big" id="playBtn">SPIELEN</button>
       <button class="btn blue" id="toFriends">MIT FREUNDEN</button>
@@ -171,6 +204,13 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .dbody{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;flex:0 1 auto;margin:-14px -14px 0;padding:14px 14px 4px}
 #bdetail>.btn{flex:none}
 .detail canvas{width:160px;height:160px;margin:0 auto}
+/* Skins: vier kleine Bilder unter der Figur */
+.skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.skins button{position:relative;padding:2px 2px 4px;border:3px solid #120a33;border-radius:12px;background:linear-gradient(#5a47ad,#33246f);color:#fff;font-size:13px;line-height:1.1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.skins button.on{border-color:var(--y);box-shadow:0 0 0 2px #ffd23f66}
+.skins canvas,.detail .skins canvas{width:52px;height:52px;margin:0}
+.skins .pr{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.skins .own{color:#8dffa0}
+.sname{text-align:center;font-size:17px;color:#ffe9a8;min-height:1.2em}
 .stat{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;gap:8px;font-size:16px}
 .stat .b{height:12px;background:#120a33;border-radius:8px;overflow:hidden}
 .stat .b i{display:block;height:100%;background:linear-gradient(90deg,#7fe0ff,#3fa9ff)}
@@ -186,13 +226,16 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Handy quer: Liste links, Details rechts, beide scrollen getrennt. Der AUSWÄHLEN-Knopf bleibt immer unten sichtbar */
 @media (max-height:500px) and (min-width:520px){#brawlers .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;margin-top:6px}
   #brawlers .top h2{font-size:26px}.detail{padding:10px;gap:6px}.detail h2{font-size:24px}.stat{font-size:14px}.ab p{font-size:13px}}
-/* Kleine Bildschirme: Bild links, Name und Werte rechts daneben, damit nichts hinter dem Knopf verschwindet */
-@media (max-width:700px),(max-height:500px){.dbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-content:start}
-  .dbody>.fig{grid-column:1;grid-row:1/7;align-self:center}.dbody>h2,.dbody>.sub{text-align:left}.dbody>.ab{grid-column:1/-1}.stat{font-size:14px;gap:6px}}
-@media (max-width:640px) and (max-height:500px){.stat{grid-template-columns:minmax(0,1fr)}.stat .b{display:none}.dbody>.sub{font-size:12px}}
+.stats{display:flex;flex-direction:column;gap:8px}#bdetail>.btn{white-space:nowrap}
+/* Unter 780 Pixel Höhe (auch viele Laptops): Bild links, Name rechts daneben, dann Skins, Werte und Text. So ist alles ohne Scrollen zu sehen */
+@media (max-width:700px),(max-height:780px){.dbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-content:start}
+  .dbody>.fig{grid-column:1;grid-row:1/4;align-self:center}.dbody>h2,.dbody>.sub,.dbody>.sname{text-align:left}.dbody>h2{align-self:end}.dbody>.ab,.dbody>.skins,.dbody>.stats{grid-column:1/-1}}
+@media (max-width:700px),(max-height:500px){#unlockInfo{display:none}#bdetail>.btn{font-size:20px;padding:8px 10px}.dbody{gap:3px 12px}.sname{font-size:15px}.skins{margin-top:3px}.skins canvas,.detail .skins canvas{width:44px;height:44px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:3px 0}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}.stat .b{height:7px}}
+@media (max-width:640px) and (max-height:500px){.stats{grid-template-columns:minmax(0,1fr);gap:1px}.stat .b{display:none}.dbody>.sub{font-size:12px}.skins{gap:4px}.skins button{font-size:11px;padding:0 0 3px;border-width:2px}.skins canvas,.detail .skins canvas{width:36px;height:36px}#bdetail>.btn{font-size:17px}}
 </style>
 <div id="brawlers" class="scr">
-  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span></div>
+  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span><span class="pill coins"><svg aria-hidden="true"><use href="#ic-coin"/></svg><span id="bCoins">0</span></span></div>
   <div class="wrap"><div class="grid" id="bgrid"></div><div class="detail" id="bdetail"></div></div>
 </div>
 
@@ -284,11 +327,22 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .rt tr.me td{background:rgba(255,210,63,.18)}
 .rt td.t0{color:#9fd8ff}.rt td.t1{color:#ffadad}
 #rUnlock{color:#8dffa0;font-size:22px}
+#rDelta .co{color:#ffd23f;white-space:nowrap}#rDelta small{display:block;font:700 13px system-ui;color:#cbbfff;text-align:center;margin-top:2px}
+.rmid{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%}
+#rTasks{width:min(430px,100%)}#rTasks:empty{display:none}#rTasks .task{background:rgba(0,0,0,.3);border:0;border-radius:10px;padding:5px 12px;margin-top:4px}#rTasks .task.fresh{background:rgba(61,187,58,.28)}
 /* Niedrige Bildschirme (Laptop 1024×600, Handy quer): alles etwas kompakter, damit die ganze Tabelle ohne Scrollen sichtbar ist */
 @media (max-height:700px){#result{gap:6px}#rCv{width:min(96px,16vh);height:min(96px,16vh);margin-bottom:-8px}
   #rTitle{font-size:clamp(28px,min(11vh,10vw),84px)}#rDelta{font-size:24px}#rUnlock{font-size:18px}.rt th,.rt td{padding:3px 10px}}
 @media (max-height:430px){#result{gap:4px}#rCv{display:none}#rTitle{font-size:44px}#rDelta{font-size:20px}#rUnlock{font-size:15px}
   .rt{font-size:12px}.rt th{font-size:11px}.rt th,.rt td{padding:2px 8px}#result .btn.big{padding:8px 22px;font-size:22px}}
+/* Breite Bildschirme (Laptop, Tablet): Aufgaben neben der Tabelle, damit die Knöpfe sichtbar bleiben */
+@media (min-width:760px) and (max-height:900px){.rmid{flex-direction:row;justify-content:center;gap:14px}#rTasks{width:min(300px,30vw)}#rTasks .task:first-child{margin-top:0}}
+/* Kleines Handy hoch: beide Knöpfe in eine Reihe */
+@media (max-width:420px) and (max-height:700px){#result .btn.big{font-size:24px;padding:10px 20px}}
+/* Handy quer: Aufgaben neben der Tabelle */
+@media (max-height:500px) and (min-width:560px){.rmid{flex-direction:row;justify-content:center}#rTasks{width:min(230px,34vw)}#rTasks .task{font-size:12px;padding:3px 9px;margin-top:3px}#rTasks .task:first-child{margin-top:0}#rTasks .task .tv{font-size:12px}#rTasks .task .bar{height:6px}}
+/* Kleinste Handys quer: schmale Aufgaben-Spalte, Tabelle ohne Umbrüche */
+@media (max-height:500px) and (max-width:640px){#rDelta small{display:none}.rmid{gap:6px}.rt{font-size:11px}.rt th,.rt td{padding:2px 5px;white-space:nowrap}#rTasks:not(:empty){flex:0 0 118px;width:118px}#rTasks .task{grid-template-columns:minmax(0,1fr);gap:0;font-size:11px;padding:3px 7px}#rTasks .task .tv{font-size:11px}}
 /* Sehr schmal (Handy hoch): Team als farbiger Punkt statt Text, keine Zeilenumbrüche, damit die Tabelle hineinpasst */
 @media (max-width:420px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:3px 4px;white-space:nowrap}#rCv{width:84px;height:84px}
   .rt td.t0,.rt td.t1{font-size:0}.rt td.t0::before,.rt td.t1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor}
@@ -302,7 +356,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div id="rTitle">SIEG!</div>
   <div id="rDelta"></div>
   <div id="rUnlock"></div>
-  <div style="overflow:auto;max-width:100%"><table class="rt" id="rTable"></table></div>
+  <div class="rmid"><div style="overflow:auto;max-width:100%"><table class="rt" id="rTable"></table></div><div id="rTasks"></div></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="btn big" id="rAgain">NOCHMAL</button><button class="btn blue" id="rNext">WEITER</button></div>
 </div>
 
@@ -352,6 +406,17 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <button class="btn" id="resume">WEITER SPIELEN</button>
   <button class="btn red" id="quit">AUFGEBEN</button>
 </div></div>
+<div class="modal" id="tasks"><div class="box">
+  <h2>Tagesaufgaben</h2><div id="taskList"></div>
+  <div class="sub" id="taskSub"></div>
+  <button class="btn" id="taskClose">OK</button>
+</div></div>
+<div class="modal" id="gift"><div class="box" style="text-align:center">
+  <canvas id="giftCv" width="760" height="330" aria-hidden="true"></canvas>
+  <h2>Frohe Weihnachten!</h2>
+  <div class="sub" id="giftTxt"></div>
+  <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn green" id="giftWear">MÜTZEN AUFSETZEN</button><button class="btn gray" id="giftLater">SPÄTER</button></div>
+</div></div>
 <div class="modal" id="confirm"><div class="box" style="text-align:center">
   <div id="cText" style="font-size:20px;white-space:pre-line;text-align:left;line-height:1.35"></div>
   <div class="row" style="justify-content:center"><button class="btn red" id="cYes">JA</button><button class="btn gray" id="cNo">NEIN</button></div>
@@ -366,6 +431,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 
 <script src="peerjs.min.js"></script>
 <script src="data.js"></script>
+<script src="rewards.js"></script>
 <script src="world.js"></script>
 <script src="audio.js"></script>
 <script src="render.js"></script>

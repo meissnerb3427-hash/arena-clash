@@ -1,6 +1,6 @@
 // Mehrspieler ohne Browser: ein Gastgeber (World) und ein Gast (ClientView) an einer nachgestellten, schlechten Leitung. Läuft mit eigener Uhr, also schneller als in Echtzeit.
 // Prüft, dass sich der Gast flüssig und direkt anfühlt. Aufruf: node tests/lag.cjs [alt]   („alt“: Kugeln ohne Vorsprung, zum Vergleich der Trefferquote)
-require('../data.js'); require('../world.js'); require('../client.js');
+require('../data.js'); require('../rewards.js'); require('../world.js'); require('../client.js');
 const AC = globalThis.AC, BR = AC.BRAWLERS; let fail = 0;
 const noFF = process.argv[2] === 'alt';
 const seedRandom = s => { Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; };

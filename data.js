@@ -3,7 +3,7 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 2;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.3.0';
+AC.VERSION = '3.4.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */

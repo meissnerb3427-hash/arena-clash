@@ -72,6 +72,10 @@ const S={
   beat:v=>{tone('sine',70,45,.12,.35*v);tone('sine',65,40,.1,.25*v,.16);},
   win:v=>{[523,659,784,1046,1318].forEach((f,i)=>tone('triangle',f,0,.25,.2*v,i*.11));},
   lose:v=>{[392,330,262,196].forEach((f,i)=>tone('triangle',f,0,.3,.18*v,i*.15));},
+  coin:v=>{tone('sine',1760,0,.1,.09*v);tone('sine',2637,0,.16,.06*v,.025);noise(.03,.05*v,'highpass',6500);},
+  task:v=>{[659,831,988].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.09));tone('sine',1976,0,.35,.06*v,.27);},
+  buy:v=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.07));noise(.35,.07*v,'highpass',6000,0,.2);},
+  gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
   start:v=>{[392,523].forEach((f,i)=>tone('square',f,0,.15,.12*v,i*.15));tone('square',784,0,.4,.14*v,.3);}
 };
 A.play=function(name,vol=1){
@@ -133,7 +137,9 @@ const TRACKS={
       const bp={0:[0,3],6:[0,2],8:[7,3],14:[12,2]}[s];
       if(bp)mv(t,{w:'square',m:r+bp[0],d:bp[1]*sp,v:.2,f:650,r:.04,bus});
       if(s%4===2)for(const n of ch)mv(t,{w:'triangle',m:n+24,d:sp*1.6,v:.045,pluck:1,bus});
-      const n=tr.mel[bar][s];if(n)mv(t,{w:'square',m:n[0],d:n[1]*sp*.92,v:.085,f:2400,a:.01,r:.07,bus});}},
+      const n=tr.mel[bar][s];if(n)mv(t,{w:'square',m:n[0],d:n[1]*sp*.92,v:.085,f:2400,a:.01,r:.07,bus});
+      // Schlittenglöckchen zur Weihnachtszeit
+      if(M.bells&&s%2===0){const v=s%4===0?1:.55;mNoise(t,.07,.07*v,'highpass',9000,bus);for(const m of[103,107.5,111])mv(t,{w:'sine',m,d:.09,v:.011*v,pluck:1,bus});}}},
   battle:{bpm:136,bars:16,vol:.16,
     ch:[[45,1],[41,0],[48,0],[43,0],[45,1],[41,0],[48,0],[43,0],[38,1],[45,1],[41,0],[40,0],[38,1],[41,0],[43,0],[40,0]],
     mel:melMap(16,[[0,0,69,2],[0,3,72,1],[0,4,76,2],[0,6,81,2],[0,8,79,4],[0,12,76,4],[1,0,77,2],[1,2,76,2],[1,4,72,4],[1,8,69,4],[1,12,72,4],
@@ -180,7 +186,7 @@ M.play=function(name,opt={}){
   if(M.cur&&M.curKey===key)return;
   mInit();halt(.5);
   const base=TRACKS[name],fl=name==='battle'?(FLAVOR[opt.theme]||{}):{};
-  M.opt=Object.assign({},fl,opt);M.trk=Object.assign({},base,{bpm:fl.bpm||base.bpm});
+  M.bells=!!AC.season&&AC.season()==='xmas';M.opt=Object.assign({},fl,opt);M.trk=Object.assign({},base,{bpm:fl.bpm||base.bpm});
   const c=A.ctx;M.bus=c.createGain();M.bus.gain.setValueAtTime(0,c.currentTime);M.bus.gain.linearRampToValueAtTime(base.vol,c.currentTime+.4);
   M.bus.connect(M.lp);M.cur=name;M.curKey=key;M.bar=0;M.step=0;M.nextT=c.currentTime+.08;
   M.timer=setInterval(mTick,30);mTick();

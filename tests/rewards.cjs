@@ -1,0 +1,55 @@
+/* Belohnungen (rewards.js) in Node prüfen: Münzen, Tagesaufgaben, Skins und Jahreszeit. */
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), assert = require('assert');
+globalThis.window = globalThis; for (const f of ['data', 'rewards', 'world']) require(path.join(R, f + '.js'));
+const AC = globalThis.AC, ok = m => console.log('ok  ' + m);
+
+/* ----- Skins: für jeden Brawler vollständig, Farben gültig, und jede ausgetauschte Farbe kommt in render.js auch vor (sonst bliebe ein Tippfehler unbemerkt) */
+const render = fs.readFileSync(path.join(R, 'render.js'), 'utf8'), draw = render.slice(render.indexOf('function weaponOf('), render.indexOf('AC.drawBrawler=drawBrawler'));
+const color = /^(#[0-9a-f]{6}|rgba\(\d+,\d+,\d+,[\d.]+\))$/, names = new Set();
+for (const k of AC.BRAWLER_KEYS) {
+  const l = AC.SKINS[k]; assert(l && l.length === 3, k + ': 3 Skins'); assert(l[AC.SKIN_XMAS - 1].hat === 'santa' && l[AC.SKIN_XMAS - 1].season === 'xmas', k + ': Weihnachts-Skin');
+  l.forEach((s, i) => {
+    assert(s.name && !names.has(s.name), k + ': Name doppelt oder leer: ' + s.name); names.add(s.name); assert(s.season || s.price > 0, k + ': Preis');
+    if (s.c) { assert(s.c.length === 3 && s.c.every(c => color.test(c)), k + '/' + s.name + ': Körperfarben'); assert(s.c[0] !== AC.BRAWLERS[k].color, k + '/' + s.name + ': sieht aus wie der Standard'); }
+    for (const [a, b] of Object.entries(s.m)) { assert(color.test(b), k + '/' + s.name + ': Farbe ' + b); assert(draw.includes("C('" + a + "')"), k + '/' + s.name + ': ' + a + ' gibt es in render.js nicht'); }
+    const L = AC.look(k, i + 1); assert(L.b.hp === AC.BRAWLERS[k].hp && L.b.speed === AC.BRAWLERS[k].speed, 'Skins ändern keine Werte');
+  });
+}
+assert(AC.look('funke', 9).b === AC.BRAWLERS.funke && AC.validSkin('funke', 9) === 0 && AC.validSkin('funke', '2') === 2 && AC.validSkin('funke', -1) === 0 && AC.validSkin('funke', undefined) === 0);
+ok('Skins: ' + names.size + ' Stück, Farben gültig, keiner ändert die Werte');
+
+/* ----- Besitz */
+const P = { coins: 0 }; assert(AC.ownsSkin(P, 'nova', 0) && !AC.ownsSkin(P, 'nova', 1) && !AC.ownsSkin(P, 'nova', 3));
+P.skins = { nova: [2] }; P.skin = { nova: 2, funke: 1 }; assert(AC.wornSkin(P, 'nova') === 2 && AC.wornSkin(P, 'funke') === 0, 'nur eigene Skins lassen sich tragen');
+P.gifts = ['xmas']; P.skin.funke = 3; assert(AC.wornSkin(P, 'funke') === 3); ok('Besitz: nur eigene Skins lassen sich tragen');
+
+/* ----- Münzen: Sieg bringt mehr als Niederlage, vorn mehr als hinten, schwere Bots und Freunde mehr */
+const team = (w, k = 3) => [{ mode: 'gems', winTeam: w, units: [] }, { team: 0, kills: k }], sd = rank => [{ mode: 'showdown', units: [] }, { rank, kills: 0 }];
+const c = ([r, m], l = 4, f = false) => AC.coinsFor(r, m, l, f);
+assert(c(team(0)) > c(team(-1)) && c(team(-1)) > c(team(1)) && c(team(1)) > 0); for (let i = 1; i < 6; i++) assert(c(sd(i)) > c(sd(i + 1)));
+for (let l = 1; l < 10; l++) assert(c(team(0), l + 1) > c(team(0), l)); assert(c(team(0), 4, true) > c(team(0))); assert(c(team(0, 10)) === c(team(0, 99)), 'Besiegte zählen höchstens bis 10');
+assert(Number.isInteger(AC.coinsFor({ mode: 'ball', winTeam: 1, units: [] }, { team: 0 }, undefined, false)), 'fehlende Werte'); ok('Münzen: Sieg ' + c(team(0)) + ', Unentschieden ' + c(team(-1)) + ', Niederlage ' + c(team(1)) + ' (Stufe 4, 3 Besiegte)');
+
+/* ----- Tagesaufgaben: immer drei verschiedene, jede kommt vor, Brawler-Aufgaben nur mit von Anfang an freien Figuren */
+const seen = {}; for (let d = 20000; d < 20420; d++) { const l = AC.dailyTasks(d); assert.strictEqual(new Set(l.map(t => t.id)).size, 3, 'Tag ' + d + ' doppelt'); assert(l.filter(t => t.mode).length === 1, 'genau eine Modus-Aufgabe'); l.forEach(t => seen[t.id] = 1); if (d > 20000) assert(AC.dailyTasks(d - 1)[1].id !== l[1].id, 'jeden Tag ein anderer Modus'); }
+for (const t of AC.TASK_POOL) { assert(seen[t.id], t.id + ' kommt nie dran'); if (t.type) assert.strictEqual(AC.BRAWLERS[t.type].unlock, 0, t.type + ' ist nicht von Anfang an frei'); if (t.mode) assert(t.text.startsWith(AC.MODES[t.mode].name + ':'), t.text); }
+assert.strictEqual(AC.dayOf(new Date(2026, 11, 24, 0, 1)) - AC.dayOf(new Date(2026, 11, 23, 23, 59)), 1, 'neuer Tag beginnt um Mitternacht'); ok('Aufgaben: ' + AC.TASK_POOL.length + ' verschiedene, jeden Tag drei');
+
+/* ----- Fortschritt: alle Aufgaben eines Tages lassen sich mit passenden Runden schaffen, die Belohnung kommt genau einmal */
+for (let d = 20000; d < 20070; d++) {
+  const Q = { coins: 0 }, T = AC.dailyTasks(d); let got = 0, n = 0;
+  while (n < 60 && !(Q.day && Q.day.all)) { const t = T[n % 3]; const me = { id: 1, team: 0, type: t.type || 'funke', kills: 4, dmg: 15000, sup: 5, heal: 1, gem: 9, goals: 1, hold: 15, rank: 2 }; got += AC.playedRound(Q, { res: { mode: t.mode || 'gems', winTeam: 0, units: [me] }, me, win: true, best: true }, d).coins; n++; }
+  assert(n < 40, 'Tag ' + d + ': nicht zu schaffen (' + T.map(t => t.id) + ')'); assert.strictEqual(got, 3 * AC.COINS.task + AC.COINS.allTasks); const me = { type: 'funke', kills: 9, dmg: 99999, sup: 9 };
+  assert.strictEqual(AC.playedRound(Q, { res: { mode: 'gems', units: [] }, me, win: true }, d).coins, 0, 'nichts doppelt'); assert(AC.tasksToday(Q, d + 1).every(t => t.have === 0), 'am nächsten Tag geht es von vorn los');
+}
+{ const Q = { day: { d: 5, p: 'kaputt' } }; assert(AC.tasksToday(Q, 5).every(t => t.have === 0)); const me = { type: 'funke' }; AC.playedRound(Q, { res: { mode: 'gems', units: [] }, me, win: false }, 5); assert(Q.day.p.every(Number.isFinite), 'fehlende Werte ergeben keinen Unsinn'); }
+ok('Fortschritt: 70 Tage durchgespielt, Belohnung kommt genau einmal');
+
+/* ----- Jahreszeit */
+const s = (m, d) => AC.season(new Date(2026, m - 1, d)); assert(s(12, 1) === 'xmas' && s(12, 24) === 'xmas' && s(1, 6) === 'xmas' && !s(1, 7) && !s(11, 30) && !s(7, 1));
+AC.forceSeason = 'xmas'; const hats = Array.from({ length: 400 }, () => AC.botSkin('funke')).filter(i => i === 3).length; assert(hats > 160 && hats < 280, 'Bots mit Mütze: ' + hats); AC.forceSeason = ''; assert(!AC.season() && Array.from({ length: 400 }, () => AC.botSkin('funke')).every(i => i !== 3)); AC.forceSeason = null; ok('Weihnachtszeit: 1. Dezember bis 6. Januar');
+
+/* ----- Die Welt zählt mit, was die Aufgaben brauchen */
+{ const w = new AC.World('gems', AC.BRAWLER_KEYS.slice(0, 6).map((b, i) => ({ name: 'B' + i, brawler: b, team: i < 3 ? 0 : 1, isBot: true, skin: 1 })), { lvl: 6 }); let t = 0; while (!w.over && t < 400) { w.update(1 / 30); w.events.length = 0; w.tileChanges.length = 0; t += 1 / 30; }
+  const u = w.result.units, sum = k => u.reduce((a, x) => a + x[k], 0); assert(sum('sup') > 0 && sum('gem') > 0 && u.every(x => Number.isInteger(x.heal)), 'Zähler'); assert(w.units.every(x => x.skin === 1)); ok('Welt zählt mit: ' + sum('sup') + ' Supers, ' + sum('gem') + ' Edelsteine, ' + sum('heal') + ' Heilpilze'); }
+console.log('Belohnungen ok');

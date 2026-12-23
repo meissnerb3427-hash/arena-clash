@@ -11,6 +11,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-15 Arena Clash v3.1 – Selbst gespielt und verbessert.md
 - 2026-12-22 Arena Clash v3.2 – Musik, Emotes, Zonenkampf.md
 - 2026-12-23 Arena Clash v3.3 – Flüssiger mit Freunden.md
+- 2026-12-23 Arena Clash v3.4 – Skins, Münzen, Tagesaufgaben, Weihnachten.md
 
 ## Schon im Vault
 - (noch keine)

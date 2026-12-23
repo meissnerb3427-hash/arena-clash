@@ -135,11 +135,11 @@ class World{
   /* ---------- Einheiten ---------- */
   mkUnit(p,x,y){
     const b=BR[p.brawler];
-    return{id:this.nid++,pid:p.pid||null,type:p.brawler,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
+    return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
       x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
-      kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,
+      kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
@@ -379,6 +379,7 @@ class World{
   }
   superAtk(u,a,tx,ty,net){
     if(!u.alive||u.sup<1||u.dash||this.time<u.stunUntil||this.over)return false;
+    u.supN++;
     if(this.ball&&this.ball.carrier===u){u.sup=0;this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});return this.kick(u,a,true);}
     u.sup=0;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;u.invisUntil=0;
     this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});
@@ -836,8 +837,8 @@ class World{
         if(p.kind==='heal'&&u.hp>=u.maxHp)continue;   // volle Lebenspunkte: Pilz bleibt für andere stehen
         p.taken=true;
         if(p.kind==='cube'){u.cubes++;u.maxHp+=BR[u.type].hp*.1;u.hp+=BR[u.type].hp*.1;}
-        else if(p.kind==='heal'){this.heal(u,u.maxHp*AC.HEAL_ITEM.amount,null);if(p.spot){p.spot.item=null;p.spot.next=t+AC.HEAL_ITEM.every;}}
-        else u.gems++;
+        else if(p.kind==='heal'){u.healN++;this.heal(u,u.maxHp*AC.HEAL_ITEM.amount,null);if(p.spot){p.spot.item=null;p.spot.next=t+AC.HEAL_ITEM.every;}}
+        else{u.gems++;u.gemN++;}
         this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:p.kind==='heal'?2:0});
       }
       u.inBush=this.tileAt(u.x,u.y)===2||this.inSmoke(u);u.reveal=t-u.lastAtk<1||t-u.lastHit<.6||(this.ball!==null&&this.ball.carrier===u);
@@ -929,7 +930,7 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;
-    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT)}));
+    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,heal:u.healN,gem:u.gemN}));
     if(res.winTeam===undefined)res.winTeam=-1;
     this.result=res;this.ev('over',{});
     // Schluss-Emotes der Bots: Sieger jubeln, Verlierer weinen oder gratulieren
