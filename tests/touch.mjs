@@ -11,7 +11,7 @@ const run = async dev => {
   const ctx = await browser.newContext({ ...devices[dev], defaultBrowserType: undefined }), pg = await ctx.newPage(), errs = [];
   const ok = (n, c, x = '') => { console.log((c ? 'OK    ' : 'FEHLER'), dev.padEnd(20), n, x); if (!c) fail++; };
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', special: 0, seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } })));
+  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, own: {}, sel: 'funke', mode: 'bounty', special: 0, seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } })));
   await pg.goto(`http://localhost:${PORT}/index.html`); await pg.waitForFunction(() => window.__ac);
   await pg.evaluate(() => { if (getComputedStyle(document.getElementById('rotate')).display !== 'none') document.getElementById('rotOk').click(); });
   await pg.tap('#playBtn'); await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view.time > .3);

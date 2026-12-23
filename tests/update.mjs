@@ -7,7 +7,7 @@ import http from 'http';
 import { HOME, SPIEL, TYP, V, basis, fassung, gib, lies, sum } from './fassung.mjs';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), OUT = 'test-output/update/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 let fails = 0; const errs = [], ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; }, sleep = ms => new Promise(r => setTimeout(r, ms));
-const prof = { name: 'Kim', trophies: 80, coins: 50, sel: 'junkie', games: 12, wins: 5, st: {}, seen: { tut: 1, skins: 1, stats: 1 }, settings: { sound: 0, music: 0 } };
+const prof = { name: 'Kim', trophies: 80, coins: 50, sel: 'junkie', games: 12, wins: 5, st: {}, own: { flora: 1, volt: 1 }, seen: { tut: 1, skins: 1, stats: 1 }, settings: { sound: 0, music: 0 } };
 const DATEIEN = fs.readFileSync('sw.js', 'utf8').match(/const FILES=\[([^\]]*)\]/)[1].split(',').filter(x => x.trim()).length, voll = v => `t${v} ${DATEIEN} true`;   // so sieht ein vollständiger Offline-Speicher aus
 const b = await chromium.launch();
 /* o.app = Dateien in der App (oder nichts: Browser), o.netz = Dateien auf der Seite, o.an = Internet da */

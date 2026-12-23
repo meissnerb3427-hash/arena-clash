@@ -40,7 +40,7 @@ const wins=(P,m)=>{const o=P.st&&P.st.m&&P.st.m[m];return o?o.w:0;};
 AC.QUESTS={
   mira:    {n:150,text:'Besiege 150 Gegner',                          have:P=>P.st?P.st.k:0},
   wirbel:  {n:6,  text:'Gewinne in jedem der 6 Modi einmal',          have:P=>AC.MODE_KEYS.filter(m=>wins(P,m)>0).length},
-  bollwerk:{n:5,  text:'Besiege König Groll bis Stufe 5',             have:P=>AC.bossTop(P)},
+  bollwerk:{n:5,  text:'Besiege den Boss bis Stufe 5',             have:P=>AC.bossTop(P)},
   buddel:  {n:25, text:'Öffne 25 Truhen',                             have:P=>P.box|0}
 };
 /* Bosskampf: höchste besiegte Stufe. Spielen kann man alle bis eins darüber */

@@ -17,7 +17,7 @@ let failed = 0;
 const ok = (c, msg) => { if (!c) failed++; console.log((c ? 'OK   ' : 'FEHLT') + ' ' + msg); };
 const mus = () => pg.evaluate(() => { const M = AC.Music; return { cur: M.cur, want: M.want, bpm: M.trk ? M.trk.bpm : 0, theme: M.opt.theme, int: M.int, duck: M.ducked, bar: M.bar, step: M.step }; });
 const until = async (fn, ms = 1500) => { const t0 = Date.now(); let m; while (Date.now() - t0 < ms) { m = await mus(); if (fn(m)) return m; await pg.waitForTimeout(40); } return m; };
-await pg.addInitScript(() => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Ohr', trophies: 5, settings: { lvl: 1 } })); });
+await pg.addInitScript(() => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Ohr', trophies: 5, settings: { lvl: 1 }, own: {} })); });
 await pg.goto(`http://localhost:${PORT}/index.html`);
 await pg.waitForFunction(() => window.__ac);
 

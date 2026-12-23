@@ -292,7 +292,7 @@ function drawOpen(dt){
     o.auf=true;o.at=t;Audio.play(o.big?'copenbig':'copen');AC.vibrate(o.big?[40,30,90]:40);
     if(!calm)for(let i=0,n=(AC.lowFx?.5:1)*(o.big?44:20);i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2,v=260+Math.random()*520;o.dots.push({x:X+(Math.random()-.5)*150,y:Y-110,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.8+Math.random()*.9,r:7+Math.random()*9,c:[col,'#fff6c8','#ffd23f'][i%3]});}
   }
-  while(o.n<o.cards.length&&t>=OP.card+o.n*OP.gap){const c=o.cards[o.n++];c.classList.add('da');if(c.to)setTimeout(c.to,calm?0:120);Audio.play(c.classList.contains('geld')?'coin':'cardin',.8);}
+  while(o.n<o.cards.length&&t>=OP.card+o.n*OP.gap){const c=o.cards[o.n++],geld=c.classList.contains('geld');c.classList.add('da');if(c.to)setTimeout(c.to,calm?0:120);Audio.play(geld?'coin':'cardin',.8);}
   if(!o.done&&t>=opEnd()){o.done=true;opBtns();if(o.r.packs.some(p=>p.n))Audio.play('xp',.8);if(heroQ.length)setTimeout(()=>{if(op===o&&isOn('open')&&!heroNow)heroes();},calm?0:500);}
   // Bild: Lichtschein, Strahlen, Truhe, Funken
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);const s=o.auf?t-o.at:0,auf=o.auf?Math.min(1,s/.26):0,k=AC.soft?.55:1;
@@ -907,7 +907,7 @@ function openSwap(){
   if(!S||S.view.mode!=='training'||S.tut||S.paused)return;S.paused=true;emoPanel(false);
   const box=$('swapGrid'),el=n=>document.createElement(n);box.textContent='';
   for(const k of AC.BRAWLER_KEYS){const b=el('button'),c=el('canvas'),n=el('span'),un=isUnlocked(k);c.width=c.height=132;c.className='pic';n.textContent=BR[k].name;b.append(c,n);
-    if(!un){const l=el('small'),w=AC.wayOf(P,k);l.innerHTML=LOCK+(w.t==='tro'?w.n:w.t==='task'?'Aufgabe':'Truhe');b.append(l);}
+    if(!un){const l=el('small');l.innerHTML=LOCK;b.append(l);}
     b.className=k===S.me.type?'on':'';b.setAttribute('aria-label',BR[k].name+', '+BR[k].role+(un?'':', noch gesperrt, hier zum Testen frei'));
     b.onclick=()=>{S.view.swap(S.me,k,mySkin(k),AC.levelOf(P,k));S.me.rk=AC.rankOf(P,k);closeSwap();fx.tips=[];trickTip(k,true);ui.banner={text:BR[k].name.toUpperCase(),sub:BR[k].role,color:BR[k].light,life:1.6};};
     box.append(b);portrait(c,k,.6,false,mySkin(k));}

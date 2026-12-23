@@ -16,8 +16,8 @@ try {
   const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(pg, 'offline');
   await pg.goto(URL); await pg.waitForTimeout(600);
   await pg.screenshot({ path: 'test-output/menu.png' });
-  await pg.evaluate(() => window.__ac.setP({ settings: Object.assign(window.__ac.P.settings, { all: 1 }) }));
-  for (const [mode, br, th, sp] of [['showdown', 'glut', 'desert', 'keg'], ['gems', 'flora', 'night', 'gate'], ['bounty', 'rex', 'volcano', 'fire'], ['ball', 'volt', 'snow', 'ice'], ['zone', 'bollwerk', 'autumn', 'wind'], ['gems', 'junkie', 'meadow', 'jump'], ['boss', 'wirbel', 'desert', undefined]]) {
+  const alle = p => p.evaluate(() => window.__ac.setP({ own: Object.fromEntries(AC.BRAWLER_KEYS.map(k => [k, 1])) })); await alle(pg);
+  for (const [mode, br, th, sp] of [['showdown', 'plopp', 'desert', 'keg'], ['gems', 'kiwi', 'night', 'gate'], ['bounty', 'kasimir', 'volcano', 'fire'], ['ball', 'hein', 'snow', 'ice'], ['zone', 'buddel', 'autumn', 'wind'], ['gems', 'junkie', 'meadow', 'jump'], ['boss', 'buh', 'desert', undefined]]) {
     await pg.evaluate(([m, b, t]) => { window.__ac.setP({ mode: m, sel: b, world: t }); window.__ac.startOffline(); }, [mode, br, th]);
     const k = await pg.evaluate(() => { const v = window.__ac.S.view; if (v.fire) v.fire.t = 6; if (v.kegSpots) v.lightKeg(v.kegSpots[0].i, window.__ac.S.me); return v.sp ? v.sp.k : undefined; }); if (k !== sp) throw new Error(mode + '/' + th + ': falsche Besonderheit ' + k);
     await pg.mouse.move(900, 300);
@@ -28,7 +28,7 @@ try {
   const multi = async mode => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 640 } });
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, mode + ' host'); watch(B, mode + ' gast');
-  for (const p of [A, B]) { await p.goto(URL + '?local=1'); await p.waitForTimeout(400); }
+  for (const p of [A, B]) { await p.goto(URL + '?local=1'); await p.waitForTimeout(400); await alle(p); }
   await A.evaluate(([m, w]) => window.__ac.setP({ mode: m, world: w }), [mode, { ball: 'meadow', zone: 'night' }[mode] || '']);
   const held = { ball: ['gummi', 'funke'], zone: ['frost', 'nova'], boss: ['junkie', 'flora'] }[mode]; for (const [p, k] of [[A, held[0]], [B, held[1]]]) await p.evaluate(k => __ac.setP({ sel: k }), k);
   await A.click('#toFriends'); await A.click('#createRoom'); await A.waitForTimeout(400);

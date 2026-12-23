@@ -26,7 +26,7 @@ AC.BRAWLERS = {
   brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:4200, speed:168, reload:1.52, range:420, superCost:2550, unlock:0,   want:.72, over:1,
            atk:'Bombe über Wände, 1150 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
   junkie: {name:'Junkie', role:'Chaot',        color:'#3fcf9a', dark:'#1b6b4c', light:'#b5f5da', hp:4200, speed:188, reload:1.3,  range:460, superCost:2300, unlock:0,   want:.66,
-           atk:'Rauchkringel: 3 wabernde Rauchwolken mit je 420 Schaden, werden im Flug größer', sup:'Nebelbank: dicke Rauchwolke versteckt dein Team, Gegner darin husten und werden langsamer', bulletSpeed:760},
+           atk:'Rauchkringel: 3 wabernde Rauchwolken mit je 420 Schaden, werden im Flug größer', sup:'Nebelbank: versteckt dein Team im Rauch, Gegner darin husten und werden langsamer', bulletSpeed:760},
   flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3900, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
            atk:'Dornensalve: 3 Dornen mit je 450 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
   volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3350, speed:221, reload:1.2, range:470, superCost:2300, unlock:80,  want:.6,
@@ -63,7 +63,7 @@ AC.BRAWLERS = {
   kasimir:{name:'Kasimir',role:'Zauberer',     color:'#c23a5c', dark:'#5a1228', light:'#f7b2c1', hp:4000, speed:182, reload:1.35, range:500, superCost:2400, way:'box', rar:'episch', want:.7,
            atk:'Zauberkarten: 3 Karten treffen sich im Bogen am Ziel, je 520 Schaden', sup:'Simsalabim: verwandelt Gegner im Kreis 2 s lang in Hühner, 600 Schaden', bulletSpeed:900},
   plopp:  {name:'Plopp',  role:'Professor',    color:'#b452e6', dark:'#4e1470', light:'#ecc7ff', hp:4000, speed:180, reload:1.3,  range:440, superCost:2500, way:'box', rar:'legendaer', want:.62,
-           atk:'Blubberblasen: 3 Blasen werden immer langsamer und bleiben in der Luft hängen, je 480 Schaden', sup:'Riesentrank: 6 s lang riesig, macht mehr Schaden, steckt mehr ein und heilt 800', bulletSpeed:560}
+           atk:'Blubberblasen: 3 Blasen, die in der Luft hängen bleiben, je 480 Schaden', sup:'Riesentrank: 6 s lang riesig, mehr Schaden, hält mehr aus, heilt 800', bulletSpeed:560}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 /* ================= Tricks =================

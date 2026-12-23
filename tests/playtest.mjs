@@ -41,21 +41,12 @@ await pg.screenshot({ path: OUT + '01-start.png' });
 
 // ---------- Menü wie ein Mensch ----------
 const keysList = await pg.evaluate(() => [AC.BRAWLER_KEYS, AC.MODE_KEYS]);
-const [BK, MK] = keysList;
-const locked = await pg.evaluate(k => { const P = window.__ac.P; return !(P.settings.all || (AC.BRAWLERS[k].unlock || 0) <= (P.trophies || 0)); }, brawler);
-if (locked) { // Einstellungen: Alle Brawler frei
-  await pg.click('#setBtn'); await pg.waitForTimeout(250);
-  await pg.click('.seg[data-key="all"] button[data-v="1"]'); await pg.waitForTimeout(150);
-  await pg.click('#setClose'); await pg.waitForTimeout(250);
-}
-// Bot-Stufe mit − und + einstellen
-for (let i = 0; i < 12; i++) {
-  const cur = +(await pg.innerText('#lvlHome'));
-  if (cur === +lvl) break;
-  await pg.click(cur < +lvl ? '#lvlUp' : '#lvlDown'); await pg.waitForTimeout(80);
-}
+const MK = keysList[1];
+await pg.evaluate(k => { const o = window.__ac.P.own; if (!AC.starter(k)) o[k] = 1; window.__ac.setP({}); }, brawler);   // gehört dir schon: Hier geht es ums Spielen, nicht ums Freischalten
+// Bot-Stufe von Hand einstellen
+await pg.click('#lvlChip'); await pg.waitForTimeout(250); await pg.screenshot({ path: OUT + '01b-stufe.png' }); await pg.click(`#lvls button:nth-child(${lvl})`); await pg.waitForTimeout(120); if (await pg.isVisible('#lvlOk')) await pg.click('#lvlOk'); await pg.waitForTimeout(200);
 await pg.click('#toBrawlers'); await pg.waitForTimeout(300);
-await pg.click(`#bgrid .bc:nth-child(${BK.indexOf(brawler) + 1})`); await pg.waitForTimeout(200);
+await pg.click(`#bgrid [data-k=${brawler}]`); await pg.waitForTimeout(200);
 const selTxt = await pg.innerText('#bdetail .btn:not(.blue)');
 if (selTxt.includes('AUSWÄHLEN')) await pg.click('#bdetail .btn:not(.blue)');
 await pg.waitForTimeout(150);

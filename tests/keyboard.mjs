@@ -28,8 +28,8 @@ await pg.waitForTimeout(300);
 // 1) Brawler-Menü nur mit Tastatur
 await pg.focus('#toBrawlers'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
 ok(await scr() === 'brawlers', 'Enter auf BRAWLER öffnet die Brawler-Liste');
-await pg.focus('#bgrid .bc:nth-child(2)'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(200);
-let st = await pg.evaluate(() => ({ sel: [...document.querySelectorAll('#bgrid .bc')].findIndex(c => c.classList.contains('sel')), foc: [...document.querySelectorAll('#bgrid .bc')].indexOf(document.activeElement), name: document.querySelector('#bdetail h2').textContent, role: document.querySelector('#bgrid .bc:nth-child(2)').getAttribute('role') }));
+await pg.focus('#bgrid [data-k=nova]'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(200);
+let st = await pg.evaluate(() => ({ sel: [...document.querySelectorAll('#bgrid .bc')].findIndex(c => c.classList.contains('sel')), foc: [...document.querySelectorAll('#bgrid .bc')].indexOf(document.activeElement), name: document.querySelector('#bdetail h2').textContent, role: document.querySelector('#bgrid [data-k=nova]').getAttribute('role') }));
 ok(st.sel === 1 && st.foc === 1, `Enter auf Karte 2 wählt sie aus und der Fokus bleibt dort (sel=${st.sel}, fokus=${st.foc}, ${st.name})`);
 ok(st.role === 'button', 'Karten sind als Knopf ausgezeichnet (role=button)');
 await pg.keyboard.press('Tab'); await pg.keyboard.press(' '); await pg.waitForTimeout(200);
@@ -50,10 +50,10 @@ ok(st.s === 'home' && st.mode === MK[1], `Enter auf Modus 2 wählt ${MK[1]} und 
 // 3) Einstellungen mit Escape schließen
 await pg.click('#setBtn'); await pg.waitForTimeout(250);
 ok(await on('settings'), 'Einstellungen offen');
-// Lichtblitze: Normal oder Sanft, gilt sofort und bleibt gespeichert. „Fortschritt löschen“ setzt alles zurück, auch die Farben
+// Lichtblitze: Normal oder Sanft, gilt sofort und bleibt gespeichert. Den Fortschritt löschen oder alles freischalten kann man hier nicht
 const seg = (k, v) => pg.click(`#settings .seg[data-key="${k}"] button[data-v="${v}"]`), soft = () => pg.evaluate(() => [AC.soft, JSON.parse(localStorage.arenaclash2_profile).settings.flash, AC.COL.ally].join());
 const col0 = await pg.evaluate(() => AC.COL.ally); ok(await soft() === `false,1,${col0}`, 'Lichtblitze stehen auf Normal'); await seg('flash', 0); await seg('cb', 1); const s1 = await soft(); ok(s1.startsWith('true,0,') && !s1.endsWith(col0), 'Lichtblitze auf Sanft und Farben auf Farbenblind gelten sofort');
-await pg.click('#resetBtn'); await pg.click('#cYes'); await pg.waitForTimeout(150); ok(await soft() === `false,1,${col0}`, 'Fortschritt löschen stellt auch Lichtblitze und Farben zurück'); await pg.evaluate(m => { __ac.P.seen.tut = 1; __ac.P.special = 0; __ac.P.mode = m; }, MK[1]); await pg.click('#setBtn'); await pg.waitForTimeout(150);
+await seg('flash', 1); await seg('cb', 0); ok(await soft() === `false,1,${col0}`, 'Und wieder zurück'); ok(!/lösch|zurücksetz|alle brawler/i.test(await pg.textContent('#settings')) && !(await pg.$('#resetBtn')) && !(await pg.$('#settings [data-key="all"]')), 'Fortschritt löschen und „Alle Brawler frei“ gibt es nicht mehr');
 await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
 ok(!(await on('settings')), 'Escape schließt die Einstellungen');
 

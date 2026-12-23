@@ -35,7 +35,7 @@ const pc = async (w, h) => {
   await step(pg, 3); ok(/Trick/.test(await pg.textContent('#tutTxt')) && /4 von 4/.test(await pg.textContent('#tutN')) && await pg.evaluate(() => __ac.S.me.ammo) === 0 && await frei(pg, 'S.me'), 'Schritt 4: Funke hat keine Schüsse mehr, der Text erklärt den Trick'); await shot('4b');
   await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(120); ok(await pg.evaluate(() => __ac.S.me.trN === 1 && __ac.S.me.ammo === 3), 'Q löst ihn aus: sofort drei neue Schüsse');
   await pg.waitForSelector('#done.on', { timeout: 25000 }); await pg.waitForTimeout(300); await shot(5); const p = await P(pg);
-  ok(p.coins === 150 && p.seen.tut && !p.games && !p.trophies, 'Geschafft: 50 Münzen, keine Trophäen, keine Runde gezählt');
+  ok(p.coins === 150 && p.chests.join() === 'silber' && p.seen.tut && !p.games && !p.trophies, 'Geschafft: 50 Münzen und eine Silbertruhe, keine Trophäen, keine Runde gezählt');
   await pg.click('#doneGo'); ok(await mode(pg) === p.mode && await pg.isHidden('#tut') && await pg.isHidden('#swapBtn') && await pg.isVisible('#emoBtn'), 'Danach beginnt die erste echte Runde'); await ctx.close();
 };
 /* ===== Handy: Einführung mit Fingern, weiter üben, Brawler wechseln, beenden ===== */
@@ -57,7 +57,7 @@ const handy = async (dev, name) => {
   await tap({ x: Math.round(K.x), y: Math.round(K.y) }); await pg.waitForTimeout(150); ok(await pg.evaluate(() => __ac.S.me.trN === 1 && __ac.S.me.ammo === 3), 'Antippen löst den Trick aus');
   await pg.waitForSelector('#done.on', { timeout: 25000 }); await pg.waitForTimeout(400); await shot(5); ok(await pg.evaluate(() => { const b = document.querySelector('#done .box'); return b.scrollHeight <= b.clientHeight + 1; }), 'Schluss-Fenster passt ohne Scrollen');
   await pg.tap('#doneStay'); ok(await mode(pg) === 'training' && await pg.isVisible('#swapBtn'), 'WEITER ÜBEN bleibt auf dem Trainingsplatz'); await pg.waitForTimeout(500); await shot(6);
-  await pg.tap('#swapBtn'); await pg.waitForSelector('#swap.on'); await pg.waitForTimeout(150); await shot(7); ok(await pg.evaluate(() => { const b = document.querySelector('#swap .box'); return b.scrollHeight <= b.clientHeight + 1; }), 'Alle 16 Brawler passen ohne Scrollen ins Fenster');
+  await pg.tap('#swapBtn'); await pg.waitForSelector('#swap.on'); await pg.waitForTimeout(150); await shot(7); ok(await pg.evaluate(() => { const b = document.querySelector('#swap .box'); return b.scrollHeight <= b.clientHeight + 1; }), 'Alle 22 Brawler passen ohne Scrollen ins Fenster');
   await pg.tap('#swapGrid button:nth-child(' + (await pg.evaluate(() => AC.BRAWLER_KEYS.indexOf('rex')) + 1) + ')'); ok(await pg.evaluate(() => __ac.S.me.type === 'rex' && __ac.S.me.hp === AC.BRAWLERS.rex.hp && !__ac.S.paused), 'Im Training auf den gesperrten Rex gewechselt'); await pg.waitForTimeout(500);
   await tap(await ui('superBtn')); await pg.waitForTimeout(500); ok(await pg.evaluate(() => __ac.S.view.turrets.length) === 1, 'Super von Rex ist gleich geladen und stellt den Geschützturm auf'); await shot(8);
   await pg.tap('#pauseBtn'); ok(await pg.textContent('#quit') === 'TRAINING BEENDEN' && await pg.isVisible('#pauseTut'), 'Pause: TRAINING BEENDEN und EINFÜHRUNG ANSEHEN'); await pg.tap('#quit');
@@ -75,7 +75,7 @@ const rest = async () => {
   await pg.keyboard.press('Escape'); await pg.click('#pauseTut'); await step(pg, 0); ok(true, 'EINFÜHRUNG ANSEHEN in der Pause startet sie noch einmal'); await pg.click('#tutSkip'); ok(await mode(pg) === 'training', 'Überspringen bleibt dann auf dem Trainingsplatz');
   await pg.keyboard.press('Escape'); await pg.click('#quit'); ok(await pg.isVisible('#modes'), 'Beenden führt zurück zu den Modi'); await pg.click('#modes [data-back]');
   // gesperrter Brawler mit einem Skin, der einem nicht gehört
-  await pg.click('#toBrawlers'); const i = await pg.evaluate(() => AC.BRAWLER_KEYS.indexOf('stachel') + 1); await pg.click(`#bgrid .bc:nth-child(${i})`); await pg.click('#bdetail .skins button:nth-child(2)'); await shot('auswahl');
+  await pg.click('#toBrawlers'); await pg.click('#bgrid [data-k=stachel]'); await pg.click('#bdetail .skins button:nth-child(2)'); await shot('auswahl');
   await pg.click('#bdetail .btn.blue'); ok(await pg.evaluate(() => __ac.S.view.mode === 'training' && __ac.S.me.type === 'stachel' && __ac.S.me.skin === 1), 'TESTEN: gesperrter Brawler mit fremdem Skin läuft im Training');
   await pg.waitForTimeout(500); for (let k = 0; k < 5; k++) { const p = await at(pg, 'S.view.units[1]'); await pg.mouse.move(p.x, p.y); await pg.mouse.down(); await pg.mouse.up(); await pg.waitForTimeout(450); }
   const d = await pg.evaluate(() => [__ac.S.view.dps(), __ac.S.view.bestDps]); ok(d[1] > 200, 'Schadensanzeige zählt mit: ' + d.join(' / ')); await shot('schaden');
