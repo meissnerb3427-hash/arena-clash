@@ -24,7 +24,19 @@ const errs = [];
 pg.on('pageerror', e => errs.push('Seitenfehler: ' + e.message));
 pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
 pg.on('requestfailed', r => errs.push('Anfrage fehlgeschlagen: ' + r.url()));
-await pg.goto(`http://127.0.0.1:${PORT}/index.html`);
+// GAST="60,50,2" (Verzögerung ms, Schwankung ms, Verlust %): nicht allein spielen, sondern als Gast in einem Raum, den ein zweites Fenster als Gastgeber öffnet
+const GAST = process.env.GAST, NETQ = GAST ? (([l, j, o]) => `?local=1&lag=${l || 0}&jit=${j || 0}&loss=${o || 0}`)(GAST.split(',')) : '';
+async function alsGast() {
+  const host = await ctx.newPage(); host.on('pageerror', e => errs.push('Gastgeber: ' + e.message));
+  await host.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`); await host.waitForFunction(() => window.__ac);
+  await host.evaluate(([m, l]) => { __ac.setP({ mode: m, name: 'Gastgeber', trophies: 0 }); __ac.P.settings.lvl = l; __ac.P.settings.sound = 0; __ac.P.settings.music = 0; }, [mode, +lvl]);
+  const click = (p, s) => p.evaluate(q => document.querySelector(q).click(), s);
+  await click(host, '#toFriends'); await click(host, '#createRoom'); await host.waitForFunction(() => __ac.L && __ac.L.code); const code = await host.innerText('#lCode');
+  await pg.bringToFront(); await click(pg, '#toFriends'); await pg.fill('#joinCode', code); await click(pg, '#joinRoom'); await pg.waitForFunction(() => __ac.L && __ac.L.players.length > 1); await pg.waitForTimeout(400);
+  await click(host, '#lStart'); await pg.waitForFunction(() => __ac.S && __ac.S.view); await host.evaluate(() => { __ac.S.me.isBot = true; });   // den Gastgeber spielt der Bot
+  await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
+}
+await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
 await pg.waitForSelector('#playBtn', { state: 'visible' });
 await pg.waitForTimeout(500);
 await pg.screenshot({ path: OUT + '01-start.png' });
@@ -65,7 +77,7 @@ await pg.evaluate(() => { const f = window.__ptf = { n: 0, slow: 0, worst: 0, la
   const tick = t => { const d = t - f.last; f.last = t; if (d < 1000) { f.n++; f.sum += d; if (d > 50) f.slow++; if (d > f.worst) f.worst = d; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
 if (process.env.CPU) { const c0 = await ctx.newCDPSession(pg); await c0.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); log('CPU gebremst x' + process.env.CPU); }
 const t0 = Date.now();
-await pg.tap('#playBtn');
+if (GAST) await alsGast(); else await pg.tap('#playBtn');
 await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view, null, { timeout: 8000 });
 log('Spielstart nach', Date.now() - t0, 'ms');
 setTimeout(async () => { try { log('Nach 20 s: lowFx', await pg.evaluate(() => !!AC.lowFx), 'Zoom', await pg.evaluate(() => +window.__ac.cam.scale.toFixed(3)), 'sichtbar', await pg.evaluate(() => Math.round(innerWidth / window.__ac.cam.scale) + '×' + Math.round(innerHeight / window.__ac.cam.scale) + ' Weltpixel')); } catch (e) {} }, 20000);

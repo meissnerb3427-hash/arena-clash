@@ -7,7 +7,7 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 - Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut)
 
 ## Mit Freunden spielen
-*Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum. Freie Plätze füllen Bots.
+*Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Freie Plätze füllen Bots. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
 
 ## Steuerung
 - PC: WASD laufen, Maus zielen, Klick schießen (gedrückt halten = Dauerfeuer), Leertaste oder Rechtsklick Super, Escape Pause
@@ -18,4 +18,4 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `node tests/sim.cjs`, `npm run smoke`, `npm run keys`, `npm run touch` und `npm run audio` testen. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch` und `npm run audio` testen. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

@@ -29,6 +29,18 @@ for (const lvl of [1, 5, 10]) {
   console.log('Mensch    Stufe', String(lvl).padStart(2), 'erlittener Schaden in 60 s:', hurt);
   if (hurt <= 0) { console.error('Bots greifen den Menschen nicht an (Stufe ' + lvl + ')'); fail++; }
 }
+// Geschoss-Tabelle für Gäste (AC.STYLE_SIM, AC.STYLE_SPEED) muss zu dem passen, was die Brawler wirklich verschießen
+for (const k of AC.BRAWLER_KEYS) {
+  const w = new AC.World('bounty', [{ name: 'A', brawler: k, team: 0 }, { name: 'B', brawler: 'rex', team: 1 }], { lvl: 5 }), u = w.units[0], seen = new Map();
+  w.shoot = function (...a) { AC.World.prototype.shoot.apply(this, a); const b = this.bullets[this.bullets.length - 1]; seen.set(b.style, b); };
+  w.fireShot(u, 0, u.x + 200, u.y); w.superShot(u, 0, u.x + 200, u.y); for (const s of w.sched.splice(0)) s.fn();
+  for (const [st, b] of seen) {
+    const t = Object.assign({ r: 7 }, AC.STYLE_SIM[st]), sp = AC.STYLE_SPEED[st], v = Math.hypot(b.vx, b.vy), bad = [];
+    if (!sp || Math.abs(v / sp - 1) > .15) bad.push(`Tempo ${v.toFixed(0)} statt ${sp}`); if (Math.abs(t.r - b.r) > 3) bad.push(`Größe ${b.r} statt ${t.r}`);
+    for (const f of ['pierce', 'wall', 'bounce', 'home']) if ((b[f] || 0) != (t[f] || 0)) bad.push(`${f} ${b[f]} statt ${t[f]}`);
+    if (!AC.STYLES.includes(st)) bad.push('fehlt in AC.STYLES'); if (bad.length) { console.error('Geschoss', st, 'von', k + ':', bad.join(', '), '(data.js anpassen)'); fail++; }
+  }
+}
 // Jeder Brawler: Angriff und Super gegen ein Ziel in der Nähe (keine Fehler, Schaden oder Wirkung)
 for (const k of AC.BRAWLER_KEYS) {
   const w = new AC.World('bounty', [{ name: 'A', brawler: k, team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 });

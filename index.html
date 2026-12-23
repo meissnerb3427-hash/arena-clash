@@ -221,21 +221,23 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <style>
 .fcol{max-width:520px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
 @media (max-height:500px) and (min-width:560px){.fcol{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px auto auto}
-  .fcol>.card:first-child,.fcol>.status,.fcol>.sub{grid-column:1 / -1}.fcol .card{padding:10px 12px;gap:8px}}
-.fcol .row input{flex:1 1 0;width:0;min-width:0}.fcol .row .btn{flex:none;padding-left:16px;padding-right:16px}
+  .fcol>.status,.fcol>.status+.card,.fcol>.sub{grid-column:1 / -1}.fcol .card{padding:10px 12px;gap:8px}}
+.fcol .row{flex-wrap:wrap}.fcol .row input{flex:1 1 150px;width:0;min-width:150px}.fcol .row .btn{flex:1 0 auto;padding-left:16px;padding-right:16px}   /* schmal: Knopf rutscht unter das Codefeld */
 .card{background:rgba(0,0,0,.35);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px;align-items:center}
 .status{font-family:system-ui;font-weight:700;font-size:14px;min-height:20px;color:#ffd0d0;text-align:center}
+#fStatus{position:sticky;top:0;z-index:3;background:#3a1440;border:2px solid #ff8a8a66;border-radius:12px;padding:8px 14px;color:#ffe3e3}   /* steht oben und bleibt beim Scrollen sichtbar */
+#fStatus:empty{display:none}
 </style>
 <div id="friends" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Mit Freunden spielen</h2></div>
   <div class="fcol">
+    <div class="status" id="fStatus" role="status"></div>
     <div class="card"><label class="sub" for="fName">Dein Name</label><input type="text" id="fName" maxlength="12" autocomplete="off"></div>
     <div class="card"><div>Eigenen Raum öffnen</div><div class="sub">Du bist Gastgeber. Freunde treten mit dem Code bei. Freie Plätze füllen Bots.</div>
       <button class="btn green" id="createRoom">RAUM ERSTELLEN</button><div class="sub">Danach kannst du deinen Freunden einen Link schicken. Wer ihn öffnet, ist sofort im Raum.</div></div>
     <div class="card"><div>Raum beitreten</div>
       <div class="row"><input type="text" class="code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn blue" id="joinRoom">BEITRETEN</button></div></div>
-    <div class="status" id="fStatus"></div>
     <div class="sub" style="text-align:center">Läuft über eine Direktverbindung zwischen euren Geräten. Funktioniert im WLAN und meist auch über mobile Daten.</div>
   </div>
 </div>
@@ -273,6 +275,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <style>
 #result{align-items:center;justify-content:center;text-align:center;gap:10px}
 #rCv{width:min(130px,24vh);height:min(130px,24vh);margin-bottom:-14px;flex:none}
+#rSub{background:rgba(18,10,51,.62);padding:2px 14px;border-radius:99px;opacity:1}   /* liegt über Füßen und Waffe der Figur */
 #rTitle{font-size:clamp(28px,min(9vw,13vh),84px);color:var(--y);text-shadow:0 5px 0 #b3600f,0 9px 0 rgba(0,0,0,.35)}
 #rDelta{font-size:30px}
 .rt{border-collapse:collapse;font-family:system-ui;font-weight:700;font-size:14px;background:rgba(0,0,0,.3);border-radius:12px;overflow:hidden;max-width:100%}
@@ -366,6 +369,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <script src="world.js"></script>
 <script src="audio.js"></script>
 <script src="render.js"></script>
+<script src="client.js"></script>
 <script src="net.js"></script>
 <script src="main.js"></script>
 </body>

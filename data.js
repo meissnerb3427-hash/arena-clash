@@ -2,7 +2,8 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.VERSION = '3.2.0';
+AC.NET = 2;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
+AC.VERSION = '3.3.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
@@ -105,6 +106,9 @@ AC.MODE_KEYS = Object.keys(AC.MODES);
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */
 AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle'];
+/* Besonderheiten der Geschosse (muss zu World.fireShot/superShot passen, tests/sim.cjs prüft das). Gäste rechnen damit fremde Kugeln zwischen zwei Datenpaketen weiter */
+AC.STYLE_SIM = {pellet:{r:6},mini:{r:6},turret:{r:6},needle:{r:5},volt:{r:8},ice:{r:8},shuriken:{r:8},rocket:{r:9},cball:{r:9},smoke:{r:12},
+  bolt:{r:11,pierce:true,wall:true},flame:{r:13,pierce:true},shieldwave:{r:24,pierce:true},gum:{r:8,bounce:2},megagum:{r:22,bounce:4,pierce:true},wisp:{r:10,home:3.4},bat:{r:9,home:4.6}};
 AC.STYLE_SPEED = {pellet:820,snipe:1250,bolt:1350,thorn:950,volt:1500,flame:650,ice:1000,mini:1100,turret:1000,
   smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900};
 AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus'];

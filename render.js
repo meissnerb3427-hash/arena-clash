@@ -548,7 +548,7 @@ class FX{
           this.burst(e.x,e.y,gem?'#d38cff':'#6dff8a',10,170,4,.5);
           if(e.id===myId){audio.play(gem?'gem':'cube',1);this.text(e.x,e.y-50,gem?'+1':'POWER!',gem?'#e2b0ff':'#6dff8a');}break;}
         case 'sprout':this.burst(e.x,e.y,'#ffc2d6',8,90,3,.5);this.rings.push({x:e.x,y:e.y,r:30,life:.45,max:.45,c:'#ff9ec0'});break;
-        case 'super':{if(u){u._kickT=now()+.05;if(e.id===myId)this.addTrauma(.25);this.rings.push({x:u.x,y:u.y,r:60,life:.3,max:.3,c:'#ffd23f'});this.text(u.x,u.y-84,BR[e.t].name==='Rex'?'TURM!':'SUPER!','#ffd23f',true,'st'+u.id);}
+        case 'super':{if(e.id===myId&&v.client&&!e.own)break;if(u){u._kickT=now()+.05;if(e.id===myId)this.addTrauma(.25);this.rings.push({x:u.x,y:u.y,r:60,life:.3,max:.3,c:'#ffd23f'});this.text(u.x,u.y-84,BR[e.t].name==='Rex'?'TURM!':'SUPER!','#ffd23f',true,'st'+u.id);}
           const near=me?dist(me.x,me.y,e.x,e.y):0;audio.play('super',clamp(1.2-near/1200,0,1));break;}
         case 'zap':this.zaps.push({x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,life:.2});audio.play('zap',.5);break;
         case 'blink':this.zaps.push({x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2,life:.3,wide:1});this.burst(e.x1,e.y1,'#fff27a',12,200,4,.4);break;
@@ -940,7 +940,8 @@ class Renderer{
   drawBars(g,u,me,time,v){
     const r=this.rel(u,me),x=u.x,y=u.y-50,w=60;
     g.font='15px "Lilita One",system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
-    g.strokeText(u.name,x,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(u.name,x,y-8);
+    const nm=u.away?u.name+' 💤':u.name;   // 💤: Verbindung hängt oder Handy gesperrt, der Bot spielt so lange weiter
+    g.strokeText(nm,x,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(nm,x,y-8);
     g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
     g.fillStyle=COL[r];rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),8,4);g.fill();
     g.font='11px "Lilita One",system-ui';g.lineWidth=3;g.strokeText(Math.ceil(u.hp),x,y+8);g.fillStyle='#fff';g.fillText(Math.ceil(u.hp),x,y+8);
@@ -1102,6 +1103,7 @@ class Renderer{
     if(ui.banner&&!(v.countdown&&bTop<(small?136:146)+6)){g.globalAlpha=clamp(ui.banner.life,0,1);this.hudText(ui.banner.text,W/2,H*.32,small?40:58,ui.banner.color);
       if(ui.banner.sub)this.hudText(ui.banner.sub,W/2,H*.32+(small?34:46),small?20:26,'#fff');g.globalAlpha=1;}
     if(ui.net)this.hudText(ui.net,W/2,H-14,13,'#ddd','center',3);
+    if(ui.wait){const w=ui.wait;g.font='18px "Lilita One",system-ui';const tw=g.measureText(w).width+36;g.fillStyle='rgba(10,8,30,.8)';rr(g,W/2-tw/2,H*.45-20,tw,40,20);g.fill();this.hudText(w,W/2,H*.45+6,18,'#ffd23f','center',3);}
   }
 }
 function drawBall(g,b,time,carried){
