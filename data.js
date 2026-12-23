@@ -2,8 +2,8 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.NET = 2;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.5.0';
+AC.NET = 3;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
+AC.VERSION = '3.6.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
@@ -69,11 +69,16 @@ AC.BOT_ANCHORS = {           //  1     2     4     7     10
   keep:      [.12, .25, .5,  .75, .95],  // Torjagd: wie schnell der Torwart auf einen Schuss reagiert
   pass:      [.1,  .15, .25, .4,  .5]    // Torjagd: wie gern sie abspielen
 };
-AC.botSkill = function(lvl){
+/* Werte einer Tabelle für eine Stufe 1–10 ausrechnen (zwischen den Ankerpunkten gleichmäßig) */
+AC.atLevel = function(table,lvl){
   lvl=Math.min(10,Math.max(1,Math.round(+lvl)||4));
   const LV=AC.BOT_ANCHOR_LV,o={lvl};let i=0;while(i<LV.length-2&&lvl>LV[i+1])i++;
   const f=(lvl-LV[i])/(LV[i+1]-LV[i]);
-  for(const k in AC.BOT_ANCHORS){const a=AC.BOT_ANCHORS[k];o[k]=a[i]+(a[i+1]-a[i])*f;}
+  for(const k in table){const a=table[k];o[k]=a[i]+(a[i+1]-a[i])*f;}
+  return o;
+};
+AC.botSkill = function(lvl){
+  const o=AC.atLevel(AC.BOT_ANCHORS,lvl);lvl=o.lvl;
   o.ammo=lvl<=3?1:lvl<=8?2:3;                         // Schuss auf einmal (Spieler haben 3)
   o.focus=lvl>=4;                                     // gemeinsam ein Ziel angreifen
   o.bushShot=lvl>=7;                                  // auf Verdacht in Büsche schießen
@@ -91,11 +96,11 @@ AC.MAP_THEMES = {
   volcano: { name:'Vulkan', maps:['Lavagrube','Feuerberg','Glutkessel','Aschefeld'] }
 };
 AC.THEME_KEYS = Object.keys(AC.MAP_THEMES);
-// Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
 // Treffer aus einem Super laden den nächsten Super nur zu diesem Anteil auf (sonst hätte man nach jedem Super gleich wieder einen)
 AC.SUPER_BACK = .25;
 // Showdown: So viel Schaden machen Bots gegeneinander (gegen echte Spieler gilt „dmg“ aus den Bot-Stufen)
 AC.DUEL = .5;
+// Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
 AC.HEAL_ITEM = { amount:.35, every:18, first:10 };
 
 // time = Spielzeit in Sekunden (0 = ohne Zeitlimit), goal = kurze Aufgabe beim Start (die ersten Male statt des Kartennamens)
@@ -104,7 +109,8 @@ AC.MODES = {
   gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff', time:150, goal:'Sammelt 10 Edelsteine!'},
   bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a', time:120, goal:'Besiegt Gegner für Sterne!'},
   ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schießt den Ball ins gegnerische Tor. Wer 2 Tore hat, gewinnt.', teams:true, color:'#3fd6c0', time:120, goal:'Schießt 2 Tore!'},
-  zone:    {name:'Zonenkampf',    short:'3 gegen 3',         desc:'Haltet die wandernde Zone. Wer zuerst 100 % hat, gewinnt.', teams:true, color:'#ff7f50', time:150, goal:'Haltet den Kreis!'}
+  zone:    {name:'Zonenkampf',    short:'3 gegen 3',         desc:'Haltet die wandernde Zone. Wer zuerst 100 % hat, gewinnt.', teams:true, color:'#ff7f50', time:150, goal:'Haltet den Kreis!'},
+  boss:    {name:'Bosskampf',     short:'Alle gegen einen',  desc:'Besiegt zusammen König Groll. Für bis zu 6 Freunde in einem Team.', teams:true, coop:true, color:'#e8455f', time:180, goal:'Besiegt König Groll!'}
 };
 /* Torjagd: Ball und Tore (Tor = Lücke in der Randmauer, Kacheln GOAL_X0..GOAL_X1) */
 AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, extra:45, goalX0:8, goalX1:12};   // extra: Sekunden Verlängerung bei Gleichstand (nächstes Tor gewinnt)
@@ -113,6 +119,108 @@ AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, extra:45, goa
    first/move = Sekunden bis zum (ersten/nächsten) Wechsel, warn = so lange vorher wird die nächste Stelle gezeigt, spots = Spalten der Karte */
 AC.ZONE = {r:122, rate:2.3, extra:.2, contested:.4, first:34, move:26, warn:5, spots:[4,10,16]};
 AC.MODE_KEYS = Object.keys(AC.MODES);
+
+/* ================= Bosskampf =================
+   Alle Spieler zusammen (Team 0) gegen König Groll, einen wandelnden Felsen mit Kristallkrone (Team 1). Simulation in boss.js, Aussehen in render.js.
+   Grundsätze: Jeder Angriff wird vorher auf dem Boden angezeigt, und die Zeit reicht zum Ausweichen. Stufe 1–10 macht ihn stärker, nicht unfair.
+   coop:true im Modus heißt: ein einziges Team, in der Lobby keine Teamwahl. */
+AC.BOSS = {
+  states:['intro','walk','stomp','charge','dash','rain','ring','call','rage','stun','rest'],   // Reihenfolge = Nummer im Netz
+  phases:[.66,.33],                              // ab diesem Anteil Leben wird er wütend: neue Angriffe, schneller, ruft Kiesel
+  intro:2.4, rage:1.5, stun:1.7, stunBonus:1.35, // betäubt (gegen eine Mauer gerannt) nimmt er mehr Schaden
+  superCharge:.3,                                // Treffer auf den Boss laden den Super nur so stark auf (er ist kaum zu verfehlen)
+  keep:105,                                      // so nah geht er heran
+  stomp: {wind:.95, r:150, dmg:1300, push:60, rest:.6},          // Stampfer: Kreis um ihn herum
+  charge:{wind:.95, min:.75, len:640, v:860, w:128, dmg:1500, push:80},   // Ansturm: Streifen am Boden, gegen eine Mauer = betäubt. min: So lange ist er mindestens angekündigt, damit auch langsame Brawler herauskommen
+  rain:  {gap:.17, fall:1.15, rad:74, dmg:900},                  // Steinhagel: rote Kreise, zuerst bei den Spielern
+  ring:  {wind:.85, v:330, len:640, dmg:430},                    // Kristallring: Splitter in alle Richtungen, Strahlen zeigen vorher, wohin
+  callEvery:17, kids:4,                          // so oft ruft er Kiesel, so viele gibt es höchstens gleichzeitig
+  kid:{dmg:300, wind:.4, cool:1.3},
+  down:10, revive:2, revR:70, revHp:.5,          // Besiegte kommen nach down Sekunden selbst zurück oder früher, wenn ein Mitspieler revive Sekunden bei ihnen steht
+  team:2.2, botW:.6, solo:.35,                   // Leben je nach Team: ein Mensch zählt 1, ein Bot botW; team = Mensch mit zwei Bots
+  more:{dmg:.05, pause:.06, rocks:1, kids:.34, revive:.5, down:2},   // Zuschlag für jeden Spieler ab dem vierten
+  start:[12,5], spawns:[[12,16],[9,16],[15,16],[10,18],[14,18],[12,18]], heal:[[2,10],[22,10]],
+  /* Karten: # Mauer (zerbricht, wenn er dagegen rennt), b Busch, w Wasser. Durchgänge mindestens 3 Kacheln breit, sonst passt er nicht durch */
+  maps:[['#########################',
+         '#.......................#',
+         '#.......................#',
+         '#..bb...............bb..#',
+         '#..bb...............bb..#',
+         '#.......................#',
+         '#.......................#',
+         '#......##.......##......#',
+         '#......##.......##......#',
+         '#.......................#',
+         '#.......................#',
+         '#.......................#',
+         '#......##.......##......#',
+         '#......##.......##......#',
+         '#.......................#',
+         '#.......................#',
+         '#..bb...............bb..#',
+         '#..bb...............bb..#',
+         '#.......................#',
+         '#.......................#',
+         '#########################'],
+        ['#########################',
+         '#.......................#',
+         '#.bb.................bb.#',
+         '#.bb.................bb.#',
+         '#.....##.........##.....#',
+         '#.....#...........#.....#',
+         '#.......................#',
+         '#.......................#',
+         '#.......................#',
+         '#.......www...www.......#',
+         '#.......www...www.......#',
+         '#.......................#',
+         '#.......................#',
+         '#.......................#',
+         '#.....#...........#.....#',
+         '#.....##.........##.....#',
+         '#.......................#',
+         '#.bb.................bb.#',
+         '#.bb.................bb.#',
+         '#.......................#',
+         '#########################'],
+        ['#########################',
+         '#.......................#',
+         '#.......................#',
+         '#...bb.............bb...#',
+         '#...bb.............bb...#',
+         '#.......................#',
+         '#....###.........###....#',
+         '#.......................#',
+         '#.......................#',
+         '#...........b...........#',
+         '#..........b#b..........#',
+         '#...........b...........#',
+         '#.......................#',
+         '#.......................#',
+         '#....###.........###....#',
+         '#.......................#',
+         '#...bb.............bb...#',
+         '#...bb.............bb...#',
+         '#.......................#',
+         '#.......................#',
+         '#########################']]
+};
+/* Stärke des Bosses je Stufe (Ankerpunkte wie bei den Bots: 1, 2, 4, 7, 10). Hier wird der Bosskampf gebalanct. */
+AC.BOSS_ANCHORS = {
+  hp:    [60e3,80e3,132e3,196e3,235e3],  // Leben gegen einen Menschen mit zwei Bots
+  dmg:   [.45, .65, 1.02,1.38,1.62],    // Schaden (Anteil der Werte oben)
+  wind:  [1.35,1.25,1.05,.9,  .8],      // Vorwarnzeit (Vielfaches der Werte oben)
+  pause: [2.3, 2,   1.5, 1.1, .8],      // Sekunden zwischen zwei Angriffen
+  speed: [78,  84,  96,  112, 126],     // Lauftempo
+  rocks: [3,   3,   5,   6,   8],       // Steine je Steinhagel (je Phase 2 mehr)
+  shards:[10,  11,  13,  15,  17],      // Splitter je Kristallring
+  kids:  [1,   2,   2,   3,   4],       // Kiesel je Ruf
+  kidHp: [900, 1100,1500,2000,2500]
+};
+AC.bossSkill = lvl=>AC.atLevel(AC.BOSS_ANCHORS,lvl);
+/* Boss und Helfer sind Einheiten wie die Brawler, stehen aber in keiner Brawler-Liste. npc: 1 = Kiesel, 2 = Boss, r = Größe (Brawler: 20) */
+Object.defineProperty(AC.BRAWLERS,'groll',{value:{name:'König Groll', role:'Boss', npc:2, r:60, color:'#7f8aa6', dark:'#353b52', light:'#c3ccdf', hp:1e5, speed:100, reload:1, range:600, superCost:1e9, unlock:1e9, want:.2, bulletSpeed:330}});
+Object.defineProperty(AC.BRAWLERS,'kiesel',{value:{name:'Kiesel', role:'Helfer', npc:1, r:15, color:'#939db5', dark:'#3d4359', light:'#d3daea', hp:1500, speed:172, reload:1, range:60, superCost:1e9, unlock:1e9, want:.2, bulletSpeed:600}});
 
 /* Trainingsplatz: zum Üben und Ausprobieren, ohne Zeit und ohne Trophäen. Steht absichtlich nicht in MODE_KEYS (keine Lobby, keine Aufgaben, kein Zufall). */
 AC.MODES.training = {name:'Trainingsplatz', short:'Üben und testen', desc:'Probier in Ruhe jeden Brawler aus, auch gesperrte.', teams:true, color:'#4fa8ff', time:1e9, goal:'Probier alles aus!'};
@@ -145,13 +253,13 @@ AC.TRAIN = {
 };
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */
-AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle'];
+AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle','shard'];
 /* Besonderheiten der Geschosse (muss zu World.fireShot/superShot passen, tests/sim.cjs prüft das). Gäste rechnen damit fremde Kugeln zwischen zwei Datenpaketen weiter */
 AC.STYLE_SIM = {pellet:{r:6},mini:{r:6},turret:{r:6},needle:{r:5},volt:{r:8},ice:{r:8},shuriken:{r:8},rocket:{r:9},cball:{r:9},smoke:{r:12},
-  bolt:{r:11,pierce:true,wall:true},flame:{r:13,pierce:true},shieldwave:{r:24,pierce:true},gum:{r:8,bounce:2},megagum:{r:22,bounce:4,pierce:true},wisp:{r:10,home:3.4},bat:{r:9,home:4.6}};
+  bolt:{r:11,pierce:true,wall:true},flame:{r:13,pierce:true},shieldwave:{r:24,pierce:true},gum:{r:8,bounce:2},megagum:{r:22,bounce:4,pierce:true},wisp:{r:10,home:3.4},bat:{r:9,home:4.6},shard:{r:9}};
 AC.STYLE_SPEED = {pellet:820,snipe:1250,bolt:1350,thorn:950,volt:1500,flame:650,ice:1000,mini:1100,turret:1000,
-  smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900};
-AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus'];
+  smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900,shard:AC.BOSS.ring.v};
+AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus','rock'];
 AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado'];
 
 /* Emotes: Sprechblase über dem Kopf (Tasten 1–8 oder Blasen-Knopf). face = Gesicht des eigenen Brawlers, txt = Kurztext.
@@ -173,6 +281,7 @@ AC.BOT_NAMES = ['Blitzkopf','Kralle','Zora','Rumpel','Pixel','Bolzen','Kiki','Wu
 /* Trophäen pro Ergebnis */
 AC.SD_TROPHIES = [10,8,6,3,-2,-5];
 AC.TEAM_TROPHIES = {win:8, draw:0, loss:-4};
+AC.bossTrophies = (win,lvl)=>win?5+Math.floor((lvl||1)/2):-2;   // Bosskampf: höhere Stufen bringen mehr, verlieren kostet wenig
 
 AC.clamp = (v,a,b)=>v<a?a:v>b?b:v;
 AC.dist = (a,b,c,d)=>Math.hypot(c-a,d-b);

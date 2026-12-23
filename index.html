@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
-<meta name="claude:search" content="Arena Clash is a top-down multiplayer arena brawler for phone and desktop in the style of mobile brawler games. Pick one of eight original fighters and play Showdown, Gem Grab or Bounty against bots or friends via room code. Colorful cartoon characters, twin-stick touch controls, trophies and unlockable brawlers.">
+<meta name="claude:search" content="Arena Clash is a top-down multiplayer arena brawler for phone and desktop in the style of mobile brawler games. Pick one of sixteen original fighters and play six modes, from free-for-all to a co-op boss fight, against bots or with friends via room code. Colorful cartoon characters, twin-stick touch controls, trophies and unlockable brawlers.">
+<meta name="description" content="Arena-Brawler mit 16 Brawlern, 6 Modi und Bosskampf. Spiel sofort im Browser, allein gegen Bots oder mit Freunden.">
+<!-- Vorschau beim Teilen (WhatsApp & Co.), Bild aus tools/vorschau.mjs. Absichtlich ohne og:url, sonst ginge der Raum-Code im Einladungslink verloren -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Arena Clash">
+<meta property="og:title" content="Arena Clash: Spiel mit mir!">
+<meta property="og:description" content="16 Brawler, 6 Modi und ein Boss. Läuft sofort im Browser, ohne Anmeldung.">
+<meta property="og:image" content="https://meissnerb3427-hash.github.io/arena-clash/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1b1240">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -242,21 +253,22 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 
 <!-- ===== Modi ===== -->
 <style>
-.modes{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:center;max-width:860px;margin:0 auto;width:100%}
-.mc{border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
+.modes{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:16px;max-width:1120px;margin:0 auto;width:100%}
+.mc{flex:0 0 calc(25% - 12px);border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
 .mc canvas{width:90px;height:90px;margin:0 auto}
 .mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .mc p{font-family:system-ui;font-weight:700;font-size:14px;margin:6px 0 0}
 .mc.sel{outline:4px solid var(--y)}
 .mc .new{position:absolute;top:8px;right:8px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}
 .mc{position:relative}
-@media (max-height:660px){.modes{gap:12px}.mc{padding:10px 14px}.mc canvas{width:68px;height:68px}.mc .n{font-size:25px}}
-/* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: drei flache Karten je Reihe */
-@media (max-width:560px){.modes{grid-template-columns:1fr;gap:10px}.mc{display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 12px}
+@media (max-width:860px){.mc{flex-basis:calc(33.33% - 11px)}}
+@media (max-height:660px){.modes{gap:12px}.mc{flex-basis:calc(25% - 9px);padding:10px 14px}.mc canvas{width:68px;height:68px}.mc .n{font-size:25px}}
+/* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: vier flache Karten je Reihe, auf sehr kleinen Handys zwei mit Bild links */
+@media (max-width:560px){.modes{gap:10px}.mc{flex:0 0 100%;display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 12px}
   .mc canvas{width:64px;height:64px;grid-row:1/4;margin:0}.mc .n{font-size:22px}.mc p{font-size:13px;margin:2px 0 0}}
-@media (max-width:560px) and (max-height:740px){.modes{gap:8px}.mc{grid-template-columns:50px 1fr;padding:5px 12px 6px}.mc canvas{width:50px;height:50px}.mc .n{font-size:20px;line-height:1.05}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:0}}
-@media (max-height:500px) and (min-width:561px){.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mc{flex:0 0 calc(33.33% - 7px);padding:7px 8px 8px}.mc canvas{width:48px;height:48px}.mc .n{font-size:20px}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:2px 0 0}}
-@media (max-height:350px) and (min-width:561px){.modes{gap:9px 10px}.mc{padding:4px 8px 5px}.mc canvas{width:38px;height:38px}.mc .n{font-size:18px}.mc .s{display:none}.mc .new{font-size:12px}}
+@media (max-width:560px) and (max-height:740px){.modes{gap:6px}.mc{grid-template-columns:50px 1fr;padding:3px 12px 4px}.mc canvas{width:50px;height:50px}.mc .n{font-size:20px;line-height:1.05}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:0}}
+@media (max-height:500px) and (min-width:561px){.modes{gap:10px}.mc{flex:0 0 calc(25% - 8px);padding:7px 8px 8px}.mc canvas{width:48px;height:48px}.mc .n{font-size:20px}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:2px 0 0}}
+@media (max-height:390px) and (min-width:561px) and (max-width:830px){.modes{gap:6px 10px}.mc{flex:0 0 calc(50% - 5px);display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;align-content:center;text-align:left;padding:2px 10px 3px}.mc canvas{width:38px;height:38px;grid-row:1/3;margin:0}.mc .n{font-size:17px;line-height:1.05}.mc .s{display:none}.mc p{font-size:11px;line-height:1.2;margin:0}.mc .new{font-size:12px;top:3px;right:6px}}
 </style>
 <div id="modes" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2></div>
@@ -469,6 +481,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <script src="data.js"></script>
 <script src="rewards.js"></script>
 <script src="world.js"></script>
+<script src="boss.js"></script>
 <script src="audio.js"></script>
 <script src="render.js"></script>
 <script src="client.js"></script>

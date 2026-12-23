@@ -31,12 +31,13 @@ for (let l = 1; l < 10; l++) assert(c(team(0), l + 1) > c(team(0), l)); assert(c
 assert(Number.isInteger(AC.coinsFor({ mode: 'ball', winTeam: 1, units: [] }, { team: 0 }, undefined, false)), 'fehlende Werte'); ok('Münzen: Sieg ' + c(team(0)) + ', Unentschieden ' + c(team(-1)) + ', Niederlage ' + c(team(1)) + ' (Stufe 4, 3 Besiegte)');
 
 /* ----- Tagesaufgaben: immer drei verschiedene, jede kommt vor, Brawler-Aufgaben nur mit von Anfang an freien Figuren */
-const seen = {}; for (let d = 20000; d < 20420; d++) { const l = AC.dailyTasks(d); assert.strictEqual(new Set(l.map(t => t.id)).size, 3, 'Tag ' + d + ' doppelt'); assert(l.filter(t => t.mode).length === 1, 'genau eine Modus-Aufgabe'); l.forEach(t => seen[t.id] = 1); if (d > 20000) assert(AC.dailyTasks(d - 1)[1].id !== l[1].id, 'jeden Tag ein anderer Modus'); }
+const seen = {}; for (let d = 20812; d < 20812 + 420; d++) { const l = AC.dailyTasks(d); assert.strictEqual(new Set(l.map(t => t.id)).size, 3, 'Tag ' + d + ' doppelt'); assert(l.filter(t => t.mode).length === 1, 'genau eine Modus-Aufgabe'); l.forEach(t => seen[t.id] = 1); if (d > 20000) assert(AC.dailyTasks(d - 1)[1].id !== l[1].id, 'jeden Tag ein anderer Modus'); }
 for (const t of AC.TASK_POOL) { assert(seen[t.id], t.id + ' kommt nie dran'); if (t.type) assert.strictEqual(AC.BRAWLERS[t.type].unlock, 0, t.type + ' ist nicht von Anfang an frei'); if (t.mode) assert(t.text.startsWith(AC.MODES[t.mode].name + ':'), t.text); }
+assert(Array.from({ length: 60 }, (_, i) => AC.dailyTasks(20811 - i)).every(l => l.every(t => t.mode !== 'boss')) && AC.dailyTasks(20812).some(t => t.id === 'm_boss') && AC.dayOf(new Date(2026, 11, 25, 9)) === 20812, 'Boss-Aufgabe erst ab dem 25.12.2026');
 assert.strictEqual(AC.dayOf(new Date(2026, 11, 24, 0, 1)) - AC.dayOf(new Date(2026, 11, 23, 23, 59)), 1, 'neuer Tag beginnt um Mitternacht'); ok('Aufgaben: ' + AC.TASK_POOL.length + ' verschiedene, jeden Tag drei');
 
 /* ----- Fortschritt: alle Aufgaben eines Tages lassen sich mit passenden Runden schaffen, die Belohnung kommt genau einmal */
-for (let d = 20000; d < 20070; d++) {
+for (let d = 20780; d < 20850; d++) {
   const Q = { coins: 0 }, T = AC.dailyTasks(d); let got = 0, n = 0;
   while (n < 60 && !(Q.day && Q.day.all)) { const t = T[n % 3]; const me = { id: 1, team: 0, type: t.type || 'funke', kills: 4, dmg: 15000, sup: 5, heal: 1, gem: 9, goals: 1, hold: 15, rank: 2 }; got += AC.playedRound(Q, { res: { mode: t.mode || 'gems', winTeam: 0, units: [me] }, me, win: true, best: true }, d).coins; n++; }
   assert(n < 40, 'Tag ' + d + ': nicht zu schaffen (' + T.map(t => t.id) + ')'); assert.strictEqual(got, 3 * AC.COINS.task + AC.COINS.allTasks); const me = { type: 'funke', kills: 9, dmg: 99999, sup: 9 };
@@ -44,6 +45,12 @@ for (let d = 20000; d < 20070; d++) {
 }
 { const Q = { day: { d: 5, p: 'kaputt' } }; assert(AC.tasksToday(Q, 5).every(t => t.have === 0)); const me = { type: 'funke' }; AC.playedRound(Q, { res: { mode: 'gems', units: [] }, me, win: false }, 5); assert(Q.day.p.every(Number.isFinite), 'fehlende Werte ergeben keinen Unsinn'); }
 ok('Fortschritt: 70 Tage durchgespielt, Belohnung kommt genau einmal');
+
+/* ----- Bosskampf: Sieg bringt mehr als jede Niederlage, mehr Schaden am Boss bringt bei einer Niederlage mehr. Der erste Sieg je Stufe gibt einmal Münzen */
+{ const b = (win, hp) => AC.coinsFor({ mode: 'boss', winTeam: win, units: [], boss: { lvl: 5, hp, sec: 90 } }, { team: 0, kills: 2 }, 5, false); assert(b(0, 0) > b(1, 1) && b(1, 5) > b(1, 60) && b(1, 60) >= b(1, 99) && b(1, 99) > 0, [b(0, 0), b(1, 5), b(1, 60), b(1, 99)].join());
+  const Q = { coins: 10 }, w = (lvl, sec) => AC.bossWin(Q, { lvl, sec }); let r = w(4, 80); assert(r.first && r.coins === AC.COINS.bossFirst && Q.coins === 10 + AC.COINS.bossFirst && Q.boss[4] === 80); r = w(4, 95); assert(!r.first && !r.fast && !r.coins && Q.boss[4] === 80); r = w(4, 61); assert(r.fast && r.old === 80 && !r.coins && Q.boss[4] === 61); assert(w(5, 99).first && Q.coins === 10 + 2 * AC.COINS.bossFirst);
+  for (let l = 1; l <= 10; l++) assert(AC.bossTrophies(true, l) > 0 && AC.bossTrophies(false, l) < 0 && (l < 2 || AC.bossTrophies(true, l) >= AC.bossTrophies(true, l - 1)));
+  const res = { boss: { lvl: 4 }, units: [{ id: 1, dmg: 30000, kills: 0, rev: 0 }, { id: 2, dmg: 29000, kills: 0, rev: 3 }] }; assert.strictEqual(AC.mvpOf(res).id, 2, 'Retten zählt beim besten Spieler mit'); ok('Bosskampf: Sieg ' + b(0, 0) + ' Münzen, Niederlage ' + b(1, 99) + ' bis ' + b(1, 5) + ', erster Sieg je Stufe +' + AC.COINS.bossFirst); }
 
 /* ----- Jahreszeit */
 const s = (m, d) => AC.season(new Date(2026, m - 1, d)); assert(s(12, 1) === 'xmas' && s(12, 24) === 'xmas' && s(1, 6) === 'xmas' && !s(1, 7) && !s(11, 30) && !s(7, 1));

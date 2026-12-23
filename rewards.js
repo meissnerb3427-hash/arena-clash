@@ -13,17 +13,23 @@ AC.COINS={
   friends:1.25,                    // mit mindestens einem Freund in der Runde
   task:60,allTasks:70,             // je Tagesaufgabe, und zusätzlich für alle drei
   gift:200,                        // liegt im Weihnachtsgeschenk
-  tut:50                           // einmal für die Einführung auf dem Trainingsplatz
+  tut:50,                          // einmal für die Einführung auf dem Trainingsplatz
+  bossPart:14,bossFirst:40         // Bosskampf: bei einer Niederlage zusätzlich je nach Schaden am Boss; einmal für jede neu besiegte Stufe
 };
 /* Münzen für eine Runde. me = eigene Zeile aus result.units. Schwerere Bots bringen mehr: Stufe 1 0,78-fach, Stufe 4 einfach, Stufe 10 1,45-fach */
 AC.coinsFor=function(res,me,lvl,friends){
-  const C=AC.COINS;let n=res.mode==='showdown'?C.place[AC.clamp((me.rank||1)-1,0,5)]:res.winTeam===-1?C.draw:res.winTeam===me.team?C.win:C.loss;
+  const C=AC.COINS;let n=res.mode==='showdown'?C.place[AC.clamp((me.rank||1)-1,0,5)]:res.winTeam===-1?C.draw:res.winTeam===me.team?C.win:C.loss+(res.boss?C.bossPart*(1-res.boss.hp/100):0);
   n+=Math.min(C.killMax,me.kills||0)*C.kill;n*=.7+.075*AC.clamp(lvl||4,1,10);if(friends)n*=C.friends;
   return Math.round(n);
 };
+/* Bosskampf gewonnen: Ist die Stufe zum ersten Mal geschafft (dafür gibt es einmal Münzen) oder schneller als bisher? P.boss = {Stufe: beste Zeit in Sekunden} */
+AC.bossWin=function(P,b){
+  const r=P.boss=P.boss||{},old=r[b.lvl],first=!old,fast=!first&&b.sec<old,coins=first?AC.COINS.bossFirst:0;
+  if(first||fast)r[b.lvl]=b.sec;P.coins+=coins;return{first,fast,old,coins};
+};
 /* Bester Spieler der Runde: Besiegte, Schaden, Tore, Zeit im Kreis, Platzierung und Sieg zählen */
 AC.mvpOf=function(res){
-  const sc=u=>u.kills*3+(u.dmg||0)/600+(u.goals||0)*5+(res.mode==='zone'?(u.hold||0)/5:0)+(res.mode==='showdown'?(7-(u.rank||6))*2:(res.winTeam===u.team?3:0));
+  const sc=res.boss?u=>(u.dmg||0)/1500+(u.rev||0)*5+u.kills*.7:u=>u.kills*3+(u.dmg||0)/600+(u.goals||0)*5+(res.mode==='zone'?(u.hold||0)/5:0)+(res.mode==='showdown'?(7-(u.rank||6))*2:(res.winTeam===u.team?3:0));
   return res.units.reduce((a,b)=>sc(b)>sc(a)?b:a,res.units[0]);
 };
 
@@ -46,6 +52,7 @@ const MOD=[
   {id:'m_ball',    mode:'ball',    n:2, text:'Torjagd: Schieß 2 Tore',                    got:m=>m.me.goals||0},
   {id:'m_showdown',mode:'showdown',n:1, text:'Showdown: Komm unter die besten 3',         got:m=>(m.me.rank||6)<=3?1:0},
   {id:'m_zone',    mode:'zone',    n:40,text:'Zonenkampf: Steh 40 Sekunden im Kreis',     got:m=>m.me.hold||0},
+  {id:'m_boss',    mode:'boss',    n:1, text:'Bosskampf: Besiegt König Groll',           got:m=>m.win?1:0},
   {id:'m_bounty',  mode:'bounty',  n:10,text:'Kopfgeldjagd: Besiege 10 Gegner',           got:m=>m.me.kills}
 ];
 const WHO=['junkie','brocken','funke','nova'].map(k=>({id:'b_'+k,type:k,n:2,text:'Spiele 2 Runden mit '+BR[k].name,got:()=>1}));   // nur Brawler, die von Anfang an frei sind
@@ -53,7 +60,8 @@ AC.TASK_POOL=[...GEN,...MOD,...WHO];
 /* Laufende Nummer des Tages in der Zeitzone des Spielers */
 AC.dayOf=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
 AC.dailyTasks=function(day){
-  const a=GEN[day*3%GEN.length],b=MOD[day%MOD.length],c=day%2?WHO[(day>>1)%WHO.length]:GEN[(day*3+1+day%3)%GEN.length];
+  const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD;   // den Bosskampf gibt es als Aufgabe erst ab dem 25.12.2026, damit sich am Tag des Updates nichts ändert
+  const a=GEN[day*3%GEN.length],b=mod[day%mod.length],c=day%2?WHO[(day>>1)%WHO.length]:GEN[(day*3+1+day%3)%GEN.length];
   return[a,b,c];
 };
 /* Stand der heutigen Aufgaben. P.day = {d: Tag, p: Fortschritt je Aufgabe, all: Extra für alle drei schon bekommen} */

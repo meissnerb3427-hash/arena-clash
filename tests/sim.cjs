@@ -1,12 +1,12 @@
 // Headless-Test der Spiellogik: simuliert Bot-Matches in allen Modi.
 // Aufruf: node tests/sim.cjs
-require('../data.js'); require('../world.js');
+require('../data.js'); require('../world.js'); require('../boss.js');
 const AC = globalThis.AC;
 let fail = 0;
 for (const mode of AC.MODE_KEYS) {
   for (let run = 0; run < 3; run++) {
     const ps = [];
-    for (let i = 0; i < 6; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i + run * 3 + AC.MODE_KEYS.indexOf(mode) * 6) % AC.BRAWLER_KEYS.length], team: AC.MODES[mode].teams ? i % 2 : i, isBot: true });
+    const M = AC.MODES[mode]; for (let i = 0; i < (M.coop ? 3 : 6); i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i + run * 3 + AC.MODE_KEYS.indexOf(mode) * 6) % AC.BRAWLER_KEYS.length], team: M.coop ? 0 : M.teams ? i % 2 : i, isBot: true });
     const w = new AC.World(mode, ps, { lvl: [1, 5, 10][run] });   // Bot-Stufen 1, 5 und 10
     let steps = 0;
     try {
@@ -150,5 +150,35 @@ for (const k of AC.BRAWLER_KEYS) {
   const lo = gehalten(1), hi = gehalten(10); console.log('Torwart   hält auf Stufe 1', Math.round(lo * 100) + ' %, auf Stufe 10', Math.round(hi * 100) + ' % der Schüsse'); if (hi < .5 || hi <= lo) bad('Torwart hält zu wenig');
   const w = mk(5); w.score = [1, 1]; w.timeLeft = .01; w.update(1 / 60); if (w.over || !w.extra || w.keeperOf(0) || !w.events.some(e => e.k === 'extra')) bad('keine Verlängerung bei Gleichstand'); w.goal(1); if (!w.over || w.result.winTeam !== 1) bad('Tor in der Verlängerung beendet die Runde nicht');
   const v = mk(5); v.score = [1, 0]; v.timeLeft = .01; v.update(1 / 60); if (!v.over || v.result.winTeam !== 0) bad('Führung nach Ablauf muss gewinnen');
+}
+// Bosskampf: Karten passen, Angriffe sind lange genug angekündigt, der Boss bleibt nicht hängen und wechselt nicht hektisch, Retten, Sieg, Niederlage, Netz-Daten
+{
+  const T = AC.T, C = AC.BOSS, bad = m => { console.error('Bosskampf: ' + m); fail++; }, team = (n, k = 0, bot = true) => Array.from({ length: n }, (_, i) => ({ name: 'B' + i, brawler: AC.BRAWLER_KEYS[(k + i * 5) % 16], team: 0, isBot: bot }));
+  const mk = (n = 3, lvl = 5, k = 0, bot = true) => new AC.World('boss', team(n, k, bot), { lvl }), tick = (w, s, f) => { for (let i = 0; i < 60 * s && !w.over; i++) { f && f(i); w.update(1 / 60); w.tileChanges.length = 0; } };
+  // Karten: Startplätze frei, Boss passt überall durch, wo man selbst hinkommt, Heilpilze erreichbar
+  const alt = C.maps; for (const [i, m] of alt.entries()) { C.maps = [m]; const w = mk(6), u = w.boss.u, d = w.flow(12, 5), b = w.bigFlow ? w.bigFlow(12, 16) : null;
+    if (m.some((r, y) => r.length !== m[0].length || r !== [...r].reverse().join(''))) bad('Karte ' + i + ' ist nicht spiegelgleich');
+    if (!w.freeSpot(u.x, u.y, u.r)) bad('Karte ' + i + ': Boss steht in einer Mauer'); for (const p of w.spawns[0]) if (!w.freeSpot(p.x, p.y, 20)) bad('Karte ' + i + ': Startplatz belegt');
+    for (const [x, y] of [...C.heal, ...C.spawns]) if (d[y * w.MW + x] < 0) bad('Karte ' + i + ': Stelle ' + x + ',' + y + ' nicht erreichbar'); if (b && b[5 * w.MW + 12] < 0) bad('Karte ' + i + ': Boss kommt nicht zu den Spielern'); } C.maps = alt;
+  // Vorwarnung: Auch der langsamste Brawler kommt auf Stufe 10 in der letzten Phase mit 0,18 s Reaktion noch heraus (aus Nahkampf-Abstand)
+  const slow = Math.min(...AC.BRAWLER_KEYS.map(k => AC.BRAWLERS[k].speed)), W10 = AC.bossSkill(10).wind * (1 - .08 * 2);
+  for (const [n, weg, zeit] of [['Stampfer', C.stomp.r + 20 - 100, C.stomp.wind], ['Ansturm', C.charge.w / 2 + 20, Math.max(C.charge.wind, C.charge.min / W10)], ['Steinhagel', C.rain.rad + 20, C.rain.fall * 1]]) if (weg / slow + .18 > zeit * (n === 'Steinhagel' ? .6 + .4 * W10 : W10)) bad(n + ' lässt keine Zeit zum Ausweichen: ' + (weg / slow + .18).toFixed(2) + ' s nötig');
+  // Ganze Kämpfe: Zustände, Hängenbleiben, Kiesel, Ergebnis
+  const siege = {}; for (const lvl of [1, 5, 10]) { siege[lvl] = 0; for (let r = 0; r < 6; r++) { const w = mk(3, lvl, r * 2), B = w.boss, log = B.log = []; let px = B.u.x, py = B.u.y, still = 0, max = 0, kids = 0, out = 0;
+      tick(w, 200, i => { const d = AC.dist(px, py, B.u.x, B.u.y); if (d > 12 || B.st !== 'walk') { px = B.u.x; py = B.u.y; still = 0; } else if (AC.dist(B.u.x, B.u.y, B.lx, B.ly) > C.keep + 60) still += 1 / 60; max = Math.max(max, still); kids = Math.max(kids, w.kidsAlive()); if (!w.freeSpot(B.u.x, B.u.y, 40)) out++; w.events.length = 0; if (i % 20 === 0) { const s = w.snap(); if (!s.bo || s.bo.length !== 9 || s.bo.slice(0, 8).some(v => !Number.isFinite(v))) bad('Netz-Daten: ' + JSON.stringify(s.bo)); } });
+      if (!w.over) bad('Kampf endet nicht'); if (max > 3) bad('Boss hängt ' + max.toFixed(1) + ' s fest (Stufe ' + lvl + ')'); if (kids > C.kids) bad('zu viele Kiesel: ' + kids); if (out > 10) bad('Boss steckt in einer Mauer');
+      if (log.length / w.time > 1.6) bad('Boss wechselt zu hektisch: ' + (log.length / w.time).toFixed(1) + ' Zustände je Sekunde');
+      const R = w.result; if (R.units.length !== 3 || R.units.some(u => !AC.BRAWLER_KEYS.includes(u.type)) || !R.boss || R.boss.lvl !== lvl || (R.winTeam === 0) !== (R.boss.hp === 0)) bad('Ergebnis: ' + JSON.stringify(R.boss)); siege[lvl] += R.winTeam === 0; } }
+  if (siege[1] < 5) bad('auf Stufe 1 zu schwer: ' + siege[1] + ' von 6 Siegen');
+  // Retten: zwei Sekunden im Kreis, halbes Leben; allein kommt man nach Ablauf der Zeit am Start zurück. Schubsen und Betäuben wirken nicht auf den Boss
+  { const w = mk(3, 5, 0, false), [a, b, c] = w.units, u = w.boss.u, K = w.bk; w.bossBot = () => {}; tick(w, .1); const pin = () => { a.x = 200; a.y = 700; b.x = 230; b.y = 700; c.x = 1000; c.y = 700; };
+    pin(); a.shieldUntil = 0; w.damage(a, 1e6, u); const t0 = w.time; if (a.alive) bad('Schaden wirkt nicht'); tick(w, 2.2, pin); if (!a.alive || Math.abs(a.hp / a.maxHp - C.revHp) > .05 || b.revN !== 1 || a.x > 260) bad('Retten klappt nicht: lebt ' + a.alive + ', Leben ' + a.hp);
+    c.shieldUntil = 0; w.damage(c, 1e6, u); const t1 = w.time; for (let i = 0; i < 60 * 30 && !c.alive; i++) w.update(1 / 60); if (Math.abs(w.time - t1 - K.down) > .1) bad('allein zurück nach ' + (w.time - t1).toFixed(1) + ' s statt ' + K.down);
+    const x = u.x, y = u.y; w.knock(u, 1, 0, 90); u.stunUntil = w.time + 2; w.update(1 / 60); if (AC.dist(x, y, u.x, u.y) > 1 || u.stunUntil > w.time) bad('Boss lässt sich schubsen oder betäuben'); }
+  // Sieg, Niederlage und Zeit abgelaufen; ein größeres Team bekommt einen stärkeren Boss
+  { const w = mk(); w.boss.u.shieldUntil = 0; tick(w, .1); w.boss.u.shieldUntil = 0; w.boss.u.hp = 1; w.damage(w.boss.u, 50, w.units[0]); tick(w, .1); if (!w.over || w.result.winTeam !== 0) bad('besiegter Boss beendet den Kampf nicht');
+    const v = mk(); for (const o of v.units) if (o.team === 0) { o.shieldUntil = 0; v.damage(o, 1e6, v.boss.u); } tick(v, .1); if (!v.over || v.result.winTeam !== 1) bad('alle besiegt muss eine Niederlage sein'); const z = mk(); z.timeLeft = .01; tick(z, .2); if (!z.over || z.result.winTeam !== 1) bad('nach Ablauf der Zeit muss der Boss gewinnen');
+    const hp = [1, 2, 3, 6].map(n => { const w = new AC.World('boss', team(Math.max(3, n)).map((p, i) => ({ ...p, isBot: i >= n })), { lvl: 5 }); return w.boss.u.maxHp; }); if (hp.some((h, i) => i && h <= hp[i - 1])) bad('Leben je Teamgröße: ' + hp); }
+  console.log('Bosskampf Bots gewinnen auf Stufe 1, 5, 10:', Object.values(siege).map(n => n + '/6').join(', '), '· Karten, Vorwarnung, Retten, Sieg, Niederlage und Netz-Daten geprüft');
 }
 if (fail) { console.error(fail + ' Fehler'); process.exit(1); } else console.log('Alle Simulationen ok');

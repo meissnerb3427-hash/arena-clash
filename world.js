@@ -9,7 +9,7 @@ const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
 const LK={};AC.LOB_KINDS.forEach((s,i)=>LK[s]=i);
 const ZK={};AC.ZONE_KINDS.forEach((s,i)=>ZK[s]=i);
-const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE,TRAIN=AC.TRAIN,DUEL=AC.DUEL;
+const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE,TRAIN=AC.TRAIN,DUEL=AC.DUEL,BOSS=AC.BOSS;
 const PRED_EV={spin:1,blink:1,vanish:1,boom:1};   // zeigt ein Gast bei eigenen Aktionen schon selbst
 
 class World{
@@ -20,18 +20,19 @@ class World{
     this.nid=1;this.pid=1;this.bid=1;this.ctx=null;this.ch=1;this.lvl=Math.min(10,Math.max(1,Math.round(opts.lvl??AC.levelOfDiff(opts.diff??1))));this.bs=AC.botSkill(this.lvl);this.diff=this.lvl>=7?2:this.lvl>=4?1:0;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
     this.gasStart=24;this.gasDur=95;
     this.timeLeft=AC.MODES[mode].time;
-    this.score=[0,0];this.countdown=null;this.mineT=4;
-    if(mode==='showdown')this.genShowdown(players.length);else if(mode==='training')this.genTraining();else this.genArena();
+    this.score=[0,0];this.countdown=null;this.mineT=4;this.boss=null;
+    if(mode==='showdown')this.genShowdown(players.length);else if(mode==='training')this.genTraining();else if(mode==='boss')this.genBoss();else this.genArena();
     // Welt und Kartenname auslosen (Aussehen in render.js), feste Stellen für Heilpilze suchen
     const tk=AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)],mn=AC.MAP_THEMES[tk].maps;
-    this.theme=tk;this.mapName=mode==='training'?'Trainingsplatz':mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
+    this.theme=tk;this.mapName=mode==='training'?'Trainingsplatz':mode==='boss'?'Grolls Reich':mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
     const si=[0,0];
     players.forEach((p,i)=>{
-      const sp=this.teams?this.spawns[p.team][si[p.team]++%3]:this.spawns[i];
+      const sp=this.teams?this.spawns[p.team][si[p.team]++%this.spawns[p.team].length]:this.spawns[i];
       const u=this.mkUnit(p,sp.x,sp.y);u.spawn=sp;this.units.push(u);
     });
     if(mode==='training')for(const d of TRAIN.dummies){const x=d.x*T+T/2,y=d.y*T+T/2,u=this.mkUnit({name:d.n,brawler:'puppe',team:1,isBot:true},x,y);
       u.spawn={x,y};u.dummy=d;u.kind=d.k;u.ang=Math.PI/2;this.units.push(u);}
+    if(mode==='boss')this.addBoss();   // boss.js
     this.ball=mode==='ball'?{x:this.MW*T/2,y:this.MH*T/2,vx:0,vy:0,carrier:null,last:null,lockUntil:0,noPick:null,noPickUntil:0}:null;
     this.hold=mode==='zone'?{x:this.MW*T/2,y:this.MH*T/2,r:ZONE.r,own:-1,cont:false,p:[0,0],at:1,to:-1,next:false,nx:0,ny:0,left:ZONE.first}:null;
   }
@@ -129,6 +130,7 @@ class World{
   // Heilpilz-Stellen: spiegelgleich verteilt, damit es für alle fair bleibt (Arena: links und rechts in der Mitte, Showdown: je Viertel eine)
   findHealSpots(){
     if(this.mode==='training'){const[x,y]=TRAIN.heal;return[{x:x*T+T/2,y:y*T+T/2,next:5,item:null}];}
+    if(this.mode==='boss')return BOSS.heal.map(([x,y])=>({x:x*T+T/2,y:y*T+T/2,next:AC.HEAL_ITEM.first,item:null}));
     const MW=this.MW,MH=this.MH,sd=this.mode==='showdown',sp=this.teams?this.spawns[0][1]:this.spawns[0];
     const d=this.flow(Math.floor(sp.x/T),Math.floor(sp.y/T));
     const want=sd?[Math.round(MW*.3),Math.round(MH*.3)]:this.mode==='zone'?[2,10]:[2,(MH-1)/2];let best=null,bd=1e9;
@@ -166,10 +168,10 @@ class World{
   mkUnit(p,x,y){
     const b=BR[p.brawler];
     return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
-      x,y,vx:0,vy:0,r:20,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
+      x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
-      kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,
+      kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,rev:0,revN:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
@@ -191,7 +193,7 @@ class World{
   moveUnit(u,mx,my,dt){
     const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
     const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.isBot&&this.bs?this.bs.speed:1);
-    u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;this.collide(u);
+    u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;if(this.boss)this.bossBlock(u);this.collide(u);
     if(l>.1)u.walk+=dt*14;
   }
   freeSpot(x,y,r){
@@ -234,12 +236,13 @@ class World{
   damage(u,dmg,src,ch=1){
     if(!u.alive||this.time<u.shieldUntil||this.over)return;
     // Bots treffen echte Spieler schwächer (je nach Bot-Stufe 25 % bis 100 %)
-    if(src&&src.isBot&&!u.isBot)dmg*=this.bs.dmg;
+    if(src&&src.isBot&&!src.npc&&!u.isBot)dmg*=this.bs.dmg;
     else if(src&&src.isBot&&this.mode==='showdown')dmg*=DUEL;   // Bots untereinander: Duelle dauern länger, die Runde bleibt spannend
     if(this.time<u.guardUntil)dmg*=.5;   // Schutzwall von Bollwerk
+    if(u.npc===2){dmg=this.bossHurt(u,dmg);if(dmg<=0)return;}
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
-    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost*ch);src.dmgDone+=dmg;}
+    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost*ch*(u.npc===2?BOSS.superCharge:1));src.dmgDone+=dmg;}
     if(this.hits&&src&&!src.isBot&&src!==u)this.hits.push([this.time,dmg]);
     if(u.hp<=0)this.die(u,src);
   }
@@ -256,14 +259,15 @@ class World{
     this.ev('kill',{a:src&&src!==u?src.id:0,b:u.id});
     if(src&&src!==u){src.kills++;
       // Bots freuen sich ab und zu über einen Abschuss oder loben den Mitspieler
-      if(src.isBot)this.botSay(src,R()<.7?0:4,.5+R()*.5,.15);
+      if(u.npc===1||src.npc);   // Kiesel sind keine Rede wert, und der Boss redet nicht
+      else if(src.isBot)this.botSay(src,R()<.7?0:4,.5+R()*.5,.15);
       else if(this.teams)this.botSay(this.units.find(b=>b.isBot&&b.alive&&b.team===src.team&&dist(b.x,b.y,src.x,src.y)<700),R()<.6?4:5,.5+R()*.6,.18);}
     this.sched=this.sched.filter(s=>s.u!==u);
     if(this.mode==='showdown'){
       const n=1+u.cubes;for(let i=0;i<n;i++)this.toss('cube',u.x,u.y,i/n*6.28+R(),90+R()*60);
       u.rank=this.units.filter(x=>x.alive).length+1;
     }else{
-      u.respawnAt=this.time+(this.mode==='bounty'?4:this.mode==='training'?1.5:3.5);
+      u.respawnAt=u.npc?0:this.time+(this.mode==='bounty'?4:this.mode==='training'?1.5:this.boss?this.bk.down:3.5);u.rev=0;
       if(this.mode==='gems'&&u.gems>0){for(let i=0;i<u.gems;i++)this.toss('gem',u.x,u.y,i/u.gems*6.28+R(),110+R()*80);u.gems=0;}
       if(this.mode==='bounty'){
         if(src&&src!==u&&src.team!==u.team){this.score[src.team]+=u.bounty;src.bounty=Math.min(7,src.bounty+1);}
@@ -285,7 +289,7 @@ class World{
     u.emoAt=t+AC.EMOTE.cool;this.ev('emo',{id:u.id,i});
     if(u.isBot)return true;
     let said=false;
-    for(const b of this.units){if(!b.isBot||b.dummy||!b.alive)continue;
+    for(const b of this.units){if(!b.isBot||b.dummy||b.npc||!b.alive)continue;
       const ally=this.teams&&b.team===u.team;
       if(ally&&e.call){b.ai.call={kind:e.call,u,until:t+AC.EMOTE.call};b.ai.think=0;if(!said){said=true;this.botSay(b,4,.35+R()*.4);}}
       else if(!said&&dist(b.x,b.y,u.x,u.y)<520&&this.visibleTo(u,b)&&R()<.5){said=true;
@@ -293,7 +297,7 @@ class World{
     }
     return true;
   }
-  botSay(b,i,delay,chance=1){if(b&&!b.dummy&&R()<chance)this.later(delay,b,()=>this.emote(b,i));}
+  botSay(b,i,delay,chance=1){if(b&&!b.dummy&&!b.npc&&R()<chance)this.later(delay,b,()=>this.emote(b,i));}
   // Folgt der Bot gerade einem Ruf aus seinem Team? Gibt {kind,u} zurück oder null
   callOf(b){const c=b.ai.call;if(!c)return null;if(this.time>c.until||!c.u.alive){b.ai.call=null;return null;}return c;}
   toss(kind,x,y,a,sp){this.pickups.push({id:this.pid++,kind,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,t:0});}
@@ -338,6 +342,7 @@ class World{
   }
   /* Rückstoß/Ziehen (Bollwerk, Tornado): Position springt, darum ep++ für Gäste */
   knock(u,dx,dy,d,keepBall){
+    if(u.npc===2)return;   // der Boss steht wie ein Fels
     if(!keepBall&&this.ball&&this.ball.carrier===u)this.dropBall(u,200);
     u.x+=dx*d;u.y+=dy*d;this.collide(u);u.ep++;
   }
@@ -467,7 +472,7 @@ class World{
     if(l.kind==='seed'){this.zones.push({id:this.bid++,kind:'heal',x,y,r:rad,until:this.time+4.5,dur:4.5,team:l.team,owner:l.owner,ch:l.ch,dps:900*l.m,tick:0,f:1});this.ev('bloom',{x:Math.round(x),y:Math.round(y)});return;}
     if(l.kind==='smokebomb'){this.zones.push({id:this.bid++,kind:'smoke',x,y,r:rad,until:this.time+5.5,dur:5.5,team:l.team,owner:l.owner,ch:l.ch,dps:360*l.m,tick:0,f:1});this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:4});return;}
     if(l.kind==='lava')this.zones.push({id:this.bid++,kind:'lava',x,y,r:rad,until:this.time+4,dur:4,team:l.team,owner:l.owner,ch:l.ch,dps:750*l.m,tick:0,f:1});
-    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:l.kind==='cactus'?5:l.kind==='rocket'?6:0});
+    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:l.kind==='cactus'?5:l.kind==='rocket'?6:l.kind==='rock'?7:0});
     for(const u of this.units)if(u.alive&&u.team!==l.team&&dist(u.x,u.y,x,y)<rad+u.r)this.damage(u,l.dmg,l.owner,l.ch);
     this.hitTurretsIn(x,y,rad,l.dmg,l.owner);
     const tr=Math.ceil(rad/T)+1,cx=Math.floor(x/T),cy=Math.floor(y/T);
@@ -681,6 +686,7 @@ class World{
       else if(!this.ball){const c=(v,m)=>Math.min(m-T*1.5,Math.max(T*1.5,v));
         return{x:c(u.x+Math.cos(u.ang)*330-Math.sin(u.ang)*ai.strafe*70,this.MW*T),y:c(u.y+Math.sin(u.ang)*330+Math.cos(u.ang)*ai.strafe*70,this.MH*T),stop:50,call:true};}}
     if(this.mode==='ball'){const g=this.ballGoal(b);if(g)return g;}
+    if(this.boss){const g=this.reviveGoal(b);if(g)return g;}
     // Zonenkampf: Steht der Gegner kurz vor dem Sieg, wird nicht mehr zurückgezogen
     if(this.hold){if(this.hold.p[1-b.team]>80&&b.hp>b.maxHp*.15)ai.retreat=false;if(!ai.retreat)return this.zoneGoal(b);}
     if(ai.retreat){
@@ -719,10 +725,11 @@ class World{
         if(!u.alive||u.team===b.team||!this.visibleTo(u,b))continue;
         const d=dist(b.x,b.y,u.x,u.y);
         // Showdown: erst sammeln, dann kämpfen; Stärkeren gehen sie aus dem Weg (wer getroffen wird, wehrt sich aber)
-        const maxD=!sd?900:this.time-b.lastHit<2?650:this.time<bs.farm?220:u.hp*this.mult(u)>b.hp*this.mult(b)*1.15?320:560;
+        const maxD=this.boss?2000:!sd?900:this.time-b.lastHit<2?650:this.time<bs.farm?220:u.hp*this.mult(u)>b.hp*this.mult(b)*1.15?320:560;
         if(d>maxD)continue;
         let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
         if(this.ball&&this.ball.carrier===u)s*=.4;
+        if(u.npc===2)s=Math.max(20,s-40);else if(u.npc&&d<300)s*=.6;   // Kiesel, die nah sind, zuerst
         if(call){if(call.kind==='help')s=dist(call.u.x,call.u.y,u.x,u.y)+s*.35;else s*=.8;}
         if(this.teams&&bs.focus)for(const a of this.units)if(a!==b&&a.alive&&a.team===b.team&&a.ai.tgt===u){s*=.8;break;}
         if(s<bsc){bsc=s;best=u;}
@@ -758,17 +765,18 @@ class World{
     if(this.mode==='gems'&&ai.goal&&!ai.goal.box&&ai.goal.stop===4){const gd=dist(b.x,b.y,ai.goal.x,ai.goal.y);
       if(gd<260&&(!tg||dist(b.x,b.y,tg.x,tg.y)>gd+60))grab=ai.goal;}
     if(!carry&&ai.goal&&ai.goal.heal&&dist(b.x,b.y,ai.goal.x,ai.goal.y)<420)grab=ai.goal;   // Heilpilz holen, auch im Kampf
+    if(ai.goal&&ai.goal.revive)grab=ai.goal;   // besiegtem Mitspieler helfen
     if(carry){[mx,my]=carry;}
-    else if(grab){[mx,my]=this.steer(b,grab.x,grab.y);b.ang=Math.atan2(my,mx);
+    else if(grab){[mx,my]=grab.revive&&dist(b.x,b.y,grab.x,grab.y)<grab.stop?[0,0]:this.steer(b,grab.x,grab.y);if(mx||my)b.ang=Math.atan2(my,mx);
       if(tg&&b.ammo>=1&&ai.react<=0&&dist(b.x,b.y,tg.x,tg.y)<BR[b.type].range*.9&&(b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y))){
         this.attack(b,Math.atan2(tg.y-b.y,tg.x-b.x)+(R()-.5)*.3,tg.x,tg.y);ai.react=.6+R()*.5;}
     }else if(tg){
-      const dx=tg.x-b.x,dy=tg.y-b.y,d=Math.hypot(dx,dy)||1;
+      const dx=tg.x-b.x,dy=tg.y-b.y,dc=Math.hypot(dx,dy)||1,ux=dx/dc,uy=dy/dc,d=Math.max(1,dc-((tg.r||20)-20));   // d: bis zum Rand gerechnet, der Boss ist groß
       const clear=b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y);
       const want=br.range*br.want*(ai.call&&ai.call.kind==='attack'?.75:1);
       if(!clear||d>br.range*1.05){[mx,my]=this.steer(b,tg.x,tg.y);if(clear&&d<br.range*1.05){mx*=.6;my*=.6;}}
-      else{const f=d>want?1:(d<want*.6?-1:0);mx=dx/d*f+(-dy/d)*ai.strafe*.75;my=dy/d*f+(dx/d)*ai.strafe*.75;}
-      if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-dx/d+(-dy/d)*ai.strafe*.5;my=-dy/d+(dx/d)*ai.strafe*.5;}
+      else{const f=d>want?1:(d<want*.6?-1:0);mx=ux*f-uy*ai.strafe*.75;my=uy*f+ux*ai.strafe*.75;}
+      if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-ux-uy*ai.strafe*.5;my=-uy+ux*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95);
       if(d<rng&&b.ammo>=1&&ai.react<=0&&clear&&!(b.invis&&d>200)){
         const tt=b.type==='brocken'?.5+d/1600:d/br.bulletSpeed,lead=bs.lead;
@@ -810,6 +818,7 @@ class World{
       const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
       for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal')push(z.x,z.y,z.r+b.r+25,1);
       for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.t>bs.lobSee&&(l.id*7919+b.id*3571)%997/997<bs.lobDodge)push(l.x1,l.y1,l.rad+b.r+15,1.3);
+      if(this.boss)this.bossDodge(b,push,(x,y,w)=>{ax+=x*w;ay+=y*w;});
       if(ax||ay){const l=Math.hypot(ax,ay);mx=mx*.35+ax/l;my=my*.35+ay/l;}}
     if(this.mode==='showdown'&&this.time>this.gasStart-6){
       const s=this.safeHalf(),c=this.MW*T/2;
@@ -886,31 +895,34 @@ class World{
     for(const u of this.units){
       if(!u.alive){if(this.teams&&u.respawnAt>0&&t>=u.respawnAt)this.respawn(u);continue;}
       u.flash=Math.max(0,u.flash-dt);if(u.ox||u.oy){const k=u.epO!==u.ep?0:Math.exp(-dt*14);u.ox*=k;u.oy*=k;u.epO=u.ep;}
+      if(u.npc===2)u.stunUntil=0;   // betäuben kann ihn nur eine Mauer (boss.js)
       u.stun=t<u.stunUntil;u.slow=t<u.slowUntil;u.shield=t<u.shieldUntil;u.invis=t<u.invisUntil;u.haste=t<u.hasteUntil;u.guard=t<u.guardUntil;
       if(u.dash){
         const d=u.dash;u.x+=d.vx*dt;u.y+=d.vy*dt;this.collide(u);d.t-=dt;u.walk+=dt*30;
         for(const o of this.units)if(o!==u&&o.alive&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
-          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);const dd=dist(u.x,u.y,o.x,o.y)||1;o.x+=(o.x-u.x)/dd*55;o.y+=(o.y-u.y)/dd*55;o.ep++;this.collide(o);}
+          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;o.x+=(o.x-u.x)/dd*55;o.y+=(o.y-u.y)/dd*55;o.ep++;this.collide(o);}
         for(const tr of this.turrets.slice())if(tr.team!==u.team&&!d.hit.has(tr)&&dist(u.x,u.y,tr.x,tr.y)<u.r+24){d.hit.add(tr);this.damageTurret(tr,d.dmg);}
         const fx=u.x+Math.cos(u.ang)*28,fy=u.y+Math.sin(u.ang)*28,tx=Math.floor(fx/T),ty=Math.floor(fy/T);
         if(this.tile(tx,ty)===4&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u,d.ch);}
         if(d.t<=0){u.dash=null;u.ep++;}
       }else if(!u.stun){
         if(u.remote&&!u.away&&t-(u.lastRemote??t)>3.5){u.away=true;u.ai.tgt=u.ai.goal=null;u.ai.think=0;}   // Handy gesperrt oder Verbindung weg: der Bot übernimmt so lange
-        if(u.dummy)this.dummyBot(u,dt);
+        if(u.npc)this.npcBot(u,dt);
+        else if(u.dummy)this.dummyBot(u,dt);
         else if(u.isBot||u.away)this.bot(u,dt);
         else if(!u.remote||t-(u.lastRemote??-9)<.2)this.moveUnit(u,u.ctrl.mx,u.ctrl.my,dt);   // Gäste laufen zwischen zwei Meldungen in ihrer Richtung weiter
         else u.vx=u.vy=0;
       }else{u.vx=u.vy=0;}
       if(!u.alive)continue;
       {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*(u.isBot?this.bs.reload:1)));}
-      if(t-u.lastHit>3&&t-u.lastAtk>3&&u.hp<u.maxHp&&!u.burn)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.13*dt);
+      if(!u.npc&&t-u.lastHit>3&&t-u.lastAtk>3&&u.hp<u.maxHp&&!u.burn)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.13*dt);
       if(u.burn){if(t>u.burn.until)u.burn=null;else{u.burnT+=dt;if(u.burnT>=.5){u.burnT=0;this.damage(u,u.burn.dps*.5,u.burn.src,u.burn.ch);}}}
       u.burning=!!u.burn;
       if(this.mode==='showdown'&&(Math.abs(u.x-cx)>sh||Math.abs(u.y-cy)>sh)){
         u.gasT+=dt;if(u.gasT>=.5){u.gasT=0;this.damage(u,500+Math.floor((t-this.gasStart)/20)*150,null);}
       }else u.gasT=0;
       if(!u.alive)continue;
+      if(u.npc){u.inBush=false;u.reveal=true;continue;}   // sammelt nichts ein und versteckt sich nicht
       for(const p of this.pickups){
         if(p.taken||p.t<.35||dist(u.x,u.y,p.x,p.y)>u.r+18)continue;
         if(p.kind==='heal'&&u.hp>=u.maxHp)continue;   // volle Lebenspunkte: Pilz bleibt für andere stehen
@@ -982,6 +994,7 @@ class World{
       return;
     }
     this.timeLeft-=dt;
+    if(this.boss){this.bossRules(dt);return;}
     if(this.mode==='gems'){
       this.mineT-=dt;
       if(this.mineT<=0){this.mineT=7;this.toss('gem',this.MW*T/2,this.MH*T/2,R()*6.28,120+R()*90);this.ev('gemspawn',{});}
@@ -1012,11 +1025,12 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
-    res.units=this.units.map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,heal:u.healN,gem:u.gemN}));
+    res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,heal:u.healN,gem:u.gemN,rev:u.revN}));
+    if(this.boss){const b=this.boss.u;res.boss={lvl:this.lvl,hp:Math.ceil(b.hp/b.maxHp*100),sec:Math.max(0,Math.round(this.time-BOSS.intro))};}
     if(res.winTeam===undefined)res.winTeam=-1;
     this.result=res;this.ev('over',{});
     // Schluss-Emotes der Bots: Sieger jubeln, Verlierer weinen oder gratulieren
-    for(const u of this.units)if(u.isBot&&u.alive&&R()<.6)this.ev('emo',{id:u.id,i:!this.teams||res.winTeam===u.team?(R()<.6?0:5):res.winTeam===-1?5:(R()<.6?3:5)});
+    for(const u of this.units)if(u.isBot&&!u.npc&&u.alive&&R()<.6)this.ev('emo',{id:u.id,i:!this.teams||res.winTeam===u.team?(R()<.6?0:5):res.winTeam===-1?5:(R()<.6?3:5)});
   }
 
   /* ---------- Netz-Schnappschuss ---------- */
@@ -1024,7 +1038,7 @@ class World{
     const r=Math.round;
     return{
       tm:+this.time.toFixed(3),
-      u:this.units.map(u=>[u.id,r(u.x+(u.ox||0)),r(u.y+(u.oy||0)),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
+      u:this.units.filter(u=>u.npc!==1||u.alive).map(u=>[u.id,r(u.x+(u.ox||0)),r(u.y+(u.oy||0)),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
         (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0),
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist
       b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.dist),r(b.max)];if(b.tag)a.push(b.owner.id,b.tag);return a;}),
@@ -1034,6 +1048,7 @@ class World{
       tr:this.turrets.map(t=>[t.id,r(t.x),r(t.y),r(t.ang*100),r(t.hp),r(t.maxHp),t.team]),
       bl:this.ball?[r(this.ball.x),r(this.ball.y),this.ballCarrierId(),r(this.ball.vx),r(this.ball.vy)]:null,
       hd:this.hold?[r(this.hold.x),r(this.hold.y),this.hold.own,this.hold.cont?1:0,this.hold.next?1:0,r(this.hold.nx),r(this.hold.ny),r(this.hold.left*10),r(this.hold.p[0]*10),r(this.hold.p[1]*10)]:null,
+      bo:this.boss?this.bossSnap():null,
       sc:this.score.slice(),cd:this.countdown?[this.countdown.team,r(this.countdown.left*10)]:null,tl:r(this.timeLeft*10)
     };
   }

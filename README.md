@@ -1,6 +1,6 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 5 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf), Trainingsplatz, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
+Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
@@ -8,6 +8,13 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 
 ## Mit Freunden spielen
 *Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Freie Plätze füllen Bots. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
+
+## Bosskampf
+Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone. Allein mit zwei Bots oder mit bis zu fünf Freunden.
+- Rote Flächen am Boden zeigen, wo er gleich zuschlägt. Rechtzeitig weg, und ihr bleibt heil.
+- Rennt er gegen eine Mauer, ist er betäubt und nimmt mehr Schaden. Also hinlocken!
+- Wer am Boden liegt, kommt sofort zurück, wenn sich ein Mitspieler kurz in den grünen Kreis stellt.
+- Die Bot-Stufe (1 bis 10) bestimmt auch, wie stark er ist. Für jede Stufe, die du zum ersten Mal schaffst, gibt es 40 Münzen extra.
 
 ## Münzen, Skins und Tagesaufgaben
 - Jede Runde bringt Münzen, ein Sieg mehr als eine Niederlage. Mit Freunden gibt es ein Viertel extra.
@@ -29,4 +36,4 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

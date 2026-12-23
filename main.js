@@ -73,6 +73,7 @@ function modeIcon(cv,mode){
   else if(mode==='zone'){g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.ellipse(0,13,23,10,0,0,7);g.stroke();g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-3,14);g.lineTo(-3,-24);g.stroke();
     g.fillStyle='#fff';g.beginPath();g.moveTo(-1,-26);g.lineTo(21,-18);g.lineTo(-1,-7);g.closePath();g.fill();}
   else if(mode==='training'){for(const[r,c]of[[24,'#fff'],[17.5,'#e8402f'],[11,'#fff'],[5,'#e8402f']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();}
+  else if(mode==='boss'){g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});}
   else{g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);}
   g.restore();
 }
@@ -263,8 +264,8 @@ function renderModes(){
     d.style.background=`linear-gradient(${m.color},${m.color}aa 60%,#2a1d63)`;
     const cv=document.createElement('canvas');cv.width=180;cv.height=180;d.append(cv);modeIcon(cv,k);
     const n=document.createElement('div');n.className='n';n.textContent=m.name;const s=document.createElement('div');s.className='s';s.textContent=m.short;
-    if((k==='zone'||k==='training')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.append(w);}
-    const p=document.createElement('p');p.textContent=m.desc;d.append(n,s,p);
+    if((k==='boss'||k==='training')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.append(w);}
+    const p=document.createElement('p'),top=k==='boss'?Math.max(0,...Object.keys(P.boss||{}).map(Number)):0;p.textContent=m.desc+(top?' Geschafft bis Stufe '+top+'.':'');d.append(n,s,p);
     d.setAttribute('role','button');d.setAttribute('aria-label',m.name+': '+m.short);
     d.onclick=()=>{if(k==='training'){tryFullscreen();startTraining();return;}P.mode=k;save();back();};g.append(d);}
 }
@@ -333,7 +334,7 @@ function stickAim(s,range){const dx=s.x-s.ox,dy=s.y-s.oy,l=Math.hypot(dx,dy);ret
 function autoAim(sup){
   const me=S.me,v=S.view,range=BR[me.type].range*(sup?1.15:1.05);let best=null,bd=range;
   if(carrying()){const gx=v.MW*T/2,gy=me.team===0?T*.4:v.MH*T-T*.4;return{a:Math.atan2(gy-me.y,gx-me.x),d:dist(me.x,me.y,gx,gy)};}
-  for(const u of v.units){if(!u.alive||u.id===me.id||(v.teams&&u.team===me.team)||!v.visibleTo(u,me))continue;const d=dist(me.x,me.y,u.x,u.y);if(d<bd){bd=d;best=u;}}
+  for(const u of v.units){if(!u.alive||u.id===me.id||(v.teams&&u.team===me.team)||!v.visibleTo(u,me))continue;const d=dist(me.x,me.y,u.x,u.y)-((u.r||20)-20);if(d<bd){bd=d;best=u;}}   // bis zum Rand gerechnet: der Boss ist groß
   if(!best)for(const t of v.turrets){if(t.team===me.team)continue;const d=dist(me.x,me.y,t.x,t.y);if(d<bd){bd=d;best=t;}}
   if(best)return{a:Math.atan2(best.y-me.y,best.x-me.x),d:bd};
   if(v.mode==='showdown'){let bx=null,bb=range;const cx=Math.floor(me.x/T),cy=Math.floor(me.y/T),R=Math.ceil(range/T);
@@ -405,6 +406,7 @@ function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0},extra);
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
+  if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   ui.tut=false;ui.glow=null;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -412,6 +414,8 @@ function beginGame(view,me,kind,extra={}){
   ui.banner={text:'LOS!',sub:first?MODES[view.mode].goal:view.mapName||'',color:'#ffd23f',life:first?3:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');Music.setIntensity(0);Music.play('battle',{theme:view.theme});requestWake();
 }
+const small=()=>Math.min(W,H)<500;
+const endWait=r=>r.boss&&r.winTeam===0?2900:1600;   // den Zusammenbruch des Bosses darf man auskosten
 function camTarget(){
   const v=S.view,me=S.me;
   if(me.alive||v.teams){ui.spectating=false;return me;}
@@ -432,19 +436,20 @@ function stepGame(dt){
       const tc=v.tileChanges.splice(0);if(tc.length)renderer.buildMini();
       if(S.kind==='host'){S.pendEv.push(...evs.filter(e=>e.k!=='over'));S.pendTC.push(...tc);hostNet(dt);}
       me.respawnIn=me.respawnAt?me.respawnAt-v.time:0;
-      if(v.over&&!S.endAt){S.endAt=performance.now()+1600;S.result=v.result;
+      if(v.over&&!S.endAt){S.endAt=performance.now()+endWait(v.result);S.result=v.result;
         if(S.kind==='host'){hostNet(0,true);L.net.broadcast({t:'end',result:v.result});}}
     }
   }else{fx.hitstop=0;clientStep(dt);}
   fx.update(dt);
   if(!S)return;
+  if(ui.hint&&fx.tip)fx.tip.life=fx.tip.max;   // Tipps warten, bis die Hilfe zur Steuerung weg ist (beides steht unten)
   if(fx.banner){ui.banner=fx.banner;fx.banner=null;}
   // Super bereit: einmal deutlich melden
   const rdy=me.alive&&me.sup>=1;
   if(rdy&&!S.supReady){fx.text(me.x,me.y-84,'SUPER BEREIT!','#ffd23f',true,'st'+me.id);Audio.play('ready',.8);AC.vibrate(40);}
   S.supReady=rdy;
   // Schlussphase: Musik wird schneller (letzte 30 s, Edelstein-Countdown, letztes Duell im Showdown)
-  Music.setIntensity(!v.over&&((v.teams&&v.timeLeft<30)||v.extra||v.countdown||(v.hold&&Math.max(...v.score)>=80)||(!v.teams&&v.units.filter(u=>u.alive).length<=2))?1:0);
+  Music.setIntensity(!v.over&&((v.teams&&v.timeLeft<30)||v.extra||v.countdown||(v.boss&&v.boss.ph>1)||(v.hold&&Math.max(...v.score)>=80)||(!v.teams&&v.units.filter(u=>u.alive).length<=2))?1:0);
   // Herzschlag bei wenig Leben
   if(me.alive&&me.hp<me.maxHp*.35&&!v.over){S.beatT=(S.beatT||0)-dt;if(S.beatT<=0){S.beatT=.85;Audio.play('beat',.7);}}else S.beatT=0;
   if(ui.banner){ui.banner.life-=dt;if(ui.banner.life<=0)ui.banner=null;}
@@ -455,11 +460,20 @@ function stepGame(dt){
   if(t===me&&me.alive&&!S.paused){
     if(!touchMode&&mouse.seen){lx=clamp((mouse.x-W/2)/cam.scale*.22,-170,170);ly=clamp((mouse.y-H/2)/cam.scale*.22,-120,120);}
     else if(sticks.aim&&performance.now()-sticks.aim.t0>250){const a=stickAim(sticks.aim,1);if(a.l>20){const r=Math.min(BR[me.type].range,650)*.28;lx=Math.cos(a.a)*r;ly=Math.sin(a.a)*r;}}}
+  // Bosskampf: Die Kamera schaut zum Boss hin, damit man ihn und seine Warnflächen kommen sieht. Die eigene Figur bleibt dabei gut im Bild. Am Anfang zeigt sie, wie er aufwacht
+  if(v.boss&&t===me){const B=v.boss,b=B.u,q=Math.min(1,dt*(B.st==='intro'?9:2.6)),wake=B.st==='intro'&&B.t<1.8,hh=H/2/cam.scale;if(b.alive||S.bx===undefined){S.bx=(S.bx??b.x)+(b.x-(S.bx??b.x))*q;S.by=(S.by??b.y)+(b.y-(S.by??b.y))*q;}
+    // Platz bis zum Bildrand: oben liegt die Leiste mit seinem Leben, am Handy liegen an den Seiten die Daumen
+    const mx=Math.max(0,touchMode?W*.2/cam.scale:W/2/cam.scale-190),up=Math.max(0,hh-(66+inset.t)/cam.scale-78),dn=Math.max(0,hh-(wake||small()?105:140)),f=wake?.8:.45;
+    lx=clamp(lx*.5+(S.bx-me.x)*f,-mx,mx);ly=clamp(ly*.5+(S.by-me.y)*f,-dn,up);
+    // Höhe der Kamera: Beim Aufwachen passt er unter der Leiste ganz ins Bild, danach geht sie näher heran. Ist er weit weg, geht sie langsam wieder etwas höher
+    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(dy*1.05+250,540,700);
+    S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705?2.4:1.2));}
   if(S.tut)ly=ly*.4-ui.tutH/2/cam.scale;   // Einführung: der Kasten oben verdeckt sonst die Puppen
   cam.x+=(t.x+lx-cam.x)*k;cam.y+=(t.y+ly-cam.y)*k;
   // Zoom: die lange Seite zeigt etwa 1000 (Team) bzw. 1150 (Showdown) Pixel der Welt. Auf sehr breiten Handys quer
   // wäre der Blick nach oben/unten sonst zu kurz, deshalb zeigt die kurze Seite immer mindestens 480 bzw. 520 Pixel (10–11 Kacheln)
-  cam.scale=Math.min(Math.max(W,H)/(v.teams?1000:1150),Math.min(W,H)/(v.teams?480:520));
+  const wide=!v.teams||!!v.boss;   // Boss: weiter weg, damit man seine Warnflächen ganz sieht
+  cam.scale=Math.min(Math.max(W,H)/(wide?1150:1000),Math.min(W,H)/(v.boss?S.vh||600:wide?520:480));
   // In der Torjagd darf die Kamera weiter über den Rand, damit die Tore nicht unter der Anzeige oben verschwinden
   const hw=W/2/cam.scale,hh=H/2/cam.scale,mw=v.MW*T,mh=v.MH*T,pad=T*.5,padY=v.mode==='ball'?T*2.2:pad;
   cam.x=mw+2*pad<=2*hw?mw/2:clamp(cam.x,hw-pad,mw-hw+pad);cam.y=mh+2*padY<=2*hh?mh/2:clamp(cam.y,hh-padY,mh-hh+padY);
@@ -467,7 +481,7 @@ function stepGame(dt){
 }
 function drawGame(time){
   const v=S.view;
-  ui.touch=touchMode;ui.superTouch=superTouch;ui.cam=cam;ui.pauseH=56+inset.t+(W<=560?56:0);ui.insetB=inset.b;
+  ui.touch=touchMode;ui.superTouch=superTouch;ui.cam=cam;ui.pauseH=56+inset.t+(W<=560?56:0);ui.insetB=inset.b;ui.insetT=inset.t;ui.insetL=inset.l;ui.insetR=inset.r;ui.leftW=inset.l+(W<=560?56:112);
   superBtn.x=W-inset.r-(touchMode?84:72);superBtn.y=H-inset.b-(touchMode?Math.min(205,H*.47):72);
   const nar=W<520;   // Hochformat: Kreise an den Rand, sonst liegen sie übereinander
   ui.moveHome={x:inset.l+(nar?80:110),y:H-inset.b-110};ui.aimHome={x:W-inset.r-(nar?80:210),y:H-inset.b-(nar?110:100)};
@@ -496,7 +510,8 @@ function startOffline(opt={}){
   if(!isUnlocked(P.sel))P.sel='funke';
   const mode=P.mode,me={name:P.name,brawler:P.sel,skin:mySkin(P.sel),team:0,pid:'me'};let players;
   const taken=[P.name],usedB=[P.sel];
-  if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
+  if(MODES[mode].coop)players=[me,...botPlayers(2,0,taken,usedB)];   // Bosskampf: alle in einem Team
+  else if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
   else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme||pickTheme()});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',localActs(w));
@@ -577,7 +592,7 @@ $('pauseTut').onclick=()=>{$('pause').classList.remove('on');Music.duck(false);i
 $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const s0=S;
   if(S.view.mode==='training'){endTraining();return;}
   if(S.kind==='offline'){const v=S.view,me=S.me;let d;
-    if(v.mode==='showdown'){const rank=me.alive?v.units.filter(u=>u.alive).length:me.rank||6;d=AC.SD_TROPHIES[clamp(rank,1,6)-1];}else d=AC.TEAM_TROPHIES.loss;
+    if(v.mode==='showdown'){const rank=me.alive?v.units.filter(u=>u.alive).length:me.rank||6;d=AC.SD_TROPHIES[clamp(rank,1,6)-1];}else d=v.boss?AC.bossTrophies(false):AC.TEAM_TROPHIES.loss;
     // Sicherheitsfrage, weil Aufgeben Trophäen kostet (das Spiel bleibt solange angehalten)
     if(d<0&&P.trophies>0&&!(await confirmBox('Wirklich aufgeben?\nDu verlierst dann '+Math.min(-d,P.trophies)+' Trophäen.'))){if(S===s0)openPause();return;}
     if(S!==s0)return;
@@ -587,6 +602,7 @@ $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const
   else leaveRoom();};
 
 /* ================= Ergebnis ================= */
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0');
 function applyTrophies(type,d){
   const before=AC.BRAWLER_KEYS.filter(k=>P.trophies>=BR[k].unlock);
   P.trophies=Math.max(0,P.trophies+d);P.bt[type]=Math.max(0,(P.bt[type]||0)+d);save();
@@ -596,6 +612,7 @@ function showResult(res){
   const meId=S.me.id,kind=S.kind,me=res.units.find(u=>u.id===meId)||{team:0,rank:6,type:S.me.type};
   let title,d,win=false,sub=MODES[res.mode].name;
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
+  else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe '+b.lvl+' · '+(win?'in '+mmss(b.sec):'Groll hatte noch '+b.hp+' %');}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
   P.games++;if(win)P.wins++;
   const t0=P.trophies,unl=applyTrophies(me.type,d);d=P.trophies-t0;   // echte Änderung (unter 0 kann man nicht fallen)
@@ -603,19 +620,20 @@ function showResult(res){
   const mvp=AC.mvpOf(res);
   // Münzen für die Runde und Fortschritt bei den Tagesaufgaben
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,kind==='client'?L&&L.lvl:P.settings.lvl,friends);
-  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId});P.coins+=coins+day.coins;save();
+  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId});P.coins+=coins+day.coins;const rec=res.boss&&win?AC.bossWin(P,res.boss):null;save();
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' Trophäen</span> · <span class="co">+'+coins+' '+COIN+'</span><small>gesamt '+P.trophies+' Trophäen · '+num(P.coins)+' Münzen</small>';
   const rt=$('rTasks');rt.textContent='';for(const t of day.list)if(t.moved)rt.append(taskRow(t));
   if(day.all){const a=document.createElement('span');a.className='task done fresh';a.innerHTML='<span>Alle drei Tagesaufgaben geschafft!</span><span class="tv">+'+AC.COINS.allTasks+' '+COIN+'</span>';rt.append(a);}
   setTimeout(()=>Audio.play(day.coins?'task':'coin'),win?1150:900);
-  $('rUnlock').textContent=(unl.length?'Neu freigeschaltet: '+unl.map(k=>BR[k].name).join(', ')+'! ':'')+(mvp&&mvp.id===meId?'⭐ Du warst der beste Spieler der Runde!':'');
+  $('rUnlock').textContent=(rec&&rec.first?'Stufe '+res.boss.lvl+' zum ersten Mal besiegt: +'+rec.coins+' Münzen! ':rec&&rec.fast?'Neue Bestzeit auf Stufe '+res.boss.lvl+' (vorher '+mmss(rec.old)+')! ':'')+(unl.length?'Neu freigeschaltet: '+unl.map(k=>BR[k].name).join(', ')+'! ':'')+(mvp&&mvp.id===meId?'⭐ Du warst der beste Spieler der Runde!':'');
   const tb=$('rTable');tb.textContent='';
   const isBall=res.mode==='ball',isZone=res.mode==='zone';
-  const hr=document.createElement('tr');for(const h of[res.mode==='showdown'?'Platz':'Team','Name','Brawler',...(isBall?['Tore']:isZone?['Zone']:[]),'Besiegt','Tode',...(isBall||isZone?[]:['Schaden'])])hr.append(Object.assign(document.createElement('th'),{textContent:h}));tb.append(hr);
-  const rows=res.units.slice().sort(res.mode==='showdown'?(a,b)=>(a.rank||1)-(b.rank||1):(a,b)=>(a.team!==me.team)-(b.team!==me.team)||(b.goals||0)-(a.goals||0)||b.kills-a.kills);   // eigenes Team zuerst
+  const hr=document.createElement('tr');for(const h of res.boss?['Name','Brawler','Schaden','Gerettet','Tode']:[res.mode==='showdown'?'Platz':'Team','Name','Brawler',...(isBall?['Tore']:isZone?['Zone']:[]),'Besiegt','Tode',...(isBall||isZone?[]:['Schaden'])])hr.append(Object.assign(document.createElement('th'),{textContent:h}));tb.append(hr);
+  const rows=res.units.slice().sort(res.boss?(a,b)=>b.dmg-a.dmg:res.mode==='showdown'?(a,b)=>(a.rank||1)-(b.rank||1):(a,b)=>(a.team!==me.team)-(b.team!==me.team)||(b.goals||0)-(a.goals||0)||b.kills-a.kills);   // eigenes Team zuerst
   for(const u of rows){const tr=document.createElement('tr');if(u.id===meId)tr.className='me';
     const c0=document.createElement('td');if(res.mode==='showdown')c0.textContent=u.live?'lebt':'#'+(u.rank||1);else{c0.textContent=u.team===me.team?'Dein Team':'Gegner';c0.className=u.team===me.team?'t0':'t1';}
-    tr.append(c0);for(const v of[u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':''),BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
+    if(!res.boss)tr.append(c0);const nm=u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':'');
+    for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
   $('rAgain').style.display=kind==='offline'?'':'none';
   $('rNext').textContent=kind==='offline'?'MENÜ':'ZUR LOBBY';
   // Fanfare frei stehen lassen, danach wieder die Menü-Musik
@@ -632,24 +650,24 @@ function lobbyPlayersView(){return L.players;}
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
   $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;$('lModeShort').textContent=MODES[m].short+' · Bots Stufe '+(host?P.settings.lvl:(L.lvl||'?'))+(host?' · tippen zum Wechseln':'');modeIcon($('lModeIcon'),m);
-  $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams?'':'none';
+  $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams&&!MODES[m].coop?'':'none';
   const list=$('plist');list.textContent='';
-  const ps=L.players.slice(),teams=MODES[m].teams;
-  const ordered=teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
+  const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
+  const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
   for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
-    if(p){d.className='pl '+(MODES[m].teams?(p.team===1?'t1':''):'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
+    if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
       const t=document.createElement('div');const n=document.createElement('div');n.className='n';n.textContent=p.name;const s=document.createElement('div');s.className='s';
-      s.textContent=BR[p.brawler].name+(p.pid===L.myPid?' · Du':'')+(p.host?' · Gastgeber':'')+(MODES[m].teams?(p.team===0?' · Blau':' · Rot'):'');t.append(n,s);d.append(t);}
-    else{d.className='pl empty'+(teams?(ordered[i].team===1?' t1':''):' sd');d.textContent='Freier Platz (Bot)';}
+      s.textContent=BR[p.brawler].name+(p.pid===L.myPid?' · Du':'')+(p.host?' · Gastgeber':'')+(teams?(p.team===0?' · Blau':' · Rot'):'');t.append(n,s);d.append(t);}
+    else{d.className='pl empty'+(teams?(ordered[i].team===1?' t1':''):coop?'':' sd');d.textContent=ordered[i].free?'Freier Platz':'Freier Platz (Bot)';}
     list.append(d);}
   const humans=L.players.length;
-  $('lStatus').textContent=host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. Freie Plätze bekommen Bots.'):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …';
+  $('lStatus').textContent=host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':'Freie Plätze bekommen Bots.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …';
 }
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
   const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:P.settings.lvl,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
-function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
-function reteam(){const c=[0,0];for(const p of L.players){if(!MODES[L.mode].teams){p.team=0;continue;}if(c[p.team]>=3||p.team===undefined)p.team=c[0]<=c[1]?0:1;c[p.team]++;}}
+function autoTeam(){if(MODES[L.mode].coop)return 0;const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
+function reteam(){const c=[0,0];for(const p of L.players){if(!MODES[L.mode].teams||MODES[L.mode].coop){p.team=0;continue;}if(c[p.team]>=3||p.team===undefined)p.team=c[0]<=c[1]?0:1;c[p.team]++;}}
 
 let creating=false;
 /* again={code,mode}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
@@ -750,7 +768,7 @@ function hostMsg(pid,m){
       if(S&&S.kind==='host'&&!S.view.over)seatGuest(q);
       broadcastLobby();return;}
     case 'pick':if(p&&BR[m.brawler]&&!S){p.brawler=m.brawler;p.skin=AC.validSkin(m.brawler,m.skin);broadcastLobby();}return;
-    case 'team':if(p&&!S&&MODES[L.mode].teams){const o=1-p.team;if(L.players.filter(x=>x.team===o).length<3){p.team=o;broadcastLobby();}}return;
+    case 'team':if(p&&!S&&MODES[L.mode].teams&&!MODES[L.mode].coop){const o=1-p.team;if(L.players.filter(x=>x.team===o).length<3){p.team=o;broadcastLobby();}}return;
     case 'p':L.net.fast(pid,{t:'P',c:m.c});return;
     case 'bye':hostLeave(pid);return;
   }
@@ -779,8 +797,8 @@ function startMsg(w,u,how){
 function seatGuest(p){
   const w=S.view;let u=p.tok&&w.units.find(x=>x.isBot&&x.tok===p.tok);const back=!!u;
   if(!u){const hum=t=>w.units.filter(x=>x.team===t&&!x.isBot).length;
-    u=w.units.filter(x=>x.isBot&&(w.teams||x.alive)).sort((a,b)=>(a.tok?1:0)-(b.tok?1:0)||(w.teams?hum(a.team)-hum(b.team):0)||b.hp-a.hp)[0];}
-  if(!u)return;   // Showdown ohne lebende Bots: in der Lobby auf die nächste Runde warten
+    u=w.units.filter(x=>x.isBot&&!x.npc&&(w.teams||x.alive)).sort((a,b)=>(a.tok?1:0)-(b.tok?1:0)||(w.teams?hum(a.team)-hum(b.team):0)||b.hp-a.hp)[0];}
+  if(!u)return;   // Showdown ohne lebende Bots oder Bosskampf ohne Bots: in der Lobby auf die nächste Runde warten
   u.tok=p.tok;u.pid=p.pid;u.name=p.name;u.isBot=false;u.remote=true;u.away=false;u.sq=u.lq=0;u.maxAmmo=3;u.lastRemote=w.time+4;u.ctrl.mx=u.ctrl.my=0;u.ep++;
   if(w.teams)p.team=u.team;
   S.uOf[p.pid]=u;tellWho(u);L.net.send(p.pid,startMsg(w,u,back?'back':'join'));
@@ -791,7 +809,8 @@ function hostStart(){
   const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,skin:p.skin,team:p.team,pid:p.pid,remote:p.pid!=='host'}));
   let players;
   const taken=humans.map(h=>h.name),usedB=humans.map(h=>h.brawler);
-  if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);
+  if(MODES[mode].coop)players=[...humans,...botPlayers(Math.max(0,3-humans.length),0,taken,usedB)];
+  else if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);
     players=[...humans,...botPlayers(3-c[0],0,taken,usedB),...botPlayers(3-c[1],1,taken,usedB)];}
   else{players=[...humans,...botPlayers(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:pickTheme()});
@@ -843,7 +862,7 @@ function clientMsg(_,m){
     case 's':if(S&&S.kind==='client')S.view.apply(m);return;
     case 'v':if(S&&S.kind==='client'){const v=S.view;v.tiles(m.tc);if(v.dirty){v.dirty=false;renderer.buildMini();}
       if(m.ev)fx.process(m.ev.filter(e=>e.o!==S.me.id),v,S.me,Audio);}return;   // o: Effekte eigener Aktionen hat der Gast schon gezeigt
-    case 'end':if(S&&S.kind==='client'&&!S.endAt){S.result=m.result;S.endAt=performance.now()+1600;S.view.over=true;}return;
+    case 'end':if(S&&S.kind==='client'&&!S.endAt){S.result=m.result;S.endAt=performance.now()+endWait(m.result);S.view.over=true;}return;
   }
 }
 /* „mit Anna und Ben“ (echte Mitspieler im Team), sonst „gegen Anna“ */

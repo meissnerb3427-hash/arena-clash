@@ -3,11 +3,12 @@
    - Die eigene Figur läuft sofort, eigene Schüsse und Supers erscheinen sofort (gleicher Code und gleicher Zufall wie beim Gastgeber, siehe World.withShot).
    - Mitspieler werden einen Wimpernschlag in der Vergangenheit gezeigt (Puffer, passt sich der Leitung an), dafür bewegen sie sich gleichmäßig.
    - Gegnerische Geschosse werden bis zu dem Moment vorausgerechnet, in dem die eigene Bewegung beim Gastgeber ankommt: Was hier vorbeifliegt, trifft auch dort nicht.
+     Dasselbe gilt für den Boss (Bosskampf) und seine Warnflächen am Boden.
    Kein DOM, läuft auch in Node (tests/lag.cjs). Alle Zeiten hier in Millisekunden, dt in Sekunden. */
 (function(){
 'use strict';
 const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC;
-const T=AC.T,BR=AC.BRAWLERS,MODES=AC.MODES,clamp=AC.clamp,dist=AC.dist,W=AC.World.prototype;
+const T=AC.T,BR=AC.BRAWLERS,MODES=AC.MODES,BOSS=AC.BOSS,clamp=AC.clamp,dist=AC.dist,W=AC.World.prototype;
 const CATCH=.14;        // so lange (s) dürfen neue Geschosse aufholen, damit sie sichtbar aus der Waffe kommen
 const MAX_LEAD=220;     // weiter wird nicht vorausgerechnet
 /* Diese Supers wirken nur beim Gastgeber (Flächen, Turm, Schutz) und erscheinen mit dessen Antwort */
@@ -47,11 +48,13 @@ class ClientView{
     this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;this.mapName=m.mn||'';
     this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;
     this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,skin:AC.validSkin(r.type,r.skin),team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,h:[],ex:0,ey:0,ang:0,hp:BR[r.type].hp,maxHp:BR[r.type].hp,
-      ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,kills:0,walk:0,vx:0,vy:0,r:20,respawnIn:0,ctrl:{mx:0,my:0}}));
+      ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,kills:0,walk:0,vx:0,vy:0,r:BR[r.type].r||20,npc:BR[r.type].npc||0,rev:0,respawnIn:0,ctrl:{mx:0,my:0}}));
     this.byId=new Map(this.units.map(u=>[u.id,u]));this.me=this.byId.get(m.you)||this.units[0];
     this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.time=m.tm||0;this.timeLeft=MODES[m.mode].time;
     this.ball=m.mode==='ball'?{x:m.MW*T/2,y:m.MH*T/2,tx:m.MW*T/2,ty:m.MH*T/2,vx:0,vy:0,ox:0,oy:0,c:0,jump:false}:null;
     this.hold=m.mode==='zone'?{x:m.MW*T/2,y:m.MH*T/2,r:AC.ZONE.r,own:-1,cont:false,p:[0,0],next:false,nx:0,ny:0,left:AC.ZONE.first}:null;
+    const bu=this.units.find(u=>u.npc===2);
+    this.boss=bu?{u:bu,st:'intro',t:0,dur:BOSS.intro,ph:0,ang:Math.PI/2,cnt:0,sx:bu.x,sy:bu.y,tx:bu.x,ty:bu.y,ex:0,ey:0,vx:0,vy:0,hx:bu.x,hy:bu.y,rt:0}:null;
     this.score=[0,0];this.countdown=null;this.over=false;this.boxHp=null;this.dirty=false;
     this.clock=new NetClock();this.rtt=60;this.lastRt=0;this.lastAt=this.now();this.snapN=0;
     this.fly=new Map();this.flyL=new Map();        // fremde Geschosse und Würfe nach Kennung
@@ -97,12 +100,14 @@ class ClientView{
     const base=clamp(this.clock.head(now)-s.rt,0,400);   // so alt ist dieser Schnappschuss verglichen mit dem schnellsten
     this.time=s.tm+base/1000;this.score=s.sc;this.countdown=s.cd?{team:s.cd[0],left:s.cd[1]/10}:null;this.timeLeft=s.tl/10;
     this.pend=this.pend.filter(p=>now-p.t<2500);
+    if(s.bo&&this.boss)this.setBoss(s.bo,base);
     for(const a of s.u){const o=this.byId.get(a[0]);if(!o)continue;const f=a[9],was=o.alive;
       o.hp=a[4];o.maxHp=a[5];o.ammo=a[6]/20;o.sup=a[7]/100;o.cubes=a[8];o.alive=!!(f&1);o.dash=!!(f&2);o.stun=!!(f&4);o.slow=!!(f&8);o.burning=!!(f&16);
       o.inBush=!!(f&32);o.reveal=!!(f&64);o.shield=!!(f&128);if(f&256)o.flash=.09;o.invis=!!(f&512);o.haste=!!(f&1024);o.guard=!!(f&2048);o.away=!!(f&4096);
       o.gems=a[10];o.bounty=a[11];o.kills=a[13];o.respawnIn=a[14]/10;o.rank=a[15]||0;
-      if(o===this.me)this.applyMe(o,a,was);else this.applyUnit(o,a,s.rt,was);
+      if(o===this.me)this.applyMe(o,a,was);else if(o.npc===2)this.moveBoss(o,a,s.rt,base);else this.applyUnit(o,a,s.rt,was);
     }
+    if(this.boss){const here=new Set(s.u.map(a=>a[0]));for(const o of this.units)if(o.npc===1&&!here.has(o.id))o.alive=false;}   // Kiesel, die gerade nicht mitspielen, schickt der Gastgeber nicht mit
     this.setBullets(s.b,base);this.setLobs(s.l,base);this.setZones(s.z,base);this.setPickups(s.p);
     this.turrets=s.tr.map(t=>({id:t[0],x:t[1],y:t[2],ang:t[3]/100,hp:t[4],maxHp:t[5],team:t[6],r:18}));this.sim.turrets=this.turrets;
     if(s.hd&&this.hold){const h=this.hold,a=s.hd;h.x=a[0];h.y=a[1];h.own=a[2];h.cont=!!a[3];h.next=!!a[4];h.nx=a[5];h.ny=a[6];h.left=a[7]/10;h.p=[a[8]/10,a[9]/10];}
@@ -128,18 +133,18 @@ class ClientView{
     if(o.alive&&Math.hypot(dx,dy)<130){o.ox=(o.ox||0)+dx;o.oy=(o.oy||0)+dy;}else o.ox=o.oy=0;
   }
   applyUnit(o,a,rt,was){
-    const h=o.h,t=this.clock.t,p0=h.length&&was&&o.alive?this.sample(h,t):null;
+    const h=o.h,t=this.clock.t,p0=h.length&&was&&o.alive?this.sample(h,t,o.r):null;
     if(!was&&o.alive)h.length=0;
     h.push([rt,a[1],a[2],a[3]/100]);if(h.length>24)h.shift();
     o.ep=a[12];
-    if(p0){const p1=this.sample(h,t),dx=p0[0]-p1[0],dy=p0[1]-p1[1];if(Math.hypot(dx,dy)<130){o.ex+=dx;o.ey+=dy;}else o.ex=o.ey=0;}   // nach einer Lücke geschätzt und danebengelegen: weich zurück
+    if(p0){const p1=this.sample(h,t,o.r),dx=p0[0]-p1[0],dy=p0[1]-p1[1];if(Math.hypot(dx,dy)<130){o.ex+=dx;o.ey+=dy;}else o.ex=o.ey=0;}   // nach einer Lücke geschätzt und danebengelegen: weich zurück
     else o.ex=o.ey=0;
   }
   /* Ort und Blickrichtung zur Zeit t: zwischen zwei Schnappschüssen, bei Lücken höchstens 130 ms weiter geradeaus */
-  sample(h,t){
+  sample(h,t,r=20){
     const n=h.length,l=h[n-1];
     if(t>=l[0]||n===1){const p=h[n-2],d=Math.min(Math.max(0,t-l[0]),130);if(!p||!d||dist(p[1],p[2],l[1],l[2])>150)return[l[1],l[2],l[3]];
-      const k=d/Math.max(16,l[0]-p[0]),q={x:l[1]+(l[1]-p[1])*k,y:l[2]+(l[2]-p[2])*k,r:20};this.collide(q);return[q.x,q.y,l[3]];}
+      const k=d/Math.max(16,l[0]-p[0]),q={x:l[1]+(l[1]-p[1])*k,y:l[2]+(l[2]-p[2])*k,r};this.collide(q);return[q.x,q.y,l[3]];}
     for(let i=n-1;i>0;i--){const a=h[i-1],b=h[i];if(t<a[0])continue;
       if(dist(a[1],a[2],b[1],b[2])>150)return[a[1],a[2],a[3]];             // Teleport: nicht dazwischen herumrutschen
       const k=(t-a[0])/(b[0]-a[0]),da=Math.atan2(Math.sin(b[3]-a[3]),Math.cos(b[3]-a[3]));return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+da*k];}
@@ -188,7 +193,7 @@ class ClientView{
     this.time+=dt;if(this.timeLeft>0)this.timeLeft-=dt;if(this.countdown)this.countdown.left=Math.max(0,this.countdown.left-dt);if(this.hold)this.hold.left-=dt;
     this.clock.tick(dt,now);const t=this.clock.t,fade=Math.exp(-dt*12);
     for(const o of this.units){o.flash=Math.max(0,o.flash-dt);if(o===me||!o.h.length)continue;
-      const p=this.sample(o.h,t),ox=o.x,oy=o.y;o.ex*=fade;o.ey*=fade;o.x=p[0]+o.ex;o.y=p[1]+o.ey;o.ang=p[2];
+      const p=this.sample(o.h,t,o.r),ox=o.x,oy=o.y;o.ex*=fade;o.ey*=fade;o.x=p[0]+o.ex;o.y=p[1]+o.ey;o.ang=p[2];
       if(dt>0){o.vx=(o.x-ox)/dt;o.vy=(o.y-oy)/dt;if(Math.hypot(o.vx,o.vy)>40)o.walk+=dt*14;}}
     // eigene Salven (z. B. Flora, Rex) laufen weiter
     s.time+=dt;for(let i=s.sched.length-1;i>=0;i--){const q=s.sched[i];if(s.time<q.at)continue;s.sched.splice(i,1);if(me.alive&&!me.stun){s.ctx=q.c||null;q.fn();s.ctx=null;}}
@@ -212,6 +217,35 @@ class ClientView{
     for(const z of this.zones){z.tx+=z.vx*dt;z.ty+=z.vy*dt;const k=Math.min(1,dt*18);z.x+=(z.tx-z.x)*k;z.y+=(z.ty-z.y)*k;}
     for(const p of this.pickups){const k=Math.min(1,dt*15);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;}
     if(this.ball)this.tickBall(dt);
+    if(this.boss)this.tickBoss(dt);
+  }
+  /* ---------- Bosskampf ---------- */
+  /* Zustand (bossSnap in boss.js) mit der Uhr des Gastgebers, um die Leitungszeit vorgestellt: Füllt sich die Warnfläche hier, schlägt er in dem Moment zu, in dem die eigene Bewegung dort ankommt */
+  setBoss(a,base){
+    const B=this.boss;B.st=BOSS.states[a[0]]||'walk';B.ph=a[1];B.dur=a[3]/100;B.t=a[2]/100+(base+this.lead)/1000;B.ang=a[4]/1000;B.cnt=a[5];B.sx=a[6];B.sy=a[7];
+    for(const u of this.units)u.rev=0;for(const[id,p]of a[8]){const u=this.byId.get(id);if(u)u.rev=p/100;}
+  }
+  bossDash(){const B=this.boss,C=BOSS.charge;B.t=Math.max(0,B.t-B.dur);B.st='dash';B.dur=C.len/C.v;B.vx=Math.cos(B.ang)*C.v;B.vy=Math.sin(B.ang)*C.v;}
+  moveBoss(o,a,rt,base){
+    const B=this.boss,x=o.x,y=o.y,dt=(rt-B.rt)/1000,lead=(base+this.lead)/1000,C=BOSS.charge;let go=lead;B.vx=B.vy=0;
+    if(B.st==='charge'&&B.t>=B.dur){this.bossDash();go=B.t;}                               // beim Gastgeber rennt er gleich los
+    else if(B.st==='dash'){B.vx=Math.cos(B.ang)*C.v;B.vy=Math.sin(B.ang)*C.v;go=Math.max(0,Math.min(lead,B.dur-(B.t-lead)));}
+    else if(B.st==='walk'&&dt>0&&dt<.3){const k=Math.min(1,190/(Math.hypot(a[1]-B.hx,a[2]-B.hy)/dt||1));B.vx=(a[1]-B.hx)/dt*k;B.vy=(a[2]-B.hy)/dt*k;}
+    B.hx=B.tx=a[1];B.hy=B.ty=a[2];const neu=!B.rt;B.rt=rt;for(let t=go;t>0;t-=1/60)this.bossGo(Math.min(t,1/60));
+    B.ex=x-B.tx;B.ey=y-B.ty;if(neu||Math.hypot(B.ex,B.ey)>260)B.ex=B.ey=0;B.look=a[3]/100;
+    o.x=B.tx+B.ex;o.y=B.ty+B.ey;
+  }
+  bossGo(dt){
+    const B=this.boss;if(!B.vx&&!B.vy)return;const q={x:B.tx+B.vx*dt,y:B.ty+B.vy*dt,r:B.u.r};this.collide(q);
+    if(B.st==='dash'&&Math.hypot(q.x-B.tx,q.y-B.ty)<BOSS.charge.v*dt*.45)B.vx=B.vy=0;      // Mauer: Er bleibt stehen, bis der Gastgeber „betäubt“ meldet
+    B.tx=q.x;B.ty=q.y;
+  }
+  tickBoss(dt){
+    const B=this.boss,o=B.u;if(!B.rt||dt<=0)return;B.t+=dt;if(!o.alive)return;
+    if(B.st==='charge'&&B.t>=B.dur)this.bossDash();else if(B.st==='dash'&&B.t>=B.dur)B.vx=B.vy=0;
+    this.bossGo(dt);const k=Math.exp(-dt*12),x=o.x,y=o.y;B.ex*=k;B.ey*=k;o.x=B.tx+B.ex;o.y=B.ty+B.ey;o.vx=(o.x-x)/dt;o.vy=(o.y-y)/dt;
+    if(Math.hypot(o.vx,o.vy)>25)o.walk+=dt*(B.st==='dash'?20:7);
+    const a=B.st==='charge'||B.st==='dash'?B.ang:B.look;o.ang+=Math.atan2(Math.sin(a-o.ang),Math.cos(a-o.ang))*Math.min(1,dt*14);
   }
   tickBall(dt){
     const B=this.ball,c=B.c?this.byId.get(B.c):null;let x,y;
@@ -229,6 +263,6 @@ class ClientView{
     me.ctrl.mx=mx;me.ctrl.my=my;this.moveUnit(me,mx,my,dt);me.inBush=this.tileAt(me.x,me.y)===2||this.inSmoke(me);return true;
   }
 }
-for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','moveUnit','ballSolid','rollBall'])ClientView.prototype[k]=W[k];
+for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','moveUnit','ballSolid','rollBall','bossBlock'])ClientView.prototype[k]=W[k];
 AC.ClientView=ClientView;AC.NetClock=NetClock;
 })();

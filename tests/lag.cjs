@@ -1,6 +1,6 @@
 // Mehrspieler ohne Browser: ein Gastgeber (World) und ein Gast (ClientView) an einer nachgestellten, schlechten Leitung. Läuft mit eigener Uhr, also schneller als in Echtzeit.
 // Prüft, dass sich der Gast flüssig und direkt anfühlt. Aufruf: node tests/lag.cjs [alt]   („alt“: Kugeln ohne Vorsprung, zum Vergleich der Trefferquote)
-require('../data.js'); require('../rewards.js'); require('../world.js'); require('../client.js');
+require('../data.js'); require('../rewards.js'); require('../world.js'); require('../boss.js'); require('../client.js');
 const AC = globalThis.AC, BR = AC.BRAWLERS; let fail = 0;
 const noFF = process.argv[2] === 'alt';
 const seedRandom = s => { Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; };
@@ -60,6 +60,30 @@ function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, s
   return { ...st, jg: rms(st.jerkG), jh: rms(st.jerkH), buf: v.clock.buf, rtt: v.rtt, acc: st.shots ? st.dmg / st.shots : 0, knocks: trueEp.n };
 }
 
+/* Bosskampf: Gast läuft herum, der Gastgeber simuliert. Stimmt die Stelle des Bosses beim Gast mit der überein, die er beim Gastgeber hat, wenn die eigene Bewegung dort ankommt?
+   Nur dann ist Ausweichen fair: Wer auf seinem Bildschirm aus der Warnfläche heraus ist, darf nicht getroffen werden. */
+function playBoss({ lag = 0, jit = 0, loss = 0, secs = 70, seed = 5, lvl = 6 }) {
+  seedRandom(seed);
+  const ps = ['funke', 'frost', 'rex', 'mira'].map((b, i) => ({ name: 'P' + i, brawler: b, team: 0, pid: i < 2 ? 'p' + i : null, remote: i === 1, isBot: i > 1 })), w = new AC.World('boss', ps, { lvl }), gu = w.units[1], B = w.boss; gu.lastRemote = 1e9; w.units[0].isBot = true;
+  let T = 0; const q = [], fast = (to, m) => { if (Math.random() * 100 >= loss) q.push([T + lag + Math.random() * jit, to, JSON.parse(JSON.stringify(m))]); }, safeAt = { g: 0 }, safe = (to, m) => { const at = Math.max(safeAt[to], T + lag + Math.random() * jit + (Math.random() * 100 < loss ? 120 + lag * 2 : 0)); safeAt[to] = at; q.push([at, to, JSON.parse(JSON.stringify(m))]); };
+  const v = new AC.ClientView({ mode: 'boss', MW: w.MW, MH: w.MH, map: Array.from(w.map), theme: w.theme, mn: '', gs: 0, gd: 1, you: gu.id, tm: 0, roster: w.units.map(u => ({ id: u.id, name: u.name, type: u.type, team: u.team, pid: u.pid, isBot: u.isBot, x: Math.round(u.x), y: Math.round(u.y) })) }, () => T);
+  const me = v.me, G = v.boss, st = { off: [], jump: 0, frames: 0, hits: 0, unfair: 0, states: new Set(), cmp: [] }, hist = [], pings = []; let sq = 0, seq = 0, snapT = 0, sendT = 0, pingT = 0, mvT = 0, dir = [0, 0], last = null, nextH = 0, nextG = 7;
+  const D = w.damage; w.damage = function (u, d, src, ch) { const hp = u.hp, r = D.call(this, u, d, src, ch); if (u === gu && src === B.u && u.hp < hp && H[B.st]) H[B.st][H[B.st].length - 1] = true; return r; };
+  // Jeder Stampfer und Ansturm der Reihe nach: Hat er den Gast beim Gastgeber getroffen (H), und wie nah war der Boss dabei auf dem Bildschirm des Gastes (S)? Stampfer: Abstand beim Einschlag, Ansturm: kleinster Abstand
+  const H = { stomp: [], dash: [] }, S = { stomp: [], dash: [] }; let hs = '', gs = '', done = true;
+  while (T < secs * 1000 && !w.over) {
+    T = Math.min(nextH, nextG); q.sort((a, b) => a[0] - b[0]); B.u.hp = Math.max(B.u.hp, B.u.maxHp * (T < secs * 350 ? .8 : T < secs * 650 ? .5 : .2)); if (gu.hp < gu.maxHp * .5) gu.hp = gu.maxHp;
+    while (q.length && q[0][0] <= T) { const [, to, m] = q.shift(); if (m.t === 'i') { if (m.q > sq) { sq = m.q; w.applyRemote(gu, m.x, m.y, m.a / 100, m.ep, m.mx, m.my); } } else if (m.t === 'p') fast('g', { t: 'P', c: m.c }); else if (m.t === 's') v.apply(m); else if (m.t === 'v') v.tiles(m.tc); else { pings.push(T - m.c); if (pings.length > 9) pings.shift(); v.rtt = pings.slice().sort((a, b) => a - b)[pings.length >> 1]; } }
+    if (T === nextH) { nextH += 1000 / 60; w.update(1 / 60); if (B.st !== hs) { hs = B.st; if (H[hs]) H[hs].push(false); } w.events.length = 0; const tc = w.tileChanges.splice(0); hist.push([T, B.u.x, B.u.y]); snapT -= 1 / 60; if (snapT <= .004) { snapT += 1 / 30; const s = w.snap(); s.t = 's'; s.rt = Math.round(T); fast('g', s); } if (tc.length) safe('g', { t: 'v', tc }); }
+    if (T === nextG) { nextG += 1000 / 60; v.tick(1 / 60); mvT -= 1 / 60; if (mvT <= 0) { mvT = .3 + Math.random() * .6; const a = Math.atan2(G.u.y - me.y, G.u.x - me.x) + (Math.random() - .5) * 3.6; dir = [Math.cos(a), Math.sin(a)]; } v.stepMe(dir[0], dir[1], 1 / 60);
+      sendT -= 1 / 60; if (sendT <= .004) { sendT += 1 / 30; fast('h', { t: 'i', q: ++seq, x: Math.round(me.x), y: Math.round(me.y), a: 0, ep: me.ep, mx: +dir[0].toFixed(2), my: +dir[1].toFixed(2) }); } pingT -= 1 / 60; if (pingT <= 0) { pingT = .6; fast('h', { t: 'p', c: T }); }
+      const x = G.u.x, y = G.u.y, d = Math.hypot(x - me.x, y - me.y); if (G.st !== gs) { if (gs === 'stomp' && !done) S.stomp.push(d); gs = G.st; done = false; if (gs === 'dash') S.dash.push(1e9); } if (gs === 'stomp' && !done && G.t >= G.dur) { done = true; S.stomp.push(d); } if (gs === 'dash') S.dash[S.dash.length - 1] = Math.min(S.dash[S.dash.length - 1], d); st.states.add(gs); if (last && T > 3000) { st.frames++; if (Math.hypot(x - last[0], y - last[1]) > AC.BOSS.charge.v / 60 * 1.6 + 5) { st.jump++; if (process.env.LOG) console.log('   Sprung', G.st, 't', (T / 1000).toFixed(1), Math.hypot(x - last[0], y - last[1]).toFixed(0)); } } last = [x, y]; if (T > 3000) st.cmp.push([T + lag + jit / 2 + 12, x, y]); }
+  }
+  let i = 0; for (const [t, x, y] of st.cmp) { while (i < hist.length - 1 && hist[i][0] < t) i++; if (hist[i][0] >= t && Math.hypot(hist[i][1] - hist[i - 1][1], hist[i][2] - hist[i - 1][2]) > .4) st.off.push(Math.hypot(hist[i][1] - x, hist[i][2] - y)); }   // nur, solange er sich bewegt
+  for (const [k, r] of [['stomp', AC.BOSS.stomp.r + 20], ['dash', B.u.r + 22]]) { bad(Math.abs(H[k].length - S[k].length) < 2, 'Gast sieht ' + S[k].length + ' statt ' + H[k].length + ' ' + k); H[k].forEach((h, n) => { if (h && S[k][n] !== undefined) { st.hits++; if (S[k][n] > r + 12) { st.unfair++; if (process.env.LOG) console.log('   unfair', k, n, 'Abstand', S[k][n].toFixed(0), 'statt', r); } } }); }
+  st.off.sort((a, b) => a - b); return { ...st, mid: st.off[st.off.length >> 1], p95: st.off[Math.floor(st.off.length * .95)] };
+}
+
 const nets = [['perfekt', {}], ['WLAN', { lag: 15, jit: 20, loss: .3 }], ['Handynetz', { lag: 45, jit: 50, loss: 2 }], ['schlecht', { lag: 90, jit: 90, loss: 5 }]];
 const heroes = ['nova', 'funke', 'flora', 'gummi', 'volt', 'brocken'];
 for (const [name, net] of nets) {
@@ -69,5 +93,10 @@ for (const [name, net] of nets) {
   bad(sum.shots > 60, 'zu wenig Schüsse, Test sagt nichts aus'); bad(sum.supers > 3, 'keine Supers');
   bad(sum.late === 0, `${sum.late} eigene Schüsse erschienen nicht sofort`); bad(sum.ammoUp === 0, `Munition sprang ${sum.ammoUp}× zurück`); bad(sum.supBack === 0, `Super sprang ${sum.supBack}× zurück`);
   bad(sum.jg < sum.jh * 1.35 + 20, 'Mitspieler zittern'); bad(sum.b0 / sum.b1 < .04, 'Kugeln springen'); bad(sum.b2 / sum.b1 < .01, 'Kugeln fliegen rückwärts');
+}
+for (const [name, net] of nets) {
+  const s = { hits: 0, unfair: 0, jump: 0, frames: 0, mid: 0, p95: 0 }, N = 5, all = new Set(); for (let i = 0; i < N; i++) { const r = playBoss({ ...net, seed: 21 + i * 13 }); for (const k of ['hits', 'unfair', 'jump', 'frames']) s[k] += r[k]; s.mid += r.mid / N; s.p95 += r.p95 / N; r.states.forEach(x => all.add(x)); }
+  console.log(`${name.padEnd(10)} Boss: beim Gast ${s.mid.toFixed(0)} Punkte neben der echten Stelle (95 %: ${s.p95.toFixed(0)}) · ${s.jump} Sprünge in ${s.frames} Bildern · ${s.hits} Treffer, davon unfair ${s.unfair}`);
+  bad(s.hits > 15, 'Boss trifft den Gast kaum, Test sagt nichts aus'); bad(s.unfair <= s.hits * .06, 'Boss trifft, obwohl der Gast ausgewichen war'); bad(s.jump / s.frames < .003, 'Boss springt beim Gast'); bad(s.mid < 14, 'Boss steht beim Gast an der falschen Stelle'); for (const x of AC.BOSS.states) bad(all.has(x), 'Gast sieht den Zustand ' + x + ' nie');
 }
 console.log(fail ? fail + ' Fehler' : 'Mehrspieler-Leitung ok'); process.exit(fail ? 1 : 0);

@@ -47,6 +47,19 @@ const S={
   shot_bollwerk:v=>{tone('sine',120,60,.18,.35*v);tone('square',620,300,.12,.06*v);noise(.1,.2*v,'lowpass',1200,300);},
   shot_stachel:v=>{tone('triangle',520,180,.12,.15*v);noise(.06,.15*v,'highpass',4000);},
   puff:v=>{noise(.6,.35*v,'lowpass',500,120);},
+  // Bosskampf
+  roar:v=>{tone('sawtooth',130,52,.9,.2*v);tone('square',92,40,1,.13*v,.03);noise(.95,.42*v,'lowpass',850,180);tone('sawtooth',196,70,.6,.09*v,.1);},
+  stomp:v=>{tone('sine',120,28,.5,.6*v);noise(.45,.6*v,'lowpass',700,60);noise(.2,.2*v,'bandpass',1800,400,.03);},
+  rock:v=>{noise(.28,.4*v,'lowpass',1000,120);tone('triangle',150,55,.22,.22*v);},
+  crash:v=>{noise(.5,.55*v,'lowpass',1600,120);tone('sine',100,32,.4,.4*v);for(let i=0;i<4;i++)tone('triangle',900-i*130,300,.06,.07*v,.08+i*.06);},
+  shards:v=>{for(let i=0;i<5;i++)tone('triangle',2100-i*170,1200,.09,.07*v,i*.018);noise(.2,.2*v,'highpass',3500);},
+  pebble:v=>{tone('triangle',420,190,.07,.14*v);noise(.07,.15*v,'bandpass',900,400);},
+  revive:v=>{[523,659,784,1046].forEach((f,i)=>tone('sine',f,0,.3,.14*v,i*.07));},
+  bossdown:v=>{noise(1.5,.55*v,'lowpass',700,50);tone('sine',90,24,1.3,.45*v);tone('sawtooth',160,40,1,.14*v);for(let i=0;i<7;i++)noise(.16,.3*v,'bandpass',500+i*60,160,.25+i*.13);},
+  bwarn:v=>{for(const d of[0,.17]){tone('sawtooth',196,233,.15,.2*v,d);tone('triangle',392,466,.15,.16*v,d);}},
+  bcharge:v=>{for(let i=0;i<3;i++)noise(.16,.34*v,'bandpass',380+i*140,900,i*.2);tone('sawtooth',70,150,.65,.2*v);},
+  bdash:v=>{noise(.5,.4*v,'bandpass',300,1500);tone('sawtooth',95,60,.5,.12*v);},
+  bcall:v=>{for(let i=0;i<3;i++){tone('sine',150,70,.14,.3*v,i*.28);noise(.08,.2*v,'lowpass',900,200,i*.28);}},
   needles:v=>{for(let i=0;i<4;i++)tone('triangle',1800-i*200,900,.05,.06*v,i*.03);},
   vanish:v=>{noise(.4,.25*v,'bandpass',2000,300);tone('sine',600,150,.3,.08*v);},
   guard:v=>{[523,784,1046].forEach((f,i)=>tone('triangle',f,0,.3,.12*v,i*.07));tone('sine',130,0,.4,.15*v);},
@@ -78,6 +91,7 @@ const S={
   gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
   start:v=>{[392,523].forEach((f,i)=>tone('square',f,0,.15,.12*v,i*.15));tone('square',784,0,.4,.14*v,.3);}
 };
+A.names=Object.keys(S);
 A.play=function(name,vol=1){
   if(!A.on||!A.ctx||vol<=.02||A.ctx.state!=='running')return;
   const now=performance.now();if(A.last[name]&&now-A.last[name]<45)return;A.last[name]=now;

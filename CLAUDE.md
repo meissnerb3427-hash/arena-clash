@@ -1,6 +1,6 @@
 # Arena Clash – Hinweise für Claude
 
-Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 16 Brawler (u. a. Junkie), 5 Modi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf), einen Trainingsplatz mit kurzer Einführung, 6 Welten, Bots in 10 Stufen und Multiplayer per Raum-Code oder Einladungslink (PeerJS/WebRTC, kein eigener Server).
+Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit eigenen Figuren) für Browser und Handy. Er ist komplett in reinem JavaScript mit Canvas 2D geschrieben, ohne Build-Schritt und ohne Framework. Es gibt 16 Brawler (u. a. Junkie), 6 Modi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf und gemeinsam gegen den Boss im Bosskampf), einen Trainingsplatz mit kurzer Einführung, 6 Welten, Bots in 10 Stufen und Multiplayer per Raum-Code oder Einladungslink (PeerJS/WebRTC, kein eigener Server).
 
 - **Live:** https://meissnerb3427-hash.github.io/arena-clash/ (GitHub Pages, Branch `main`, Hauptordner)
 - **Sprache:** Antworten, UI-Texte und Kommentare auf Deutsch. Der Nutzer ist kein Profi-Entwickler: Erkläre Ergebnisse in einfachen Worten.
@@ -19,6 +19,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `data.js` | `AC.BRAWLERS` (Werte, Farben, Freischalt-Trophäen, Texte; Reihenfolge = Freischalt-Reihenfolge), `AC.MODES`, Trophäen-Tabellen, Bot-Stufen (`AC.BOT_ANCHORS`, `AC.botSkill`), Welten (`AC.MAP_THEMES`), Heilpilz (`AC.HEAL_ITEM`). **Hier wird gebalanct.** |
 | `rewards.js` | Belohnungen: Münzen (`AC.COINS`, `AC.coinsFor`), Tagesaufgaben (`AC.dailyTasks`, `AC.playedRound`), Skins (`AC.SKINS`, `AC.look`), Weihnachtszeit (`AC.season`). Kein DOM, läuft auch in Node. |
 | `world.js` | `AC.World`: komplette Simulation (Kartengenerator, Bewegung/Kollision, Angriffe und Supers, Zonen, Bots mit Flow-Field-Wegfindung, Moduslogik, Netz-Schnappschuss `snap()`). Kein DOM, läuft auch in Node. |
+| `boss.js` | Bosskampf: ergänzt `AC.World` um König Groll (Zustände, Angriffe, Wege), seine Kiesel und das Retten von Mitspielern. Werte in `AC.BOSS` und `AC.BOSS_ANCHORS` (`data.js`). Kein DOM, läuft auch in Node. |
 | `render.js` | `AC.drawBrawler` (alle Figuren prozedural gezeichnet und animiert), `AC.FX` (Partikel, Texte, Killfeed, Sounds aus Events), `THEMES` (Aussehen der 6 Welten), `AC.Renderer` (Karte, Items, Figuren, Geschosse, HUD, Touch-Sticks), `AC.AIM` (Zielhilfen) |
 | `client.js` | Ansicht eines Gastes im Mehrspieler: `AC.ClientView` und `AC.NetClock`. Kein DOM, läuft auch in Node. |
 | `main.js` | Profil/Speicherstand (localStorage `arenaclash2_profile`), Menülogik, Eingabe (Tastatur, Maus, Twin-Stick-Touch), Spielsitzung offline/Host/Gast, Lobby, Ergebnis/Trophäen, Hauptschleife |
@@ -26,14 +27,16 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 | `audio.js` | Synthetische Soundeffekte per WebAudio (`AC.Audio.play(name, vol)`) und selbst erzeugte Hintergrundmusik (`AC.Music`) |
 | `peerjs.min.js`, `lilita-one.woff2` | Lokale Kopien (PeerJS 1.5.5, Schrift Lilita One), damit die App offline startet |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | PWA: installierbar, Offline-Cache |
-| `tests/` | `sim.cjs` (Logik-Simulation in Node), `rewards.cjs` (Münzen, Aufgaben, Skin-Tabelle), `skins.mjs` (Skins kaufen und tragen, Geschenk, im Raum sichtbar), `lag.cjs` (Gastgeber und Gast in Node bei vier Leitungsqualitäten), `net.mjs` (echte WebRTC-Verbindung: Abbruch, Neuladen, spät einsteigen), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `touch.mjs` (Fingerbedienung), `training.mjs` (Einführung und Trainingsplatz mit echten Eingaben), `audio.mjs` (Töne und Musik messen), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy), `serve.cjs` (Mini-Webserver) |
+| `tests/` | `sim.cjs` (Logik-Simulation in Node), `rewards.cjs` (Münzen, Aufgaben, Skin-Tabelle), `skins.mjs` (Skins kaufen und tragen, Geschenk, im Raum sichtbar), `lag.cjs` (Gastgeber und Gast in Node bei vier Leitungsqualitäten), `net.mjs` (echte WebRTC-Verbindung: Abbruch, Neuladen, spät einsteigen), `smoke.mjs` (Playwright-Browsertest), `keyboard.mjs` (Tastatur/Maus), `touch.mjs` (Fingerbedienung), `training.mjs` (Einführung und Trainingsplatz mit echten Eingaben), `audio.mjs` (Töne und Musik messen), `playtest.mjs` und `playtest-touch.mjs` (ganze Runde selbst spielen, PC bzw. Handy; das gemeinsame „Gehirn“ steht in `brain.mjs`), `serve.cjs` (Mini-Webserver) |
 | `arena-clash-android.zip` | Capacitor-Projekt für eine Android-APK (Anleitung in der ZIP). Die Spieldateien liegen seit v3.0 flach in `app/www/` (gleiche Dateien wie im Hauptordner, keine Pfade anpassen). |
 | `tools/balance.cjs` | Misst die Balance: viele Bot-Runden auf allen Kernen, dann Siegquote, Schaden und Supers je Brawler (`node tools/balance.cjs 800 7`, Werte ausprobieren mit `SET="AC.BRAWLERS.volt.hp=3000"`) |
+| `tools/boss.cjs` | Misst, wie oft ein durchschnittlicher Mensch den Boss je Stufe besiegt (`node tools/boss.cjs 60`, Optionen `HUM`, `SK`, `B`, `WER`, `SET` stehen im Kopf der Datei) |
+| `tools/vorschau.mjs` | Zeichnet `vorschau.jpg` (1200×630), das Bild, das WhatsApp & Co. bei einem geteilten Link zeigen. Nach größeren Änderungen am Aussehen neu erzeugen. |
 | `tools/android-zip.py` | Bringt die Android-ZIP auf den aktuellen Spielstand (Dateien, Versionsnummer) |
 | `.github/workflows/android.yml` | Baut bei jedem Push auf `main` (Spieldateien geändert) aus der ZIP und den aktuellen Dateien eine APK und veröffentlicht sie als Release `android` (`…/releases/download/android/ArenaClash.apk`). Die Signatur liegt im privaten Entwurfs-Release „Signatur“: nicht löschen, sonst lassen sich Updates nicht über die alte App installieren. |
 
 ## Architektur in Kürze
-- Alles hängt am globalen Objekt `window.AC`. Die Reihenfolge der Scripts in `index.html` ist wichtig: data → rewards → world → audio → render → client → net → main. Eine neue Datei muss auch in `sw.js` (`FILES`) und `tools/android-zip.py` (`GAME`) stehen.
+- Alles hängt am globalen Objekt `window.AC`. Die Reihenfolge der Scripts in `index.html` ist wichtig: data → rewards → world → boss → audio → render → client → net → main. Eine neue Datei muss auch in `sw.js` (`FILES`) und `tools/android-zip.py` (`GAME`) stehen.
 - **Simulation und Grafik sind getrennt.** `World` erzeugt Events (`world.events`, z. B. `shot`, `dmg`, `die`, `boom`), `FX.process` macht daraus Partikel und Sounds. Neue Effekte also als Event in `world.js` auslösen und in `render.js` (`FX.process`) darstellen.
 - **Multiplayer (seit v3.3 neu):** Der Host simuliert alles (`World`), Gäste zeigen nur an (`ClientView` in `client.js`).
   - **Zwei Wege** in `net.js`: `send`/`broadcast` kommt sicher und in Reihenfolge an (Schüsse `f`, Supers `S`, Ereignisse und Kacheln `v`, Lobby). `fast`/`broadcastFast` geht über einen zweiten Datenkanal ohne Wiederholung (Schnappschüsse `s`, Bewegung `i`, Ping `p`).
@@ -53,6 +56,7 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 - **Animation (seit v3.0):** `drawBrawler(g,type,ang,walk,{t,mv,hurt,atk,flash,dead,sad,noBlink})`. Gesichter über `FACE`, `eyes()`, `mouth()`, Hände über `hands()`. Atmen im Stand, Watscheln beim Laufen, Blinzeln, Treffer- und Angriffs-Gesicht, Geist beim Tod (`FX.ghosts`), Auftauchen beim Spawn (`u._spawnT`). Menübilder animiert `animPortrait()` in `main.js`.
 - **Neue Brawler (seit v3.0):** Junkie (Rauch, Nebelbank-Zone `smoke` = Busch für sein Team), Gummi (abprallende Kugeln, `reflect`), Mira (zielsuchend, `homing`), Wirbel (Rundumschlag, Tornado-Zone `tornado`), Schatten (unsichtbar + schnell), Bumm (Raketen mit `splash`, Raketenhagel), Bollwerk (Schildwelle mit `knock`, Schutz halbiert Schaden), Stachel (Kugel mit `split`, Kaktuswand). Hilfsfunktionen in `world.js`: `blast`, `knock`, `homing`, `reflect`, `bulletEnd`, `growCactus`/`tempWalls`, `inSmoke`. Neue Zustände im Netz als Bits in `snap()`: 512 unsichtbar, 1024 schnell, 2048 Schutz.
 - **Welten und Items (seit v3.0):** Jede Runde lost `World` eine Welt (`theme`) und einen Kartennamen (`mapName`) aus, mit `opts.theme` lässt sie sich festlegen; beides geht in der `start`-Nachricht an die Gäste. Heilpilze wachsen an spiegelgleichen Stellen (`findHealSpots`, `healSpots`) alle `AC.HEAL_ITEM.every` Sekunden nach (Pickup `kind:'heal'`, im Netz Typ 2, Event `sprout`). Items haben Leuchtringe und stehen auf der Minikarte, Kisten zeigen einen Kraftwürfel.
+- **Link-Vorschau (seit v3.6):** Open-Graph-Angaben im Kopf von `index.html`. Kein `og:url` eintragen, sonst verlieren manche Apps den Raum-Code aus dem Einladungslink.
 - **Teilen und App (seit v3.0):** Einladungslink `?raum=CODE` tritt automatisch bei (Knopf *Freunde einladen* in der Lobby, `navigator.share` oder Zwischenablage). *APP*-Knopf über `beforeinstallprompt` (iPhone: Anleitung), Teilen-Knopf auf dem Startbildschirm, APK-Link in den Einstellungen (nur auf github.io). `?go=friends` öffnet direkt *Mit Freunden*.
 - **Bedienung und Anzeige (seit v3.1):**
   - PC: Ein Mausklick ist genau ein Schuss. Beim `mousedown` wird `S.lastAuto` gesetzt, das Dauerfeuer beim Halten setzt erst nach 340 ms ein.
@@ -90,6 +94,17 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Treffer aus einem Super laden den nächsten nur zu `AC.SUPER_BACK` (25 %) auf, der Geschützturm gar nicht. Technik: `World.ch` ist während `superShot` gesetzt, Geschosse, Würfe, Flächen, Dash und Brand merken sich `ch` und geben es an `damage(u,dmg,src,ch)` weiter. **Neue Supers müssen `ch` weiterreichen** (`tests/sim.cjs` prüft das).
   - Die Zahlen in den Texten (`atk`, `sup`) müssen zu den echten Werten passen (prüft `tests/sim.cjs`).
   - Bots weichen Bomben nicht mehr perfekt aus (`lobDodge`, `lobSee`).
+- **Bosskampf (seit v3.6):** Modus `boss`, alle Spieler in Team 0 gegen König Groll (Team 1).
+  - `coop:true` am Modus heißt: ein einziges Team, keine Teamwahl in der Lobby, Bots füllen nur auf drei auf, bis zu sechs Freunde dürfen mitspielen.
+  - Boss (`groll`, `npc:2`) und Helfer (`kiesel`, `npc:1`) sind Einheiten, stehen aber nicht aufzählbar in `AC.BRAWLERS` und damit in keiner Liste. Wer über `units` läuft und nur Spieler meint, prüft `u.npc` oder `u.team===0`. Die vier Kiesel sind von Anfang an besiegt in der Liste, weil Gäste nur die Figuren vom Start kennen.
+  - Zustände (`World.boss.st`): `intro → walk → stomp | charge → dash | rain | ring | call → rest → walk`, dazu `rage` (bei 66 % und 33 % Leben, unverwundbar) und `stun` (gegen eine Mauer gerannt, 35 % mehr Schaden). Mit `world.boss.log=[]` schreibt er seine Zustandswechsel mit.
+  - **Jeder Angriff wird am Boden angezeigt, bevor er trifft**, und auch der langsamste Brawler muss auf Stufe 10 herauskommen (`tests/sim.cjs` rechnet das nach). Neue Angriffe: Zustand in `AC.BOSS.states` **hinten anhängen** (Reihenfolge = Nummer im Netz), Vorwarnung in `render.js`, Ausweichen in `bossDodge`, Test ergänzen.
+  - Gebalanct wird in `AC.BOSS_ANCHORS` (Stufe 1/2/4/7/10), gemessen mit `node tools/boss.cjs`. Ziel: Ein durchschnittlicher Mensch mit zwei Bots gewinnt Stufe 1 bis 4 fast immer, Stufe 5 meistens, Stufe 7 jedes zweite Mal, Stufe 10 selten. Das Leben richtet sich nach der Zahl der Spieler, ab dem vierten kommt `AC.BOSS.more` dazu.
+  - Besiegte liegen mit grünem Kreis am Boden: Steht ein Mitspieler 2 s darin, sind sie wieder da, sonst nach 10 s. Sind alle gleichzeitig besiegt oder ist die Zeit um, ist die Runde verloren.
+  - Im Netz: `snap().bo` (`bossSnap`), beim Gast `ClientView.setBoss` und `moveBoss`. Der Gast rechnet den Boss um die Leitungszeit **voraus** (wie gegnerische Kugeln): Wer auf dem eigenen Bildschirm ausgewichen ist, ist es auch beim Gastgeber (`tests/lag.cjs` zählt unfaire Treffer).
+  - Belohnung: `AC.bossTrophies`, Münzen auch bei Niederlagen nach Schaden (`COINS.bossPart`), einmal 40 Münzen je neu besiegter Stufe (`AC.bossWin`, `P.boss={Stufe:Bestzeit}`). Die Tagesaufgabe `m_boss` gibt es erst ab Tag 20812 (25.12.2026), damit sich der laufende Tag beim Update nicht ändert. Neue Aufgaben ebenso erst ab einem späteren Tag einmischen.
+  - Kamera im Bosskampf (`main.js`): Der Ausschnitt verschiebt sich zum Boss, `S.vh` ist die sichtbare Höhe (beim Aufwachen passt er ganz ins Bild, danach 540 bis 700).
+- **Kameraloch und runde Ecken (seit v3.6):** `ui.insetT`, `insetL`, `insetR` sind die Ränder, die das Handy selbst braucht. Punkteanzeige, Abschussliste, Minikarte und Richtungspfeile halten in allen Modi Abstand. Neue Anzeigen am Rand müssen sie auch beachten.
 - **Showdown-Bots (seit v3.5):** schießen Kisten auf (`losBox`: die Kiste selbst verdeckt die Sicht nicht), sammeln erst (`farm` Sekunden, höchstens `boxMax` Würfel) und kämpfen dann, meiden Stärkere und Kisten, an denen schon jemand steht. Bots untereinander machen nur `AC.DUEL` (50 %) Schaden, damit die Runde nicht zu schnell vorbei ist.
 - **Torjagd (seit v3.5):** Der letzte lebende Bot je Team ist Torwart (`keeperOf`, `keeperGoal`, Können `keep`). Bots spielen Pässe, gern zum Menschen (`passTo`, `pass`), und zielen am Torwart vorbei (`corner`). Gleichstand nach 2 Minuten: Verlängerung (`World.extra`, `AC.BALL.extra` Sekunden, Event `extra`), ohne Torwarte, das nächste Tor gewinnt.
 - **Hinweistexte unten:** `Renderer.hudFit` bricht an „ · “ um, wenn der Bildschirm zu schmal ist.
@@ -98,17 +113,17 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 
 ## Testen (vor jedem Push)
 ```
-node tests/sim.cjs            # Logik: 15 Bot-Matches in allen 5 Modi, Emotes, Zonenkampf, Super-Aufladung, Trainingsplatz, Kisten, Torwart, Zahlen in den Texten; muss "Alle Simulationen ok" melden
+node tests/sim.cjs            # Logik: Bot-Matches in allen 6 Modi, Emotes, Zonenkampf, Super-Aufladung, Trainingsplatz, Kisten, Torwart, Bosskampf (Ausweichzeiten, Retten, Sieg, Niederlage), Zahlen in den Texten; muss "Alle Simulationen ok" melden
 node tests/rewards.cjs        # Münzen, Tagesaufgaben, Skin-Tabelle
 node tests/lag.cjs            # Gast gegen Gastgeber bei 4 Leitungen: ruckelt nichts, springt nichts zurück? (LOG=1 zeigt Einzelheiten)
 npm install && npx playwright install chromium   # einmalig
-npm run smoke                 # Browser: Menü, 5 Modi, Multiplayer (Torjagd und Zonenkampf) mit je 2 Tabs; Screenshots in test-output/
+npm run smoke                 # Browser: Menü, 6 Modi, Multiplayer (Torjagd, Zonenkampf, Bosskampf) mit je 2 Tabs; Screenshots in test-output/
 npm run net                   # Echte WebRTC-Verbindung ohne Internet: Abbruch, Neuladen, spät einsteigen, Gastgeber schläft
 npm run keys                  # Tastatur/Maus: Enter/Escape in Menüs, Pause, 1 Klick = 1 Schuss, Dauerfeuer, Aufgeben-Frage, Emotes
 npm run skins                 # Skins anprobieren, kaufen, tragen; Aufgaben; Geschenk; Freunde sehen den Skin
 npm run training              # Einführung und Trainingsplatz mit echter Tastatur, Maus und Fingern auf 5 Bildschirmen
 npm run touch                 # Finger: laufen, zielen, Super, Emotes auf 3 Handys (hoch und quer)
-npm run audio                 # Töne und Musik: Lautstärke, Wechsel, Schalter
+npm run audio                 # Töne und Musik: jeder benutzte Ton existiert, Lautstärke (LOG=1 zeigt alle), Wechsel, Schalter
 npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ```
 - Alle Tests nutzen eigene Ports und dürfen gleichzeitig laufen.
@@ -126,5 +141,5 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
-- Ideen: Brawler-Level/Upgrades, Gadgets, eigene Statistik, Bestenliste, gemeinsamer Boss-Kampf.
+- Ideen: Brawler-Level/Upgrades, Gadgets, eigene Statistik, Bestenliste, Weltauswahl in der Lobby, zweiter Boss.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

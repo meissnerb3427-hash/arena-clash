@@ -2,6 +2,7 @@
    -ende, wird in der Pause leiser, reagiert auf den Schalter „Musik“ und schweigt im Hintergrund.
    Aufruf: node tests/audio.mjs */
 import { createRequire } from 'module';
+import fs from 'fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const start = require('./serve.cjs');
@@ -19,6 +20,19 @@ const until = async (fn, ms = 1500) => { const t0 = Date.now(); let m; while (Da
 await pg.addInitScript(() => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Ohr', trophies: 5, settings: { lvl: 1 } })); });
 await pg.goto(`http://localhost:${PORT}/index.html`);
 await pg.waitForFunction(() => window.__ac);
+
+// Töne: Jeder Name, den das Spiel abspielt, gibt es wirklich, und jeder Ton ist hörbar, aber nicht zu laut (offline gerechnet, vor dem Begrenzer)
+{
+  const names = await pg.evaluate(() => AC.Audio.names), used = new Set(), src = ['render.js', 'main.js'].map(f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  for (const c of src.matchAll(/udio\.play\(([^;]*?)[,)]/g)) for (const n of c[1].matchAll(/'([a-z_]+)'/g)) used.add(n[1]);
+  const weg = [...used].filter(n => !names.includes(n) && !['shot_', 'charge', 'call'].includes(n)); ok(used.size > 30 && !weg.length, `Alle ${used.size} benutzten Töne gibt es` + (weg.length ? ', es fehlen: ' + weg : ''));
+  const laut = await pg.evaluate(async names => { const A = AC.Audio, sr = 22050, keep = [A.ctx, A.master, A.noiseBuf, A.on], nb = new AudioBuffer({ length: sr, sampleRate: sr }), d = nb.getChannelData(0), out = []; for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1;
+    for (const n of names) { const oc = new OfflineAudioContext(1, sr * 1.6, sr); Object.defineProperty(oc, 'state', { value: 'running' }); A.ctx = oc; A.master = oc.createGain(); A.master.gain.value = .9; A.master.connect(oc.destination); A.noiseBuf = nb; A.on = true; A.last = {}; A.play(n, 1);
+      const L = (await oc.startRendering()).getChannelData(0); let peak = 0, best = 0; for (let i = 0; i < L.length; i += 2205) { let s = 0; for (let j = i; j < Math.min(L.length, i + 2205); j++) { s += L[j] * L[j]; peak = Math.max(peak, Math.abs(L[j])); } best = Math.max(best, Math.sqrt(s / 2205)); } out.push([n, +peak.toFixed(2), +(20 * Math.log10(best || 1e-9)).toFixed(1)]); }
+    [A.ctx, A.master, A.noiseBuf, A.on] = keep; A.last = {}; return out; }, names);
+  if (process.env.LOG) for (const l of laut.sort((a, b) => b[2] - a[2])) console.log('     ', l[0].padEnd(16), 'Spitze', l[1], 'Lautstärke', l[2], 'dB');
+  const falsch = laut.filter(l => l[2] < -38 || l[2] > -5 || l[1] > 1.35); ok(laut.length > 50 && !falsch.length, `${laut.length} Töne gemessen: ${Math.min(...laut.map(l => l[2]))} bis ${Math.max(...laut.map(l => l[2]))} dB` + (falsch.length ? ', auffällig: ' + JSON.stringify(falsch) : ''));
+}
 
 let m = await mus();
 ok(m.cur === null && m.want === 'menu', 'Vor der ersten Berührung ist es still, die Menü-Musik steht bereit');
