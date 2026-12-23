@@ -857,7 +857,7 @@ function drawGame(time){
   ui.moveHome={x:inset.l+(nar?80:110),y:H-inset.b-110};ui.aimHome={x:W-inset.r-(nar?80:210),y:H-inset.b-(nar?110:100)};
   if(nar&&touchMode){superBtn.x=W-inset.r-66;superBtn.y=H-inset.b-228;}
   // Trick-Knopf: Handy quer unten rechts, hochkant zwischen den Steuerkreisen (dort verdeckt er nichts Neues), am PC über dem Stern
-  trickBtn.x=touchMode?nar?(W+inset.l-inset.r)/2:W-inset.r-60:superBtn.x;trickBtn.y=touchMode?H-inset.b-(nar?110:62):superBtn.y-110;trickBtn.r=touchMode&&nar?Math.min(30,W*.084):30;
+  trickBtn.x=touchMode?nar?(W+inset.l-inset.r)/2:W-inset.r-60:superBtn.x;trickBtn.y=touchMode?H-inset.b-(nar?110:62):superBtn.y-110;trickBtn.r=touchMode&&nar?Math.min(30,W*.084):30;ui.textW=touchMode&&!nar?2*(trickBtn.x-trickBtn.r-10-W/2):W-24;
   if(S.kind!=='client')ui.wait='';
   ui.net=ui.hint?'':S.kind==='client'?(S.rtt?'Ping '+Math.round(S.rtt)+' ms':''):S.kind==='host'?'Gastgeber · Raum '+L.code:'';
   // Mehrspieler: kleine Positions-Korrekturen weich anzeigen (ox/oy klingen ab), ohne die Spielwelt zu verändern
@@ -866,7 +866,7 @@ function drawGame(time){
   renderer.drawHUD(v,S.me,fx,ui);drawEmoPanel(time);
   for(const[u,x,y]of soft){u.x=x;u.y=y;}
   if(ui.hint&&!(fx.ballHint>0)){const msg=touchMode?'Linker Daumen: laufen · Rechter Daumen: zielen und loslassen · Stern: Super · Türkiser Knopf: Trick':'WASD: laufen · Maus: zielen · Klick: schießen · Leertaste: Super · Q: Trick · 1–8: Emotes';
-    const life=Math.max(0,6-v.time);if(life<=0)ui.hint=false;else{renderer.g.globalAlpha=Math.min(1,life);renderer.hudFit(msg,W/2,H-inset.b-(touchMode?24:30),touchMode?15:18,'#fff');renderer.g.globalAlpha=1;}}
+    const life=Math.max(0,6-v.time);if(life<=0)ui.hint=false;else{renderer.g.globalAlpha=Math.min(1,life);renderer.hudFit(msg,W/2,H-inset.b-(touchMode?24:30),touchMode?15:18,'#fff',4,ui.textW);renderer.g.globalAlpha=1;}}
 }
 
 /* ----- Offline ----- */

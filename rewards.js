@@ -1,5 +1,6 @@
-/* Arena Clash – Belohnungen: Münzen, Tagesaufgaben, Skins und Jahreszeiten. Kein DOM, läuft auch in Node (tests/rewards.cjs).
-   Grundsätze: feste, vorhersehbare Belohnungen. Keine Glücksboxen, kein echtes Geld, nichts wird wieder weggenommen, und kein Skin macht stärker. */
+/* Arena Clash – Belohnungen: Münzen, Tagesaufgaben, Ränge, Skins und Jahreszeiten. Kein DOM, läuft auch in Node (tests/rewards.cjs).
+   Grundsätze: Alles hier ist fest und vorhersehbar. Glück gibt es nur in den Truhen (progress.js), mit sichtbaren Chancen und Garantie.
+   Kein echtes Geld, nichts wird wieder weggenommen, und kein Skin macht stärker. */
 (function(){
 'use strict';
 const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC,BR=AC.BRAWLERS;

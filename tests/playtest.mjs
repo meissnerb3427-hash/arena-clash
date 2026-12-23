@@ -47,8 +47,8 @@ await pg.evaluate(k => { const o = window.__ac.P.own; if (!AC.starter(k)) o[k] =
 await pg.click('#lvlChip'); await pg.waitForTimeout(250); await pg.screenshot({ path: OUT + '01b-stufe.png' }); await pg.click(`#lvls button:nth-child(${lvl})`); await pg.waitForTimeout(120); if (await pg.isVisible('#lvlOk')) await pg.click('#lvlOk'); await pg.waitForTimeout(200);
 await pg.click('#toBrawlers'); await pg.waitForTimeout(300);
 await pg.click(`#bgrid [data-k=${brawler}]`); await pg.waitForTimeout(200);
-const selTxt = await pg.innerText('#bdetail .btn:not(.blue)');
-if (selTxt.includes('AUSWÄHLEN')) await pg.click('#bdetail .btn:not(.blue)');
+const selTxt = await pg.innerText('#bdetail .btn:not(.blue):not(.lvl)');
+if (/WÄHLEN/.test(selTxt)) await pg.click('#bdetail .btn:not(.blue):not(.lvl)');
 await pg.waitForTimeout(150);
 await pg.screenshot({ path: OUT + '02-brawler.png' });
 await pg.click('#brawlers [data-back]'); await pg.waitForTimeout(250);

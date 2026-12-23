@@ -65,8 +65,8 @@ await pg.tap('#toBrawlers'); await pg.waitForTimeout(350);
 const card = `#bgrid [data-k=${brawler}]`;
 await pg.locator(card).scrollIntoViewIfNeeded(); await pg.tap(card); await pg.waitForTimeout(250);
 await pg.screenshot({ path: OUT + '02-brawler.png' });
-const selTxt = await pg.innerText('#bdetail .btn:not(.blue)');
-if (selTxt.includes('AUSWÄHLEN')) { await pg.locator('#bdetail .btn:not(.blue)').scrollIntoViewIfNeeded(); await pg.tap('#bdetail .btn:not(.blue)'); }
+const selTxt = await pg.innerText('#bdetail .btn:not(.blue):not(.lvl)');
+if (/WÄHLEN/.test(selTxt)) { await pg.locator('#bdetail .btn:not(.blue):not(.lvl)').scrollIntoViewIfNeeded(); await pg.tap('#bdetail .btn:not(.blue):not(.lvl)'); }
 await pg.waitForTimeout(150);
 await pg.tap('#brawlers [data-back]'); await pg.waitForTimeout(300);
 await pg.tap('#toModes'); await pg.waitForTimeout(350);

@@ -1811,8 +1811,8 @@ class Renderer{
   hudText(t,x,y,size,color,align='center',lw=5){const g=this.g,f=s=>{g.font=s+'px "Lilita One",system-ui';};f(size);
     if(align==='center'){const w=g.measureText(t).width,m=2*Math.min(x,this.cv.width/this.dpr-x)-16;if(w>m&&m>0)f(size*m/w);}
     g.textAlign=align;g.lineWidth=lw;g.strokeStyle='#000';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y);}
-  /* Hinweis am unteren Rand: bricht an „ · “ (sonst am Doppelpunkt) in mehrere Zeilen um, wenn der Bildschirm zu schmal ist. Gibt die Höhe der obersten Zeile zurück. */
-  hudFit(t,x,y,size,color,lw=4){const g=this.g,max=this.cv.width/this.dpr-24,out=[];g.font=size+'px "Lilita One",system-ui';
+  /* Hinweis am unteren Rand: bricht an „ · “ (sonst am Doppelpunkt) in mehrere Zeilen um, wenn der Bildschirm zu schmal ist oder rechts der Trick-Knopf steht (platz = freie Breite). Gibt die Höhe der obersten Zeile zurück. */
+  hudFit(t,x,y,size,color,lw=4,platz=1e9){const g=this.g,max=Math.min(this.cv.width/this.dpr-24,platz),out=[];g.font=size+'px "Lilita One",system-ui';
     let ps=t.split(' · ');if(ps.length<2&&g.measureText(t).width>max)ps=t.split(/(?<=:) /);
     for(const p of ps){const i=out.length-1,l=i<0?p:out[i]+' · '+p;if(i>=0&&g.measureText(l).width<=max)out[i]=l;else out.push(p);}
     out.forEach((l,i)=>this.hudText(l,x,y-(out.length-1-i)*size*1.35,size,color,'center',lw));return y-(out.length-1)*size*1.35;}
@@ -1863,7 +1863,7 @@ class Renderer{
     // Ball-Tipp unten an der Stelle der Steuerungs-Hilfe (die wird solange ausgeblendet)
     if(fx.ballHint>0&&!(me&&v.ball&&v.ballCarrierId()===me.id))fx.ballHint=0; // nur zeigen, solange man den Ball wirklich hat
     if(fx.ballHint>0){g.globalAlpha=Math.min(1,fx.ballHint);const by=H-(ui.insetB||0)-(ui.touch?24:30);
-      const top=this.hudFit(ui.touch?'Rechter Daumen: passen oder schießen · Stern: Powerschuss':'Klick: passen oder aufs Tor schießen · Leertaste: Powerschuss',W/2,by,ui.touch?15:18,'#fff');
+      const top=this.hudFit(ui.touch?'Rechter Daumen: passen oder schießen · Stern: Powerschuss':'Klick: passen oder aufs Tor schießen · Leertaste: Powerschuss',W/2,by,ui.touch?15:18,'#fff',4,ui.textW);
       this.hudText('Du hast den Ball!',W/2,top-(ui.touch?24:28),ui.touch?20:24,'#ffd23f','center',4);g.globalAlpha=1;}
     g.save();g.translate(0,it);
     const panel=(w)=>{g.fillStyle='rgba(10,8,30,.6)';rr(g,W/2-w/2,8,w,48,14);g.fill();};
@@ -1960,7 +1960,7 @@ class Renderer{
       else if(v.teams)this.hudText('Zurück in '+Math.ceil(Math.max(0,me.respawnIn??0))+' s',W/2,H*.4,small?30:38,'#fff');
       else this.hudText(ui.spectating?'Du schaust zu · Platz #'+(me.rank||'?'):'BESIEGT!',W/2,H/2-20,ui.spectating?28:56,ui.spectating?'#fff':'#ff5d5d');
     }
-    if(fx.tip&&!ui.hint&&!(fx.ballHint>0)){g.globalAlpha=clamp(Math.min(fx.tip.life,(fx.tip.max-fx.tip.life)*4),0,1);this.hudFit(fx.tip.text,W/2,H-(ui.insetB||0)-(ui.touch?24:30),ui.touch?16:20,'#ffe14d');g.globalAlpha=1;}
+    if(fx.tip&&!ui.hint&&!(fx.ballHint>0)){g.globalAlpha=clamp(Math.min(fx.tip.life,(fx.tip.max-fx.tip.life)*4),0,1);this.hudFit(fx.tip.text,W/2,H-(ui.insetB||0)-(ui.touch?24:30),ui.touch?16:20,'#ffe14d',4,ui.textW);g.globalAlpha=1;}
     // Banner nicht über den Edelstein-Countdown legen (der zeigt dann dasselbe an)
     if(ui.banner&&!(v.countdown&&bTop<(small?136:146)+6)){g.globalAlpha=clamp(ui.banner.life,0,1);this.hudText(ui.banner.text,W/2,bY,bs,ui.banner.color);
       if(ui.banner.sub)this.hudText(ui.banner.sub,W/2,bY+bs*.82,bs*.47,'#fff');g.globalAlpha=1;}

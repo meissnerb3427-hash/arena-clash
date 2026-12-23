@@ -2,6 +2,7 @@
 // Aufruf: node tools/boss.cjs [Runden je Stufe=40] [Stufen=1,3,4,5,7,10]
 //   HUM=3   drei Menschen statt einem (bis 6)        SK=8   geübter Mensch (Bot-Gehirn dieser Stufe, aber voller Schaden; Standard 5)
 //   B=nova  dieser Brawler für den ersten Menschen   WER=1  zusätzlich Siege je Brawler zeigen
+//   LV=6    Level aller Figuren im Team (Standard 1)
 //   SET="AC.BOSS_ANCHORS.hp=[60e3,80e3,140e3,200e3,240e3]"  Werte ausprobieren, ohne data.js zu ändern
 const { fork } = require('child_process'), os = require('os'), root = __dirname + '/../', E = process.env;
 if (process.argv[2] === 'kind') {
@@ -11,7 +12,7 @@ if (process.argv[2] === 'kind') {
   const by = {}, dauer = []; let rest = 0, tode = 0, rev = 0;
   for (let m = 0; m < N; m++) {
     const pick = [...K]; for (let i = pick.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[pick[i], pick[j]] = [pick[j], pick[i]]; } if (E.B) pick[0] = E.B;
-    const w = new AC.World('boss', pick.slice(0, ALL).map((k, i) => ({ name: 'B' + i, brawler: k, team: 0, isBot: i >= HUM })), { lvl }), mensch = AC.botSkill(+(E.SK || 5)), bot = w.bot;
+    const w = new AC.World('boss', pick.slice(0, ALL).map((k, i) => ({ name: 'B' + i, brawler: k, team: 0, isBot: i >= HUM, lv: +(E.LV || 1) })), { lvl }), mensch = AC.botSkill(+(E.SK || 5)), bot = w.bot;
     for (let i = 0; i < HUM; i++) w.units[i].away = true;   // „weg“ heißt: Das Bot-Gehirn spielt die Figur, sie behält aber die vollen Werte eines Menschen
     w.bot = function (u, dt) { if (u.isBot) return bot.call(this, u, dt); const o = this.bs; this.bs = mensch; try { bot.call(this, u, dt); } finally { this.bs = o; } };
     for (let i = 0; !w.over && i < 60 * 240; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; }

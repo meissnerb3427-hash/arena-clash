@@ -1,7 +1,7 @@
 /* Arena Clash – startet auch ohne Internet und bei sehr schlechtem Netz. VERSION zählt tools/release.py bei jeder Fassung hoch.
    Mit Netz kommt immer die neueste Fassung. Gespeichert wird eine Fassung nur ganz: Jede Datei muss zur Prüfsumme in version.json passen, sonst versucht es der Browser beim nächsten Öffnen noch einmal.
    So mischen sich nie alte und neue Dateien, auch nicht in den ersten Minuten nach einem Update. */
-const VERSION='ac2-v21';
+const VERSION='ac2-v22';
 const FILES=['./','./index.html','./manifest.webmanifest','./lilita-one.woff2','./peerjs.min.js',
   './data.js','./rewards.js','./progress.js','./world.js','./boss.js','./special.js','./trick.js','./audio.js','./render.js','./client.js','./net.js','./update.js','./main.js',
   './icon-192.png','./icon-512.png'];

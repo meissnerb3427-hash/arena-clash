@@ -14,7 +14,7 @@ await pg.evaluate(() => {
   // Boss hinten, davor eine Reihe Brawler
   const L = g.createRadialGradient(850, 250, 40, 850, 250, 380); L.addColorStop(0, 'rgba(210,170,255,.55)'); L.addColorStop(1, 'rgba(210,170,255,0)'); g.fillStyle = L; g.fillRect(400, 0, 800, 630);
   put('groll', 838, 262, 2.55, 1.6, { boss: { st: 'rage', t: .9, dur: 1.5, ph: 1 } });
-  [['mira', 548, 540, 3.4, .7], ['flora', 690, 530, 3.7, .8], ['funke', 846, 545, 4.2, 1.1], ['volt', 990, 530, 3.7, 2.3], ['nova', 1112, 545, 3.3, 2.5]].forEach(([t, x, y, s, a]) => put(t, x, y, s, a));
+  [['kiwi', 548, 542, 3.4, .7], ['buh', 692, 528, 3.6, .8], ['funke', 846, 545, 4.2, 1.1], ['hein', 992, 530, 3.6, 2.3], ['kasimir', 1114, 545, 3.2, 2.5]].forEach(([t, x, y, s, a]) => put(t, x, y, s, a));
 });
 await pg.waitForTimeout(150); const bild = await pg.screenshot({ type: 'jpeg', quality: 84 }); fs.writeFileSync(new URL('../vorschau.jpg', import.meta.url), bild);
 console.log('vorschau.jpg:', Math.round(bild.length / 1024), 'KB'); await br.close(); srv.close();

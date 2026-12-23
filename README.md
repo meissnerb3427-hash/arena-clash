@@ -1,12 +1,43 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten) mit Super und Trick, 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
+Arena-Brawler für Browser und Handy: 22 Brawler (z. B. Junkie, Wirbel, Schatten) mit Super, Trick und Leveln, Truhen, 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
 - Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut und auf einem Android ausprobiert)
 - Neue Versionen holt sich das Spiel selbst, auch die Android-App. Unter *Einstellungen* › **Was ist neu?** steht, was dazugekommen ist.
 - Hast du die Android-App vor Version 3.11 installiert? Dann hol dir einmal die neue Datei und installiere sie über die alte (nicht vorher löschen, sonst ist dein Fortschritt weg). Danach geht es von selbst. Deine Version steht auf dem Startbildschirm unten rechts und unten in den Einstellungen.
+
+## Level
+Jeder Brawler hat ein Level von 1 bis 10. Jedes Level bringt 5 % mehr Leben und Schaden, auch für Super, Trick und Heilung.
+- Du brauchst dafür **XP** für genau diesen Brawler (gibt es in Truhen) und **Münzen** (gibt es für jede Runde). Steht *LEVEL UP!* da, reicht beides.
+- Im Raum mit Freunden stellt der Gastgeber ein, ob eure Level zählen oder alle gleich stark sind.
+
+## Truhen
+Jede Runde bringt Schlüssel, ein Sieg mehr als eine Niederlage. **Zehn Schlüssel sind eine Truhe.** Weitere Truhen gibt es alle 50 Trophäen, für alle drei Tagesaufgaben, für jeden neuen Rang und für jede neue Boss-Stufe.
+
+| Truhe | Wie oft | Drin sind |
+|---|---|---|
+| Holz | 62 % | ein paar Münzen und XP für einen Brawler |
+| Silber | 26 % | mehr davon, XP für zwei Brawler |
+| Gold | 9,5 % | viel mehr, XP für drei Brawler |
+| Kristall | 2,5 % | ein großer Schatz, XP für vier Brawler |
+
+In jeder Truhe kann ein neuer Brawler stecken, am ehesten in der Kristalltruhe. Alle Chancen stehen im Spiel unter *Truhen*. Spätestens in der 30. Truhe ist sicher einer drin. Truhen gibt es nur fürs Spielen, nie für echtes Geld.
+
+## Neue Brawler bekommen
+
+| Weg | Brawler |
+|---|---|
+| Von Anfang an | Funke, Nova, Brocken, Junkie |
+| Trophäen sammeln | Flora (30), Volt (80), Gummi (150), Glut (240), Frost (350), Rex (480), Bumm (620), Stachel (780), Hein (950) |
+| Aufgabe schaffen | Mira (150 Gegner besiegen), Wirbel (in jedem Modus einmal gewinnen), Bollwerk (Boss bis Stufe 5), Buddel (25 Truhen öffnen) |
+| Nur aus Truhen | Kiwi und Buh (selten), Schatten und Kasimir (episch), Plopp (legendär) |
+
+Wer dir gehört, bleibt dir, auch wenn du Trophäen verlierst. Ausprobieren kannst du jeden schon vorher auf dem Trainingsplatz.
+
+## Bots
+Die Bots werden von selbst stärker, wenn du mehr Trophäen hast und der Rang deines Brawlers steigt (höchstens Stufe 8 von 10). So bleibt es spannend, und mit einem neuen Brawler darfst du erst üben. Lieber selbst einstellen? Tippe auf dem Startbildschirm oben auf *BOTS* und wähle Stufe 1 bis 10. Gegen viel zu leichte Bots gibt es weniger Trophäen und Schlüssel.
 
 ## Mit Freunden spielen
 *Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
@@ -38,24 +69,32 @@ Jeder Brawler hat neben Angriff und Super einen **Trick**. Ein Tipp genügt (Han
 | Bumm | **Knallfrosch** | Legt einen Knallfrosch, 1200 Schaden für den Gegner, der darauf tritt |
 | Bollwerk | **Vorwärts!** | Macht sich und sein Team in der Nähe 3 Sekunden lang schneller |
 | Stachel | **Dornenteppich** | Streut Dornen, 500 Schaden pro Sekunde, Gegner werden darin langsamer |
+| Hein | **Fischernetz** | Wirft ein Netz um sich, Gegner darin hängen kurz fest und nehmen 300 Schaden |
+| Buddel | **Fallgrube** | Gräbt eine Grube, wer hineinfällt, nimmt 600 Schaden und steckt kurz fest |
+| Kiwi | **Federwirbel** | Fegt gegnerische Schüsse in der Nähe weg und schiebt Gegner zurück |
+| Buh | **Geisterform** | Ist 2 Sekunden lang unverwundbar, kann dabei aber nicht angreifen |
+| Kasimir | **Glückskarte** | Zieht eine Karte: 1000 Heilung, volle Ladung, Tempo oder Schutz |
+| Plopp | **Schrumpfpulver** | Schrumpft Gegner ringsum 4 Sekunden lang, sie machen nur halben Schaden |
+
+Die Zahlen gelten für Level 1.
 
 ## Bosskampf
 Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone. Allein mit zwei Bots oder mit bis zu fünf Freunden.
 - Rote Flächen am Boden zeigen, wo er gleich zuschlägt. Rechtzeitig weg, und ihr bleibt heil.
 - Rennt er gegen eine Mauer, ist er betäubt und nimmt mehr Schaden. Also hinlocken!
 - Wer am Boden liegt, kommt sofort zurück, wenn sich ein Mitspieler kurz in den grünen Kreis stellt.
-- Die Bot-Stufe (1 bis 10) bestimmt auch, wie stark er ist. Für jede Stufe, die du zum ersten Mal schaffst, gibt es 40 Münzen extra.
+- Groll hat 10 Stufen. Schaffst du eine, kommt die nächste. Für jede neue Stufe gibt es 40 Münzen und eine Truhe.
 
 ## Münzen, Skins und Tagesaufgaben
 - Jede Runde bringt Münzen, ein Sieg mehr als eine Niederlage. Mit Freunden gibt es ein Viertel extra.
 - Dazu kommen jeden Tag drei Aufgaben. Alle Spieler haben am selben Tag dieselben, ihr könnt sie also zusammen machen.
 - Mit Münzen kaufst du in der Brawler-Auswahl neue Looks (zwei je Brawler). Antippen heißt anprobieren, bezahlt wird erst mit KAUFEN.
-- Es gibt kein echtes Geld im Spiel und keine Glücksboxen, und kein Skin macht stärker.
+- Die meisten Münzen brauchst du zum Leveln. Skins sehen nur anders aus und machen nicht stärker. Echtes Geld gibt es im Spiel nicht.
 - Vom 1. Dezember bis 6. Januar liegt auf dem Startbildschirm ein Geschenk, an Silvester ein zweites. Am 31. Dezember zählt das Spiel bis Mitternacht herunter, und dann gibt es Feuerwerk, auch mitten in der Runde.
 
 ## Ränge und Statistik
 - Jede Runde bringt dem Brawler, den du spielst, Rangpunkte, auch wenn du verlierst. Es geht von Bronze über Silber, Gold, Platin und Diamant bis Meister. Punkte gehen nie verloren.
-- Ein neuer Rang bringt Münzen. Ab Gold gibt es den Sternen-Look, für Meister eine Krone.
+- Ein neuer Rang bringt eine Truhe und meistens Münzen. Ab Gold gibt es den Sternen-Look, für Meister eine Krone.
 - Dein Abzeichen sehen auch deine Freunde, im Raum und im Spiel vor deinem Namen.
 - Tippe auf dem Startbildschirm auf deine Trophäen, dann siehst du deine Statistik: Siege je Modus, Rekorde, Spielzeit und alle Ränge.
 
@@ -83,7 +122,7 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss. Steht es nach zwei Minuten gleich, gewinnt in der Verlängerung das nächste Tor.
 - Trainingsplatz: Taste B oder der Knopf *BRAWLER* wechselt die Figur.
 - Zonenkampf: Im Kreis stehen bringt Prozente. Die Zone wandert, der gelb gestrichelte Kreis zeigt, wohin.
-- Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Lichtblitze (Normal oder Sanft), Farben für Farbenblinde
+- Einstellungen: Stärke der Bots (auch auf dem Startbildschirm), Ton und Musik, Bildschirmwackeln, Lichtblitze (Normal oder Sanft), Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm run all` startet alle Tests. Einzeln: `npm test`, `npm run update`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm run all` startet alle Tests. Einzeln: `npm test`, `npm run update`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training`, `npm run truhen` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist, `node tools/mensch.cjs`, wie schwer die Bots sind, und `node tools/wirtschaft.cjs`, wie schnell man vorankommt. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

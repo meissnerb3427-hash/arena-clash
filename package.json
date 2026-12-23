@@ -1,6 +1,6 @@
 {
   "name": "arena-clash",
-  "version": "3.13.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Arena Clash: Arena-Brawler im Browser und als Handy-App mit 22 Brawlern, Leveln, Truhen, 6 Modi, Bots in 10 Stufen und Multiplayer",
   "scripts": {
