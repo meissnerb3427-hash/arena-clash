@@ -151,6 +151,46 @@ AC.drawRank=function(g,x,y,r,rank){
   else{circ(g,0,0,3.4);g.fillStyle=l;g.fill();}
   g.restore();
 };
+/* ================= Truhen =================
+   Vier Sorten (AC.CHESTS in progress.js). Der Boden liegt bei y = 0, die Truhe ist etwa 100 breit und 84 hoch.
+   o: open = 0 (zu) bis 1 (offen), t = Zeit für das Glitzern, sq = Stauchen beim Aufkommen, flat = ohne Schatten */
+const CHEST={   // Fläche, Rand, Licht, Beschläge, dunkle Beschläge, Innenseite
+  holz:    ['#b9783c','#6b3a14','#e0ab72','#a4adbf','#565e6e','#4a260c'],
+  silber:  ['#c0cde3','#5c6b86','#f6faff','#5f86d8','#2c4688','#33415f'],
+  gold:    ['#ffc636','#a0620a','#fff2ae','#e2504a','#8a1c1a','#6b3a04'],
+  kristall:['#63d6f7','#1b6fae','#dcfcff','#b48bff','#5a35a8','#123f77']};
+AC.drawChest=function(g,kind,o={}){
+  const[c,d,l,m,md,inn]=CHEST[kind]||CHEST.holz,op=clamp(o.open||0,0,1),t=o.t||0,sq=o.sq||0,INK='#120a33';g.save();g.lineJoin='round';g.lineCap='round';
+  if(!o.flat){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,1,54,8,0,0,TAU);g.fill();}
+  g.scale(1+sq*.16,1-sq*.2);
+  const up=44*op,face=(x,y,w,h,r)=>{const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,l);q.addColorStop(.28,c);q.addColorStop(1,d);g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=q;g.fill();},
+    edge=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.strokeStyle=INK;g.lineWidth=4.5;g.stroke();},
+    band=(x,y,w,h)=>{g.fillStyle=md;g.fillRect(x-1.2,y,w+2.4,h);g.fillStyle=m;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x+1.4,y,2.2,h);};
+  if(op>0){   // Innenseite des aufgeklappten Deckels, davor das Licht aus der Truhe
+    g.beginPath();g.roundRect(-46,-44-up,92,up+10,[7,7,0,0]);g.fillStyle=inn;g.fill();g.strokeStyle=INK;g.lineWidth=4;g.stroke();
+    const q=g.createLinearGradient(0,-40,0,-44-up);q.addColorStop(0,'#fffbe0');q.addColorStop(.45,l+'cc');q.addColorStop(1,l+'00');g.globalAlpha=Math.min(1,op*1.3);g.fillStyle=q;g.fillRect(-44,-44-up,88,up+6);g.globalAlpha=1;}
+  // Deckel: aufgeklappt sieht man nur noch seine Kante
+  const h=38*(1-.66*op),y=-43-up-h,r=[Math.min(20,h*.55),Math.min(20,h*.55),4,4];
+  g.save();g.beginPath();g.roundRect(-50,y,100,h+3,r);g.clip();face(-50,y,100,h+3,r);
+  if(kind==='holz'){g.strokeStyle='rgba(60,28,6,.4)';g.lineWidth=1.8;for(const k of[.36,.7]){g.beginPath();g.moveTo(-50,y+h*k);g.lineTo(50,y+h*k);g.stroke();}}
+  band(-35,y,12,h+3);band(23,y,12,h+3);g.fillStyle=md;g.fillRect(-50,y+h-4,100,8);g.fillStyle=m;g.fillRect(-50,y+h-3,100,5);g.restore();edge(-50,y,100,h+3,r);
+  // Körper
+  g.save();g.beginPath();g.roundRect(-47,-43,94,43,[3,3,9,9]);g.clip();face(-47,-43,94,43,[3,3,9,9]);
+  if(kind==='holz'){g.strokeStyle='rgba(60,28,6,.4)';g.lineWidth=1.8;for(const k of[-29,-15]){g.beginPath();g.moveTo(-47,k);g.lineTo(47,k);g.stroke();}}
+  if(kind==='kristall'){g.fillStyle='rgba(255,255,255,.28)';for(const x of[-18,8]){g.beginPath();g.moveTo(x,-43);g.lineTo(x+13,-43);g.lineTo(x+1,0);g.lineTo(x-12,0);g.closePath();g.fill();}}
+  band(-35,-43,12,43);band(23,-43,12,43);g.fillStyle=md;g.fillRect(-47,-9,94,9);g.fillStyle=m;g.fillRect(-47,-7.5,94,8);
+  if(op>0){g.fillStyle='rgba(255,246,190,'+.55*op+')';g.fillRect(-47,-43,94,5);}g.restore();edge(-47,-43,94,43,[3,3,9,9]);
+  g.fillStyle=l;g.strokeStyle=md;g.lineWidth=1;for(const x of[-29,29])for(const q of[-33,-19]){circ(g,x,q,2);g.fill();g.stroke();}   // Nieten
+  // Schloss: klappt mit dem Deckel nach oben
+  const ly=-44-up*.98;g.beginPath();g.roundRect(-10,ly-9,20,op>.3?13:22,5);g.fillStyle=kind==='gold'?'#fff0b8':'#ffd23f';g.fill();g.strokeStyle=INK;g.lineWidth=3.4;g.stroke();
+  if(op<=.3){g.fillStyle='#4a2a00';circ(g,0,ly,3.1);g.fill();g.beginPath();g.moveTo(-1.7,ly);g.lineTo(1.7,ly);g.lineTo(2.7,ly+8);g.lineTo(-2.7,ly+8);g.closePath();g.fill();}
+  if(kind!=='holz'&&!o.still)for(const[x,q,p]of[[-41,-70,0],[37,-60,1.3],[-8,-26,2.4],[43,-20,3.4]]){const a=Math.sin(t*2.2+p*1.7);if(a>.55){g.globalAlpha=(a-.55)/.45;g.fillStyle='#fff';AC.star4(g,x,q-(q<-43?up:0),5.2*(a-.2));g.fill();}}
+  g.restore();
+};
+/* Vierzackiger Glanz */
+AC.star4=(g,x,y,r)=>{g.beginPath();for(let k=0;k<8;k++){const a=k/8*TAU-Math.PI/2,q=k%2?r*.32:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}g.closePath();};
+/* Truhe als Bild für Knöpfe und Karten: füllt eine quadratische Zeichenfläche */
+AC.chestPic=function(cv,kind,o={}){const g=cv.getContext('2d'),w=cv.width,s=w/118;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,cv.height);g.setTransform(s,0,0,s,w/2,cv.height-12*s);AC.drawChest(g,kind,Object.assign({t:1.05},o));};
 function weaponOf(g,type,t){
   switch(type){
     case 'funke':
