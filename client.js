@@ -59,7 +59,7 @@ class ClientView{
     this.clock=new NetClock();this.rtt=60;this.lastRt=0;this.lastAt=this.now();this.snapN=0;
     this.fly=new Map();this.flyL=new Map();        // fremde Geschosse und Würfe nach Kennung
     this.pred=new Map();this.predL=new Map();      // eigene, sofort gezeigte
-    this.pend=[];this.actN=0;                      // eigene Aktionen, die der Gastgeber noch nicht bestätigt hat
+    this.pend=[];this.actN=this.mvN=0;             // eigene Aktionen, die der Gastgeber noch nicht bestätigt hat; mvN: die letzte, die einen woandershin gebracht hat
     this.sp=AC.spFrom(m.sp);                       // Besonderheit der Welt (special.js)
     this.out=[];                                   // eigene Ereignisse für die Effekte (Sprungpilz, Mondtor)
     this.sim=makeSim(this);
@@ -72,17 +72,27 @@ class ClientView{
 
   /* ---------- eigene Aktionen ---------- */
   /* Neue Aktion anmelden: o = {ammo, sup, kick, move}. Gibt ihre Nummer zurück */
-  act(o){const n=++this.actN;this.pend.push(Object.assign({n,t:this.now()},o));return n;}
+  act(o){const n=++this.actN;if(o.move)this.mvN=n;this.pend.push(Object.assign({n,t:this.now()},o));return n;}
   canPredict(){return !HOST_SUPER[this.me.type];}
   /* Eigenen Schuss oder Super sofort zeigen. Gibt Ereignisse für die Effekte zurück */
   predict(n,a,x,y,sup){
-    const s=this.sim,me=this.me,ep=me.ep;s.events.length=0;
+    const s=this.sim,me=this.me,ep=me.ep;s.events.length=0;if(sup){me.x=Math.round(me.x);me.y=Math.round(me.y);}   // genau die Stelle, die der Gastgeber bekommt
     s.withShot({n,id:me.id},()=>sup?s.superShot(me,a,x,y):s.fireShot(me,a,x,y));
     if(me.dash&&typeof me.dash==='object'){me.ld={vx:me.dash.vx,vy:me.dash.vy,t:me.dash.t};me.dash=true;}
-    if(me.ep!==ep){const p=this.pend.find(q=>q.n===n);if(p)p.move=true;me.moved=true;}
+    if(me.ep!==ep){const p=this.pend.find(q=>q.n===n);if(p)p.move=true;me.moved=true;this.mvN=n;}
     if(sup&&me.invis){const p=this.pend.find(q=>q.n===n);if(p)p.vanish=true;}
     s.zones.length=0;this.keep();
     return s.events.splice(0).map(e=>{e.o=0;return e;});
+  }
+  /* Wo die eigene Figur steht, 30-mal je Sekunde an den Gastgeber. fe und mvN sagen ihm, worauf sich die Stelle bezieht (World.applyRemote) */
+  moveMsg(q){const m=this.me;return{t:'i',q,x:Math.round(m.x),y:Math.round(m.y),a:Math.round(m.ang*100),ep:m.ep,mx:+m.ctrl.mx.toFixed(2),my:+m.ctrl.my.toFixed(2),fe:m.fe,n:this.mvN};}
+  /* q in den beiden nächsten: Nummer der letzten verschickten Bewegung */
+  spotMsg(k,q){return{t:'J',n:this.goSpot(k),k,fe:this.me.fe,q};}
+  /* Super auslösen und, wenn es geht, sofort zeigen: m für den Gastgeber, ev für die Effekte. mv: Er hat die Figur auf diesem Bildschirm schon woandershin gebracht */
+  castSuper(a,x,y,carry,q){
+    const me=this.me,n=this.act(carry?{sup:1,kick:1}:{sup:1}),m={t:'S',n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:this.delay,fe:me.fe,q};let ev=[];
+    me.sup=0;if(carry)this.predictKick(a,true);else if(this.canPredict())ev=this.predict(n,a,m.x,m.y,true);
+    m.mv=this.mvN===n?1:0;return{m,ev};
   }
   /* Eigener Sprung mit einem Pilz oder Schritt durch ein Mondtor: sofort zeigen. Gibt die Nummer der Aktion für den Gastgeber zurück */
   ev(k,o){o.k=k;o.own=1;this.out.push(o);}
@@ -134,11 +144,11 @@ class ClientView{
     if(!o.alive||!was||o.stun){this.take(o,a);return;}
     if(o.ld){o.dash=true;return;}                                          // eigener Sprung läuft noch
     if(this.pend.some(p=>p.move)||(o.moved&&hostDash)){o.dash=false;return;}   // Gastgeber hinkt noch hinterher
-    o.moved=o.air=false;if(a[12]!==o.ep||hostDash||dist(o.x,o.y,a[1],a[2])>170)this.take(o,a);
+    o.moved=o.air=false;if(hostDash||(a[17]===undefined?a[12]!==o.ep||dist(o.x,o.y,a[1],a[2])>170:a[17]!==o.fe))this.take(o,a);   // ohne a[17]: Gastgeber vor v3.12
   }
   /* Position des Gastgebers übernehmen. ox/oy gleichen kleine Sprünge in der Anzeige aus */
   take(o,a){
-    const dx=o.x-a[1],dy=o.y-a[2];o.ld=null;o.moved=false;o.air=o.alive&&!!(a[9]&8192);o.x=a[1];o.y=a[2];o.ep=a[12];if(o.alive&&!o.air)this.tread(o);
+    const dx=o.x-a[1],dy=o.y-a[2];o.ld=null;o.moved=false;o.air=o.alive&&!!(a[9]&8192);o.x=a[1];o.y=a[2];o.ep=a[12];o.fe=a[17];if(o.alive&&!o.air)this.tread(o);
     if(o.alive&&Math.hypot(dx,dy)<130){o.ox=(o.ox||0)+dx;o.oy=(o.oy||0)+dy;}else o.ox=o.oy=0;
   }
   applyUnit(o,a,rt,was){

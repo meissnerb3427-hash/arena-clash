@@ -9,7 +9,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;   // im Gerät
 const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde) */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,
   settings:{sound:1,music:1,vib:1,lvl:3,all:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
 try{P=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){P=null;}
 const oldSet=(P&&P.settings)||{};
@@ -19,7 +19,7 @@ P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P
 // Alte Profile hatten Leicht/Normal/Schwer (0/1/2): in Bot-Stufe 2/4/7 umrechnen
 if(oldSet.lvl==null&&oldSet.diff!=null)P.settings.lvl=AC.levelOfDiff(oldSet.diff);
 P.settings.lvl=clamp(Math.round(P.settings.lvl)||3,1,10);delete P.settings.diff;
-if(!BR[P.sel])P.sel='funke';if(!MODES[P.mode])P.mode='showdown';if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0)
+if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0)
 P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.skin={};if(!Array.isArray(P.gifts))P.gifts=[];
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
 {const m=/[?&]season=(\w+)/.exec(location.search);if(m){AC.forceNewYear=m[1]==='silvester';AC.forceSeason=m[1]==='none'?'':AC.forceNewYear?'xmas':m[1];}}   // zum Ausprobieren: ?season=xmas, ?season=silvester oder ?season=none
@@ -77,17 +77,24 @@ function portrait(cv,type,ang=.6,locked=false,skin=0){
   g.translate(60,70);g.scale(1.9,1.9);if(locked)g.filter='brightness(.25)';
   AC.drawBrawler(g,type,ang,0,{t:1,mv:0,noBlink:1,skin});g.filter='none';
 }
-function modeIcon(cv,mode){
+/* Würfel für „Zufall“: groß als eigenes Zeichen (mode 'mix') oder klein in der Ecke eines Modus-Zeichens */
+function dice(g,x,y,r,tilt){
+  g.save();g.translate(x,y);g.rotate(tilt);g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=Math.max(3,r*.2);g.beginPath();g.roundRect(-r,-r,r*2,r*2,r*.42);g.stroke();g.fill();
+  g.fillStyle='#120a33';for(const[a,b]of[[0,0],[-1,-1],[1,1],[-1,1],[1,-1]]){g.beginPath();g.arc(a*r*.52,b*r*.52,r*.2,0,7);g.fill();}g.restore();
+}
+function modeIcon(cv,mode,mix){
   const g=cv.getContext('2d'),w=cv.width;g.clearRect(0,0,w,w);g.save();g.translate(w/2,w/2);const s=w/80;g.scale(s,s);
-  g.fillStyle=MODES[mode].color;g.beginPath();g.arc(0,0,36,0,7);g.fill();g.strokeStyle='#120a33';g.lineWidth=4;g.stroke();
+  g.fillStyle=(mode==='mix'?AC.MIX:MODES[mode]).color;g.beginPath();g.arc(0,0,36,0,7);g.fill();g.strokeStyle='#120a33';g.lineWidth=4;g.stroke();
   if(mode==='showdown'){g.fillStyle='#fff';g.beginPath();g.arc(0,-4,18,0,7);g.fill();g.fillRect(-10,8,20,10);g.fillStyle='#1a0f3a';g.beginPath();g.arc(-7,-4,5,0,7);g.arc(7,-4,5,0,7);g.fill();g.fillRect(-6,12,3,6);g.fillRect(3,12,3,6);}
   else if(mode==='gems'){g.fillStyle='#fff';g.beginPath();g.moveTo(0,-22);g.lineTo(16,-6);g.lineTo(0,22);g.lineTo(-16,-6);g.closePath();g.fill();g.fillStyle='#e2c4ff';g.beginPath();g.moveTo(0,-22);g.lineTo(16,-6);g.lineTo(0,-6);g.closePath();g.fill();}
   else if(mode==='bounty'){g.fillStyle='#fff';AC.star(g,0,0,22);g.fill();}
   else if(mode==='zone'){g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.ellipse(0,13,23,10,0,0,7);g.stroke();g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-3,14);g.lineTo(-3,-24);g.stroke();
     g.fillStyle='#fff';g.beginPath();g.moveTo(-1,-26);g.lineTo(21,-18);g.lineTo(-1,-7);g.closePath();g.fill();}
   else if(mode==='training'){for(const[r,c]of[[24,'#fff'],[17.5,'#e8402f'],[11,'#fff'],[5,'#e8402f']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();}
-  else if(mode==='boss'){g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});}
-  else{g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);}
+  else if(mode==='boss'){g.save();g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});g.restore();}
+  else if(mode==='mix')dice(g,0,0,17,-.22);
+  else{g.save();g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);g.restore();}
+  if(mix)dice(g,26,26,11,.2);
   g.restore();
 }
 let showT=0,menuT=0,resultAnim=null;
@@ -126,7 +133,7 @@ function renderHome(){
   $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();$('skinTag').hidden=!!P.seen.skins;
   $('bName').textContent=BR[P.sel].name;$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+P.bt[P.sel]+' Trophäen':'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
-  $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=MODES[P.mode].short+(P.world?' · '+worldName(P.world):'');modeIcon($('modeIcon'),P.mode);
+  $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=(P.mix?AC.MIX.name+' · ':'')+MODES[P.mode].short+(P.world?' · '+worldName(P.world):'');modeIcon($('modeIcon'),P.mode,P.mix);
   const n=nextUnlock(),road=$('road');road.textContent='';
   if(n&&!P.settings.all){const prev=AC.BRAWLER_KEYS.map(k=>BR[k].unlock).filter(u=>u<=P.trophies).reduce((a,b)=>Math.max(a,b),0);
     const k=clamp((P.trophies-prev)/(BR[n].unlock-prev),0,1);
@@ -159,7 +166,7 @@ function renderTasks(){
 function openTasks(){
   const box=$('taskList');box.textContent='';
   for(const t of AC.tasksToday(P)){const set=t.mode?P.mode===t.mode:t.type?P.sel===t.type:true;
-    box.append(taskRow(t,t.done||set?null:()=>{if(t.mode)P.mode=t.mode;else P.sel=t.type;save();renderHome();$('tasks').classList.remove('on');toast((t.mode?'Modus: '+MODES[t.mode].name:'Brawler: '+BR[t.type].name)+'. Los geht es mit SPIELEN.');}));}
+    box.append(taskRow(t,t.done||set?null:()=>{if(t.mode){P.mode=t.mode;P.mix=0;}else P.sel=t.type;save();renderHome();$('tasks').classList.remove('on');toast((t.mode?'Modus: '+MODES[t.mode].name:'Brawler: '+BR[t.type].name)+'. Los geht es mit SPIELEN.');}));}
   $('taskSub').innerHTML='Jede Aufgabe bringt <b>'+AC.COINS.task+'</b> '+COIN+', alle drei zusammen noch einmal <b>'+AC.COINS.allTasks+'</b> '+COIN+'. Um Mitternacht kommen neue. Deine Freunde haben heute dieselben.';
   $('tasks').classList.add('on');
 }
@@ -365,16 +372,20 @@ function renderDetail(){
 }
 
 /* ================= Modi ================= */
+/* Zufall: den nächsten Modus ziehen. P.mode und L.mode sind immer ein echter Modus, P.mix und L.mix sagen nur, dass er gezogen wurde */
+const nextMode=last=>{const k=AC.drawMode(P.bag,last);save();return k;};
 function renderModes(){
   const g=$('mgrid');g.textContent='';worldBtn();
-  for(const k of[...AC.MODE_KEYS,'training']){const m=MODES[k],d=document.createElement('div');d.className='mc'+(k===P.mode?' sel':'');d.tabIndex=0;
+  for(const k of[...AC.MODE_KEYS,'mix','training']){const m=k==='mix'?AC.MIX:MODES[k],d=document.createElement('div');d.className='mc'+(k===(P.mix?'mix':P.mode)?' sel':'');d.tabIndex=0;
     d.style.background=`linear-gradient(${m.color},${m.color}aa 60%,#2a1d63)`;
     const cv=document.createElement('canvas');cv.width=180;cv.height=180;d.append(cv);modeIcon(cv,k);
     const n=document.createElement('div');n.className='n';n.textContent=m.name;const s=document.createElement('div');s.className='s';s.textContent=m.short;
-    if((k==='boss'||k==='training')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.append(w);}
+    if((k==='boss'||k==='training'||k==='mix')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.classList.add('neu');d.append(w);}
     const p=document.createElement('p'),top=k==='boss'?Math.max(0,...Object.keys(P.boss||{}).map(Number)):0;p.textContent=m.desc+(top?' Geschafft bis Stufe '+top+'.':'');d.append(n,s,p);
     d.setAttribute('role','button');d.setAttribute('aria-label',m.name+': '+m.short);
-    d.onclick=()=>{if(k==='training'){tryFullscreen();startTraining();return;}P.mode=k;save();back();};g.append(d);}
+    d.onclick=()=>{if(k==='training'){tryFullscreen();startTraining();return;}
+      if(k==='mix'){P.mode=nextMode(P.mode);P.mix=P.seen.m_mix=1;}else{P.mode=k;P.mix=0;}
+      save();back();};g.append(d);}
 }
 
 /* ================= Welt aussuchen, im Raum auch Modus, Bot-Stufe und freie Plätze ================= */
@@ -388,11 +399,13 @@ function chooser(box,l,cur,pick){
 }
 function openSetup(){
   const host=!!(L&&L.net.isHost);$('setup').classList.toggle('room',host);$('suTitle').textContent=host?'Runde einstellen':'Welt aussuchen';
-  chooser($('suModes'),AC.MODE_KEYS.map(k=>[k,MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L?L.mode:P.mode,k=>{L.mode=k;reteam();broadcastLobby();setupBots();setupSpec();});
+  chooser($('suModes'),[...AC.MODE_KEYS,'mix'].map(k=>[k,k==='mix'?'':MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L&&L.mix?'mix':L?L.mode:'',k=>{L.mix=k==='mix'?1:0;L.mode=L.mix?nextMode(L.mode):k;reteam();broadcastLobby();setupBots();setupSpec();mixText();});mixText();
   chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>P.world,k=>{P.world=k;save();setupSpec();if(L)broadcastLobby();});
   const x=elm('button','ext'),c=elm('canvas');c.width=T*5;c.height=T*3;x.append(c,elm('span'));x.id='suSpBtn';x.onclick=()=>{P.special=P.special?0:1;save();setupSpec();if(L)broadcastLobby();};$('suWorlds').append(x);
   setupSpec();setupBots();$('setup').classList.add('on');
 }
+/* Die breite Zeile „Zufall“ unter den sechs Modi sagt auch, welcher als Nächstes dran ist */
+function mixText(){$('suModes').lastChild.lastChild.textContent=AC.MIX.name+(L&&L.mix?' · jetzt '+MODES[L.mode].name:': jede Runde ein anderer Modus');}
 /* Extras der Welten (Sprungpilze, Mondtore …): Schalter neben den Welten und ein Satz, was es in der gewählten gibt */
 function setupSpec(){
   const on=!!P.special,x=$('suSpBtn'),s=AC.SPECIALS[P.world];AC.drawExtras(x.firstChild,on);x.lastChild.textContent=on?'Extras an':'Extras aus';x.classList.toggle('off',!on);x.setAttribute('aria-pressed',on);
@@ -564,7 +577,7 @@ function beginGame(view,me,kind,extra={}){
   ui.tut=false;ui.glow=null;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  const sm='m_'+view.mode,first=(P.seen[sm]||0)<2;P.seen[sm]=(P.seen[sm]||0)+1;   // Die ersten zwei Runden je Modus steht beim Start die Aufgabe statt des Kartennamens
+  const sm='m_'+view.mode,first=(P.seen[sm]||0)<2||view.mode!=='training'&&!!(L?L.mix:P.mix);P.seen[sm]=(P.seen[sm]||0)+1;   // Die ersten zwei Runden je Modus und immer bei Zufall steht beim Start die Aufgabe statt des Kartennamens
   ui.banner={text:'LOS!',sub:first?MODES[view.mode].goal:view.mapName||'',color:'#ffd23f',life:first?3:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');Music.setIntensity(0);Music.play('battle',{theme:view.theme});requestWake();
 }
@@ -800,6 +813,9 @@ function showResult(res){
     const c0=document.createElement('td');if(res.mode==='showdown')c0.textContent=u.live?'lebt':'#'+(u.rank||1);else{c0.textContent=u.team===me.team?'Dein Team':'Gegner';c0.className=u.team===me.team?'t0':'t1';}
     if(!res.boss)tr.append(c0);const nm=u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':'');
     for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
+  // Zufall: Der nächste Modus steht gleich fest und auf dem Knopf
+  const mix=kind==='offline'?P.mix:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
+  $('rAgain').replaceChildren(...mix?['WEITER',elm('small','',MODES[kind==='host'?L.mode:P.mode].name)]:['NOCHMAL']);
   $('rAgain').style.display=kind==='client'?'none':'';   // im Raum startet der Gastgeber gleich die nächste Runde
   $('rNext').textContent=kind==='offline'?'MENÜ':kind==='host'?'LOBBY':'ZUR LOBBY';
   if(kind==='host')tallyRound(res);renderRoomScore();
@@ -835,12 +851,12 @@ function startBlock(){
 }
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
-  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;modeIcon($('lModeIcon'),m);
+  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;modeIcon($('lModeIcon'),m,L.mix);
   $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams&&!MODES[m].coop?'':'none';$('lMix').hidden=!(host&&MODES[m].teams&&!MODES[m].coop&&L.players.length>2);
   const list=$('plist');list.textContent='';list.classList.toggle('teams',!!MODES[m].teams&&!MODES[m].coop);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
-  $('lModeShort').textContent=[teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?P.settings.lvl:L.lvl||'?':''),th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
+  $('lModeShort').textContent=[L.mix?AC.MIX.name:'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?P.settings.lvl:L.lvl||'?':''),th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
   const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
   for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
     if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
@@ -853,14 +869,15 @@ function renderLobby(){
   $('lStatus').textContent=why||(host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':fill?'Freie Plätze bekommen Bots.':'Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
 }
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:P.settings.lvl,th:P.world,sp:P.special?1:0,fill:L.fill,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:P.settings.lvl,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
-function autoTeam(){if(MODES[L.mode].coop)return 0;const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
-function reteam(){const c=[0,0];for(const p of L.players){if(!MODES[L.mode].teams||MODES[L.mode].coop){p.team=0;continue;}if(c[p.team]>=3||p.team===undefined)p.team=c[0]<=c[1]?0:1;c[p.team]++;}
-  if(!L.fill&&MODES[L.mode].teams&&!MODES[L.mode].coop&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
+function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
+/* Teams nur in Modi mit zwei Teams prüfen. In Showdown und Bosskampf bleiben sie gemerkt, damit danach wieder dieselben zusammenspielen */
+function reteam(){if(!MODES[L.mode].teams||MODES[L.mode].coop)return;const c=[0,0];for(const p of L.players){if(!(c[p.team]<3))p.team=c[0]<=c[1]?0:1;c[p.team]++;}
+  if(!L.fill&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
 
 let creating=false;
-/* again={code,mode,fill,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
+/* again={code,mode,mix,fill,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
 async function createRoom(again){
   if(creating||L)return;creating=true;joining=null;P.name=cleanName($('fName').value);save();
   const st=t=>{$('fStatus').textContent=t;};let net=null,code=null,err='Kein freier Code gefunden. Versuch es nochmal.';
@@ -872,12 +889,12 @@ async function createRoom(again){
   }
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
-  L={net,code,mode:again?again.mode:P.mode,fill:again&&again.fill===0?0:1,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),team:0,host:true}],myPid:'host'};
+  L={net,code,mode:again?again.mode:P.mode,mix:(again?again.mix:P.mix)?1:0,fill:again&&again.fill===0?0:1,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),team:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
   if(again)toast('Dein Raum ist wieder offen.');
 }
-const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,fill:L.fill,tally:L.tally,host:1,t:Date.now()});};
+const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,fill:L.fill,tally:L.tally,host:1,t:Date.now()});};
 function friendlyErr(e){const m=String(e&&e.message||e);if(/browser-incompatible|webrtc/i.test(m))return'Dein Browser unterstützt keine Direktverbindung.';
   if(/network|server/i.test(m))return'Keine Verbindung zum Vermittlungsserver. Bist du online?';return m;}
 /* Kennung dieses Geräts für die laufende Sitzung: Damit erkennt der Gastgeber jemanden wieder, der kurz rausgeflogen ist */
@@ -973,7 +990,7 @@ function hostMsg(pid,m){
       const tok=String(m.tok||'').slice(0,24),old=tok&&L.players.find(x=>x.tok===tok);
       if(old){hostLeave(old.pid,true);L.net.kick(old.pid);}   // dasselbe Gerät mit neuer Verbindung: die alte, hängende wegräumen
       if(L.players.length>=6){no('Der Raum ist voll.');return;}
-      const bk=BR[m.brawler]?m.brawler:'funke',q={pid,tok,name:cleanName(m.name),brawler:bk,skin:AC.validSkin(bk,m.skin),rk:AC.validRank(m.rk),team:MODES[L.mode].teams?autoTeam():0},won=tok&&L.tally['t'+tok];if(won)Object.assign(q,won);L.players.push(q);
+      const bk=BR[m.brawler]?m.brawler:'funke',q={pid,tok,name:cleanName(m.name),brawler:bk,skin:AC.validSkin(bk,m.skin),rk:AC.validRank(m.rk),team:autoTeam()},won=tok&&L.tally['t'+tok];if(won)Object.assign(q,won);L.players.push(q);
       const back=!!(S&&S.kind==='host'&&tok&&S.view.units.some(u=>u.tok===tok));
       toast(q.name+(back||old?' ist wieder da':' ist beigetreten'));
       if(S&&S.kind==='host'&&!S.view.over)seatGuest(q);
@@ -986,7 +1003,7 @@ function hostMsg(pid,m){
   }
   if(!S||S.kind!=='host')return;
   const u=S.uOf[pid];if(!u)return;const w=S.view;
-  if(m.t==='i'){if((m.q|0)<=(u.lq||0))return;u.lq=m.q|0;w.applyRemote(u,+m.x||0,+m.y||0,(+m.a||0)/100,m.ep|0,+m.mx||0,+m.my||0);}
+  if(m.t==='i')w.remoteMove(u,m);
   else if(m.t==='f'||m.t==='S'||m.t==='J')w.remoteAct(u,m);   // Schuss, Super, Sprungpilz oder Mondtor
   else if(m.t==='e')w.emote(u,m.i|0);
 }
@@ -1008,14 +1025,14 @@ function seatGuest(p){
   if(!u){const hum=t=>w.units.filter(x=>x.team===t&&!x.isBot).length;
     u=w.units.filter(x=>x.isBot&&!x.npc&&(w.teams||x.alive)).sort((a,b)=>(a.tok?1:0)-(b.tok?1:0)||(w.teams?hum(a.team)-hum(b.team):0)||b.hp-a.hp)[0];}
   if(!u)return;   // Showdown ohne lebende Bots oder Bosskampf ohne Bots: in der Lobby auf die nächste Runde warten
-  u.tok=p.tok;u.pid=p.pid;u.name=p.name;u.rk=u.type===p.brawler?p.rk:0;u.isBot=false;u.remote=true;u.away=false;u.sq=u.lq=0;u.maxAmmo=3;u.lastRemote=w.time+4;u.ctrl.mx=u.ctrl.my=0;u.ep++;
-  if(w.teams)p.team=u.team;
+  u.tok=p.tok;u.pid=p.pid;u.name=p.name;u.rk=u.type===p.brawler?p.rk:0;u.isBot=false;u.remote=true;u.away=false;u.sq=u.lq=0;u.maxAmmo=3;u.lastRemote=w.time+4;u.ctrl.mx=u.ctrl.my=0;w.pushed(u);
+  if(w.teams&&!w.boss)p.team=u.team;
   S.uOf[p.pid]=u;tellWho(u);L.net.send(p.pid,startMsg(w,u,back?'back':'join'));
 }
 function hostStart(){
   if(!L||!L.net.isHost)return;tryFullscreen();
   const mode=L.mode,teams=MODES[mode].teams,bots=L.fill?botPlayers:()=>[];reteam();if(startBlock()){toast(startBlock());return;}
-  const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,skin:p.skin,rk:p.rk,team:p.team,pid:p.pid,remote:p.pid!=='host'}));
+  const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,skin:p.skin,rk:p.rk,team:MODES[mode].coop?0:p.team,pid:p.pid,remote:p.pid!=='host'}));
   let players;
   const taken=humans.map(h=>h.name),usedB=humans.map(h=>h.brawler);
   if(MODES[mode].coop)players=[...humans,...bots(Math.max(0,3-humans.length),0,taken,usedB)];
@@ -1058,7 +1075,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.mix=m.mx?1:0;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
@@ -1092,10 +1109,8 @@ function clientStart(m){
       me.ammo-=1;Audio.play('shot_'+me.type,1);if(me.type!=='brocken'&&me.type!=='wirbel')fx.flashes.push({x:me.x+Math.cos(a)*30,y:me.y+Math.sin(a)*30,life:.07,r:12});
       fx.process(v.predict(n,a,Math.round(x),Math.round(y),false),v,me,Audio);},
     sup(a,x,y){if(me.sup<1||!me.alive||me.stun||me.dash)return;const carry=v.ballCarrierId()===me.id;
-      a=+a.toFixed(3);me.ang=a;const n=v.act(carry?{sup:1,kick:1}:{sup:1});send('S',n,a,x,y);me.sup=0;
-      fx.process([{k:'super',id:me.id,t:me.type,x:me.x,y:me.y,own:1}],v,me,Audio);
-      if(carry){v.predictKick(a,true);Audio.play('kick',1.2);}
-      else if(v.canPredict())fx.process(v.predict(n,a,Math.round(x),Math.round(y),true),v,me,Audio);},
+      a=+a.toFixed(3);me.ang=a;fx.process([{k:'super',id:me.id,t:me.type,x:me.x,y:me.y,own:1}],v,me,Audio);
+      const{m,ev}=v.castSuper(a,x,y,carry,S.q);L.net.send('host',m);if(carry)Audio.play('kick',1.2);fx.process(ev,v,me,Audio);},
     emote(i){L.net.send('host',{t:'e',i});fx.emote(this.me,i,this.view,this.me,Audio);}
   });
   if(m.how)ui.banner={text:m.how==='back'?'WIEDER DA!':'DU BIST DABEI!',sub:'Du spielst '+BR[me.type].name+withWhom(v,me),color:'#ffd23f',life:2.6};
@@ -1107,9 +1122,9 @@ function clientStep(dt){
     const aim=currentAim();if(aim)me.ang=aim.a;else if(Math.hypot(mx,my)>.1)me.ang=Math.atan2(my,mx);
     if(mouse.down&&!touchMode&&me.ammo>=1&&!carrying()&&now-(S.lastAuto||0)>340){S.lastAuto=now;doFire(mouseAim());}}
   else if(!me.dash)me.ctrl.mx=me.ctrl.my=0;
-  const spot=v.spotOf(me);if(spot>=0)L.net.send('host',{t:'J',n:v.goSpot(spot),k:spot});   // auf einen Sprungpilz oder in ein Mondtor gelaufen
+  const spot=v.spotOf(me);if(spot>=0)L.net.send('host',v.spotMsg(spot,S.q));   // auf einen Sprungpilz oder in ein Mondtor gelaufen
   if(v.out.length)fx.process(v.out.splice(0),v,me,Audio);
-  S.sendT-=dt;if(S.sendT<=.004){S.sendT=Math.max(-.02,S.sendT)+1/30;L.net.fast('host',{t:'i',q:++S.q,x:Math.round(me.x),y:Math.round(me.y),a:Math.round(me.ang*100),ep:me.ep,mx:+me.ctrl.mx.toFixed(2),my:+me.ctrl.my.toFixed(2)});}
+  S.sendT-=dt;if(S.sendT<=.004){S.sendT=Math.max(-.02,S.sendT)+1/30;L.net.fast('host',v.moveMsg(++S.q));}
   S.pingT-=dt;if(S.pingT<=0){S.pingT=.6;L.net.fast('host',{t:'p',c:now});}
   S.noteT=(S.noteT||0)-dt;if(S.noteT<=0){S.noteT=5;roomNote({code:L.code,t:Date.now()});}
   // Nichts mehr vom Gastgeber gehört: erst anzeigen, dann neu verbinden

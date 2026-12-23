@@ -3,10 +3,11 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 4;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.11.0';
+AC.VERSION = '3.12.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
+  {v:'3.12', t:['Neu bei den Spielmodi: Zufall. Nach jeder Runde kommt ein anderer Modus, und du siehst vorher, welcher.','Zufall geht auch mit Freunden im Raum. Eure Teams bleiben dabei zusammen.','Mit Freunden: Nach einem Treffer am Mondtor springt deine Figur nicht mehr hin und her.','Wer gerade sprintet, lässt sich nicht mehr wegschieben. Das hilft vor allem Funke.']},
   {v:'3.11', t:['Das Spiel holt sich neue Versionen jetzt selbst, auch die Android-App. Hier steht danach, was neu ist.','Zurück am Handy macht jetzt Pause oder schließt ein Fenster, statt das ganze Spiel zu verlassen.','Android-App: Sie vibriert, und Einladungen deiner Freunde öffnen sich direkt in der App.','Auf den Karten gibt es keine zugemauerten Ecken mehr, in denen man festsitzen konnte.']},
   {v:'3.10', t:['Silvester: Countdown bis Mitternacht, Feuerwerk und Partyhüte für alle Brawler.','Nach einem Sieg fällt Konfetti.','Lichtblitze lassen sich in den Einstellungen auf Sanft stellen.']},
   {v:'3.9', t:['Jede Welt spielt sich anders: Sprungpilze, Pulverfässer, Glatteis, Windbahnen, Mondtore und Feuerregen.','Am Kartenrand steht deine Figur nicht mehr unter den Knöpfen.']},
@@ -153,6 +154,15 @@ AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, extra:45, goa
    first/move = Sekunden bis zum (ersten/nächsten) Wechsel, warn = so lange vorher wird die nächste Stelle gezeigt, spots = Spalten der Karte */
 AC.ZONE = {r:122, rate:2.3, extra:.2, contested:.4, first:34, move:26, warn:5, spots:[4,10,16]};
 AC.MODE_KEYS = Object.keys(AC.MODES);
+/* Zufall: kein eigener Modus, sondern „nach jeder Runde ein anderer“. Der nächste steht immer schon fest (P.mode, im Raum L.mode), damit man sich den passenden Brawler aussuchen kann. */
+AC.MIX = {name:'Zufall', short:'Jede Runde anders', desc:'Nach jeder Runde ein anderer Modus. Du siehst vorher, welcher.', color:'#c14fe0'};
+/* Ziehen wie aus einem Beutel: Alle sechs Modi kommen einmal dran, bevor sich einer wiederholt, und nie derselbe zweimal hintereinander. bag (steht im Profil) wird dabei verändert. */
+AC.drawMode = (bag, last, rnd=Math.random) => {
+  const ok=AC.MODE_KEYS.filter(k=>bag.includes(k)).sort((a,b)=>bag.indexOf(a)-bag.indexOf(b));
+  if(!ok.some(k=>k!==last)){ok.length=0;ok.push(...AC.MODE_KEYS.map(k=>[rnd(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));}
+  const k=ok.splice(ok.findIndex(x=>x!==last),1)[0];
+  bag.splice(0,bag.length,...ok);return k;
+};
 
 /* ================= Bosskampf =================
    Alle Spieler zusammen (Team 0) gegen König Groll, einen wandelnden Felsen mit Kristallkrone (Team 1). Simulation in boss.js, Aussehen in render.js.

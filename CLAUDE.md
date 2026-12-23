@@ -46,7 +46,12 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 - **Multiplayer (seit v3.3 neu):** Der Host simuliert alles (`World`), Gäste zeigen nur an (`ClientView` in `client.js`).
   - **Zwei Wege** in `net.js`: `send`/`broadcast` kommt sicher und in Reihenfolge an (Schüsse `f`, Supers `S`, Ereignisse und Kacheln `v`, Lobby). `fast`/`broadcastFast` geht über einen zweiten Datenkanal ohne Wiederholung (Schnappschüsse `s`, Bewegung `i`, Ping `p`).
   - Der Host sendet 30-mal je Sekunde `snap()` (20-mal ab 4 Gästen) mit seinem Zeitstempel `rt`. Verspätete Schnappschüsse verwirft der Gast.
-  - **Eigene Figur:** läuft sofort (Client-autoritativ, der Host begrenzt die Sprungweite). Bei erzwungenen Bewegungen (Dash, Rückstoß, Teleport, Respawn) zählt der Host `unit.ep` hoch, und der Gast übernimmt dessen Position.
+  - **Eigene Figur:** läuft sofort (Client-autoritativ, der Host begrenzt die Sprungweite). Wo sie steht, klären seit v3.12 zwei Zähler:
+    - `unit.fe` zählt beim Host alles, was der Figur **von außen** passiert (`World.pushed(u)`: Rückstoß, neu einsteigen, abgelehnter Sprung). Nur dann übernimmt der Gast die Position des Hosts.
+    - Umgekehrt gilt eine Meldung des Gasts (`moveMsg` → `applyRemote`) nur, wenn er davon alles kennt (`fe`) und sein letzter eigener Sprung (`n`) beim Host schon angekommen ist. Vorher zogen sich beide nach einem Rückstoß am Mondtor hin und her.
+    - Sprung (`J`) und Super (`S`) sagen dazu, welche Bewegungsmeldungen sie überholen (`q`) und ob der Super die Figur auf dem Bildschirm des Gasts schon versetzt hat (`mv`). Passiert das nur auf einer Seite, gilt der Host (`remoteAct`).
+    - Wer eine Figur woandershin setzt, ruft `pushed(u)` auf. Eigene Sprünge zählen nur `u.ep++` (das braucht der Gast, und ältere Fassungen vergleichen nur `ep`). Supers, die einen versetzen, beginnen mit `startAt(u)` an der Stelle, an der der Gast stand.
+    - Wer springt oder sprintet (`u.dash`), lässt sich nicht wegschieben.
   - **Eigene Schüsse und Supers** erscheinen sofort: `ClientView.predict` ruft denselben Code auf wie der Host (`fireShot`, `superShot`), mit demselben Zufall (`World.withShot`, Aktionsnummer `n`, Kugel-Kennung `tag=n*32+k`). Im Angriffscode deshalb `this.rnd()` statt `Math.random()` und `this.later()` statt eigener Timer benutzen. Der Host bestätigt mit `unit.sq`. Supers aus `HOST_SUPER` (Flächen, Turm, Schutz) warten auf den Host.
   - **Andere Figuren** zeigt der Gast einen Puffer (`NetClock.buf`, 40 bis 280 ms, passt sich an) in der Vergangenheit, dafür gleichmäßig. **Gegnerische Kugeln** rechnet er um die Leitungszeit voraus, damit Ausweichen fair ist. **Kugeln des Gastes** bekommen beim Host Vorsprung (`ff`, höchstens 160 ms), damit er dort trifft, wo er hinzielt.
   - `AC.NET` (`data.js`) ist die Version des Netz-Formats. **Hochzählen, wenn sich `snap()` oder eine Nachricht ändert**, sonst verstehen sich alte und neue Fassungen falsch (so werden sie mit Erklärung abgewiesen).
@@ -134,6 +139,10 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - *NOCHMAL* startet beim Gastgeber sofort die nächste Runde. War beim Gast das letzte Ergebnis noch nicht zu sehen, schreibt `clientStart` es vorher gut.
   - Neue Felder der Lobby-Nachricht (`th`, `fill`, `w`, `n`, `at`) überlesen ältere Fassungen, deshalb blieb `AC.NET` gleich.
   - Meldungen (`toast`) erscheinen oben, wenn unten wichtige Knöpfe stehen (`toastUp`).
+- **Zufall (seit v3.12):** Nach jeder Runde ein anderer Modus, allein und im Raum. Kein eigener Eintrag in `AC.MODES`, sondern nur ein Schalter: `P.mix` bzw. `L.mix`. `P.mode` und `L.mode` sind immer ein echter Modus, und zwar schon der nächste.
+  - Gezogen wird mit `AC.drawMode(P.bag, letzter)` wie aus einem Beutel (alle sechs kommen dran, bevor sich einer wiederholt) beim Auswählen und in `showResult`. Der nächste steht auf dem Startbildschirm, in der Lobby und auf dem Knopf *WEITER* im Ergebnis, damit man den passenden Brawler wählen kann. Beim Start steht immer die Aufgabe des Modus.
+  - Karte und Texte: `AC.MIX`, Würfel: `dice()` (`main.js`). In der Lobby-Nachricht steht `mx`. Ältere Fassungen überlesen es und sehen einfach den echten Modus, deshalb blieb `AC.NET` gleich.
+  - `reteam()` lässt die Teams in Showdown und Bosskampf unverändert gemerkt. In Modi ohne zwei Teams also nie `p.team` lesen.
 - **Showdown mit wenigen Spielern (seit v3.8):** `genShowdown(n)` macht die Karte bei zwei bis fünf Spielern kleiner (30 bis 42 Kacheln) und das Gas schneller. Der letzte Kreis bleibt `AC.GAS.wait` Sekunden offen und schließt sich dann ganz, damit keine Runde endlos dauert. Bots schießen eine Kiste auf, die zwischen ihnen und dem Gegner steht (`boxBetween`).
 - **Besonderheiten der Welten (seit v3.9):** Jede Welt spielt sich anders. Wiese: Sprungpilze, Wüste: Pulverfässer, Winter: Glatteis, Herbst: Windbahnen, Nacht: Mondtore, Vulkan: Feuerregen.
   - Texte in `AC.SPECIALS`, Werte in `AC.SPX` (`data.js`), Logik in `special.js`, Aussehen in `render.js` (Abschnitt „Besonderheiten der Welten“, `drawSpecial`). Es gibt sie in allen Modi außer Bosskampf und Trainingsplatz, abschaltbar mit *Extras* im Weltfenster (`P.special`, an die Welt als `{special:false}`).
@@ -178,7 +187,7 @@ npm run update                # Neue Fassungen kommen an: Android-App (nachgeste
 node tests/sim.cjs            # Logik: Bot-Matches in allen 6 Modi, Emotes, Zonenkampf, Super-Aufladung, Trainingsplatz, Kisten, Torwart, Bosskampf (Ausweichzeiten, Retten, Sieg, Niederlage), Zahlen in den Texten; muss "Alle Simulationen ok" melden
 node tests/worlds.cjs         # Besonderheiten der Welten: spiegelgleich, erreichbar, fair, jede einzeln, ganze Runden in jedem Modus; muss "Welten ok" melden
 node tests/rewards.cjs        # Münzen, Tagesaufgaben, Ränge, Skin-Tabelle
-node tests/lag.cjs            # Gast gegen Gastgeber bei 4 Leitungen: ruckelt nichts, springt nichts zurück? (LOG=1 zeigt Einzelheiten)
+node tests/lag.cjs            # Gast gegen Gastgeber bei 4 Leitungen: ruckelt nichts, springt nichts zurück? (LOG=1 zeigt Einzelheiten, jeden Tag andere Runden, SAAT=20810 wiederholt einen bestimmten Tag)
 npm install && npx playwright install chromium   # einmalig
 npm run smoke                 # Browser: Menü, 6 Modi, Multiplayer (Torjagd, Zonenkampf, Bosskampf) mit je 2 Tabs; Screenshots in test-output/
 npm run net                   # Echte WebRTC-Verbindung ohne Internet: Abbruch, Neuladen, spät einsteigen, Gastgeber schläft
@@ -209,5 +218,5 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Die öffentlichen TURN-Server in `net.js` (openrelay) sind nicht garantiert.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
-- Ideen: Gadgets, Bestenliste, zweiter Boss, Spielmodus „Zufall“.
+- Ideen: Gadgets, Bestenliste, zweiter Boss.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.

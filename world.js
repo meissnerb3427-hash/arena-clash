@@ -129,7 +129,7 @@ class World{
   swap(u,type,skin=0){
     if(!u.alive)this.respawn(u);
     u.type=type;u.skin=skin;u.hp=u.maxHp=BR[type].hp;u.ammo=u.maxAmmo=3;u.sup=1;u.dash=u.burn=null;u.stunUntil=u.slowUntil=u.shieldUntil=u.invisUntil=u.hasteUntil=u.guardUntil=0;u.lastAtk=u.lastHit=-9;
-    this.sched=this.sched.filter(s=>s.u!==u);this.bullets=[];this.lobs=[];this.zones=[];this.turrets=[];this.hits=[];this.bestDps=0;u.ep++;this.ev('respawn',{id:u.id});
+    this.sched=this.sched.filter(s=>s.u!==u);this.bullets=[];this.lobs=[];this.zones=[];this.turrets=[];this.hits=[];this.bestDps=0;this.pushed(u);this.ev('respawn',{id:u.id});
   }
 
   // Heilpilz-Stellen: spiegelgleich verteilt, damit es für alle fair bleibt (Arena: links und rechts in der Mitte, Showdown: je Viertel eine)
@@ -310,7 +310,7 @@ class World{
     }
   }
   respawn(u,x=u.spawn.x,y=u.spawn.y){
-    u.alive=true;u.hp=u.maxHp;u.x=x;u.y=y;this.tread(u);u.ammo=u.maxAmmo||3;u.ep++;u.shieldUntil=u.dummy?0:this.time+2.5;
+    u.alive=true;u.hp=u.maxHp;u.x=x;u.y=y;this.tread(u);u.ammo=u.maxAmmo||3;this.pushed(u);u.shieldUntil=u.dummy?0:this.time+2.5;
     u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.air=u.spLock=false;u.spT=0;u.respawnAt=0;u.lastHit=-9;u.invisUntil=u.hasteUntil=u.guardUntil=0;
     u.ang=u.team===0?-Math.PI/2:Math.PI/2;
     this.ev('respawn',{id:u.id});
@@ -356,6 +356,8 @@ class World{
     try{fn();}finally{this.ctx=null;}
   }
   rnd(){return this.ctx?this.ctx.r():R();}
+  /* Supers, die einen woandershin bringen, beginnen genau dort, wo der Gast auf seinem Bildschirm stand. Ein paar Pixel daneben, und er käme hier auf der anderen Seite einer Mauer heraus */
+  startAt(u){const c=this.ctx;if(!c||c.x===undefined)return;u.ox=(u.ox||0)+u.x-c.x;u.oy=(u.oy||0)+u.y-c.y;u.x=c.x;u.y=c.y;this.collide(u);}
   mark(o){const c=this.ctx;if(c){o.tag=c.n*32+c.k++;o.ff=c.ff;}return o;}
   shoot(u,a,style,speed,range,dmg,o={},ox,oy){
     const c=this.ctx,sx=(ox??c?.x??u.x)+Math.cos(a)*24,sy=(oy??c?.y??u.y)+Math.sin(a)*24;
@@ -375,11 +377,14 @@ class World{
     for(let dx=-tr;dx<=tr;dx++)for(let dy=-tr;dy<=tr;dy++){const tx=cx+dx,ty=cy+dy;if(!crate(this.tile(tx,ty)))continue;
       if(dist(x,y,tx*T+T/2,ty*T+T/2)>rad+T*.3)continue;this.hitBox(ty*this.MW+tx,dmg,src,ch);}
   }
-  /* Rückstoß/Ziehen (Bollwerk, Tornado): Position springt, darum ep++ für Gäste */
+  /* Die Figur steht plötzlich woanders, ohne dass ihr Spieler das ausgelöst hat (Rückstoß, neu einsteigen, abgelehnter Sprung). ep zählt alle Ortswechsel, fe nur diese:
+     Ein Gast muss sie erst übernommen haben, bevor seine Meldungen wieder gelten (applyRemote) */
+  pushed(u){u.ep++;u.fe=(u.fe||0)+1;}
+  /* Rückstoß/Ziehen (Bollwerk, Tornado) */
   knock(u,dx,dy,d,keepBall){
-    if(u.npc===2||u.air)return;   // der Boss steht wie ein Fels
+    if(u.npc===2||u.dash)return;   // der Boss steht wie ein Fels, und wer springt oder sprintet, ist nicht aufzuhalten
     if(!keepBall&&this.ball&&this.ball.carrier===u)this.dropBall(u,200);
-    this.shove(u,dx*d,dy*d);u.ep++;
+    this.shove(u,dx*d,dy*d);this.pushed(u);
   }
   /* Zielsuchende Geschosse (Mira): drehen sich langsam zum nächsten sichtbaren Gegner vor ihnen */
   homing(b,dt){
@@ -476,12 +481,12 @@ class World{
   superShot(u,a,tx,ty){
     const m=this.mult(u),d=dist(u.x,u.y,tx,ty);
     switch(u.type){
-      case 'funke':u.dash={vx:Math.cos(a)*1200,vy:Math.sin(a)*1200,t:.32,hit:new Set(),dmg:1500*m,ch:this.ch};u.ep++;break;
+      case 'funke':this.startAt(u);u.dash={vx:Math.cos(a)*1200,vy:Math.sin(a)*1200,t:.32,hit:new Set(),dmg:1500*m,ch:this.ch};u.ep++;break;
       case 'nova':for(const o of[-.12,0,.12])this.shoot(u,a+o,'bolt',1350,820,1300*m,{r:11,pierce:true,wall:true,hit:new Set()});break;
       case 'brocken':this.lob(u,a,clamp(d,80,520),'mega',2000*m,150,.9);break;
       case 'flora':this.lob(u,a,clamp(d,0,450),'seed',0,140,.6);break;
       case 'volt':{
-        let L=clamp(d,40,400),nx=u.x,ny=u.y,ok=false;
+        this.startAt(u);let L=clamp(dist(u.x,u.y,tx,ty),40,400),nx=u.x,ny=u.y,ok=false;
         for(;L>0;L-=12){nx=u.x+Math.cos(a)*L;ny=u.y+Math.sin(a)*L;if(this.freeSpot(nx,ny,u.r)){ok=true;break;}}
         if(!ok){nx=u.x;ny=u.y;}
         this.ev('blink',{x1:Math.round(u.x),y1:Math.round(u.y),x2:Math.round(nx),y2:Math.round(ny)});
@@ -882,13 +887,22 @@ class World{
 
   /* ---------- Fernsteuerung (Client meldet Position) ---------- */
   /* Position eines Gastes. ox/oy: nur für die Anzeige, damit kleine Korrekturen weich aussehen (klingt in update ab) */
-  applyRemote(u,x,y,ang,ep,mx,my){
+  remoteMove(u,m){
+    if((m.q|0)<=(u.lq||0))return;u.lq=m.q|0;
+    this.applyRemote(u,+m.x||0,+m.y||0,(+m.a||0)/100,m.ep|0,+m.mx||0,+m.my||0,m.fe===undefined?undefined:m.fe|0,m.n|0);
+  }
+  /* fe und n (seit v3.12): Kennt der Gast alles, was seiner Figur hier zugestoßen ist? Und ist sein letzter eigener Sprung (n) hier schon angekommen?
+     Sonst gilt seine Position noch nicht oder nicht mehr. Ältere Fassungen schicken nur ep */
+  applyRemote(u,x,y,ang,ep,mx,my,fe,n){
     if(!u)return;u.lastRemote=this.time;
-    if(u.away){u.away=false;u.ep++;u.ctrl.mx=u.ctrl.my=0;return;}   // wieder da: der Gast übernimmt von dort, wo der Bot ihn hingeführt hat
+    if(u.away){u.away=false;this.pushed(u);u.ctrl.mx=u.ctrl.my=0;return;}   // wieder da: der Gast übernimmt von dort, wo der Bot ihn hingeführt hat
     u.ang=ang;
-    if(!u.alive||u.dash||u.stun||ep!==u.ep){u.ctrl.mx=u.ctrl.my=0;return;}
+    if(!u.alive||u.dash||u.stun||(fe===undefined?ep!==u.ep:fe!==(u.fe||0)||n>(u.sq||0))){u.ctrl.mx=u.ctrl.my=0;return;}
     const d=dist(u.x,u.y,x,y),max=BR[u.type].speed*.4+40;
-    if(d>max){x=u.x+(x-u.x)/d*max;y=u.y+(y-u.y)/d*max;}
+    if(d>max){
+      if(fe!==undefined&&(u.far=(u.far||0)+1)>15){u.far=0;this.pushed(u);return;}   // eine halbe Sekunde nicht hinterhergekommen (Mauer dazwischen): Der Gast muss zurück
+      x=u.x+(x-u.x)/d*max;y=u.y+(y-u.y)/d*max;
+    }else u.far=0;
     const ox=u.x,oy=u.y;u.x=x;u.y=y;this.collide(u);
     u.ox=(u.ox||0)+ox-u.x;u.oy=(u.oy||0)+oy-u.y;
     u.ctrl.mx=clamp(mx,-1,1);u.ctrl.my=clamp(my,-1,1);
@@ -898,9 +912,13 @@ class World{
      Springt oder sprintet die Figur hier noch das letzte Stück, ist der Gast schon gelandet: Dann wartet die Aktion so lange (update) */
   remoteAct(u,m){
     if(u.dash&&u.alive){(u.wait=u.wait||[]).push(m);return;}
-    const n=m.n|0,a=+m.a||0,x=+m.x||0,y=+m.y||0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<70,net=n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};
+    const n=m.n|0,a=+m.a||0,x=+m.x||0,y=+m.y||0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<(m.t==='S'&&m.fe!==undefined?130:70),net=n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};
+    const ep=u.ep;if(m.q>(u.lq||0))u.lq=m.q|0;   // Bewegungen, die der Gast davor geschickt hat, sind damit überholt, auch wenn sie erst noch ankommen
     if(m.t==='f')this.attack(u,a,x,y,net);else if(m.t==='S')this.superAtk(u,a,x,y,net);else this.remoteSpot(u,m.k|0);
-    u.sq=n;
+    u.sq=n;if(m.t==='f'||m.fe===undefined)return;
+    /* Hat der Sprung (oder Super) die Figur hier und beim Gast versetzt? Dann enden beide am selben Ort, und ein Rückstoß kurz davor spielt keine Rolle mehr. Nur auf einer Seite: Es gilt, was hier passiert ist */
+    const hier=u.ep!==ep,dort=m.t==='J'||!!m.mv;
+    if(hier&&dort&&(m.t==='J'||ok))u.fe=m.fe|0;else if(hier||dort)this.pushed(u);
   }
   /* Ein Geschoss dt Sekunden weiterfliegen lassen (kleine Schritte, damit nichts durch Wände geht). Nutzt auch der Gast (client.js), dort ohne Wirkung. */
   stepBullet(b,dt,out){
@@ -960,7 +978,7 @@ class World{
       else if(u.dash){
         const d=u.dash;this.shove(u,d.vx*dt,d.vy*dt);d.t-=dt;u.walk+=dt*30;
         for(const o of this.units)if(o!==u&&o.alive&&!o.air&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
-          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;this.shove(o,(o.x-u.x)/dd*55,(o.y-u.y)/dd*55);o.ep++;}
+          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2||o.dash)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;this.shove(o,(o.x-u.x)/dd*55,(o.y-u.y)/dd*55);this.pushed(o);}
         for(const tr of this.turrets.slice())if(tr.team!==u.team&&!d.hit.has(tr)&&dist(u.x,u.y,tr.x,tr.y)<u.r+24){d.hit.add(tr);this.damageTurret(tr,d.dmg);}
         const fx=u.x+Math.cos(u.ang)*28,fy=u.y+Math.sin(u.ang)*28,tx=Math.floor(fx/T),ty=Math.floor(fy/T);
         if(crate(this.tile(tx,ty))&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u,d.ch);}
@@ -1102,7 +1120,7 @@ class World{
       tm:+this.time.toFixed(3),
       u:this.units.filter(u=>u.npc!==1||u.alive).map(u=>[u.id,r(u.x+(u.ox||0)),r(u.y+(u.oy||0)),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
         (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0),
-        u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist
+        u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0,u.remote?u.fe||0:0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist, fe: siehe pushed()
       b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.dist),r(b.max)];if(b.tag)a.push(b.owner.id,b.tag);return a;}),
       l:this.lobs.map(l=>{const a=[l.id,r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.t*100),r(l.dur*100),LK[l.kind],l.rad,l.team];if(l.tag)a.push(l.owner.id,l.tag);return a;}),
       p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:p.kind==='heal'?2:0]),

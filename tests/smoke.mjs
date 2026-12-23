@@ -35,8 +35,8 @@ try {
   await B.click('#toFriends'); await B.fill('#joinCode', code); await B.click('#joinRoom'); await B.waitForTimeout(1000);
   const players = await A.evaluate(() => window.__ac.L.players.length);
   if (players !== 2) throw new Error('Gast nicht in der Lobby');
-  if (mode === 'boss') { const l = await B.evaluate(() => ({ team: getComputedStyle(document.getElementById('lTeam')).display, plaetze: document.querySelectorAll('#plist .pl').length, t: window.__ac.L.players.map(p => p.team).join() }));
-    if (l.team !== 'none' || l.plaetze !== 6 || l.t !== '0,0') throw new Error('Bosskampf-Lobby falsch: ' + JSON.stringify(l)); await B.screenshot({ path: 'test-output/lobby-boss.png' }); }
+  if (mode === 'boss') { const l = await B.evaluate(() => ({ team: getComputedStyle(document.getElementById('lTeam')).display, plaetze: document.querySelectorAll('#plist .pl').length }));
+    if (l.team !== 'none' || l.plaetze !== 6) throw new Error('Bosskampf-Lobby falsch: ' + JSON.stringify(l)); await B.screenshot({ path: 'test-output/lobby-boss.png' }); }
   await A.click('#lStart'); await A.waitForTimeout(1500);
   const kind = await B.evaluate(() => window.__ac.S && window.__ac.S.kind);
   if (kind !== 'client') throw new Error('Gast hat das Spiel nicht gestartet');
@@ -44,7 +44,8 @@ try {
   if (mode === 'ball') {
     const ball = await B.evaluate(() => { const v = window.__ac.S.view; return v.mode === 'ball' && !!v.ball && Number.isFinite(v.ball.x); });
     if (!ball) throw new Error('Gast sieht keinen Ball');
-  } else if (mode === 'boss') {   // Bosskampf: Gast sieht Boss und Leben, geht zu Boden, wird vom Gastgeber gerettet
+  } else if (mode === 'boss') {   // Bosskampf: alle in einem Team (die Teams aus der Lobby gelten hier nicht), Gast sieht Boss und Leben, geht zu Boden, wird vom Gastgeber gerettet
+    for (const p of [A, B]) { const t = await p.evaluate(() => window.__ac.S.view.units.filter(u => !u.isBot && !u.npc).map(u => u.team).join()); if (t !== '0,0') throw new Error('Im Bosskampf sind nicht alle in einem Team: ' + t); }
     await A.evaluate(() => { const w = window.__ac.S.view; w.bossBot = () => {}; w.boss.u.hp = w.boss.u.maxHp * .5; });
     await B.waitForFunction(() => { const v = window.__ac.S.view, u = v.boss && v.boss.u; return u && u.npc === 2 && Math.abs(u.hp / u.maxHp - .5) < .02; }, null, { timeout: 8000 });
     const go = () => { const w = window.__ac.S.view, a = window.__ac.S.me, g = w.units.find(u => !u.isBot && u !== a); return [w, a, g]; };
@@ -67,7 +68,7 @@ try {
   if (emo.join() !== '5,5,4,4') throw new Error('Emotes kommen nicht an: ' + emo);
   await B.screenshot({ path: `test-output/multiplayer-gast-${mode}.png` });
   if (mode !== 'boss') {   // Der Gast benutzt einen Sprungpilz (Torjagd, Wiese) oder ein Mondtor (Zonenkampf, Nacht): Danach steht er bei beiden am selben Ziel
-    const to = await A.evaluate(() => { const s = window.__ac.S, w = s.view, g = w.units.find(u => !u.isBot && u !== s.me), p = w.sp.list[0]; for (const u of w.units) { u.shieldUntil = 1e9; if (u.isBot) u.stunUntil = 1e9; } window.__n = 0; const f = w.useSpot; w.useSpot = function (u, k) { if (u === g) window.__n++; return f.call(this, u, k); }; if (!g.alive) w.respawn(g); g.dash = null; g.air = false; g.spT = 0; g.x = p.x; g.y = p.y; g.ep++; return [p.lx, p.ly]; });
+    const to = await A.evaluate(() => { const s = window.__ac.S, w = s.view, g = w.units.find(u => !u.isBot && u !== s.me), p = w.sp.list[0]; for (const u of w.units) { u.shieldUntil = 1e9; if (u.isBot) u.stunUntil = 1e9; } window.__n = 0; const f = w.useSpot; w.useSpot = function (u, k) { if (u === g) window.__n++; return f.call(this, u, k); }; if (!g.alive) w.respawn(g); g.dash = null; g.air = false; g.spT = 0; g.x = p.x; g.y = p.y; w.pushed(g); return [p.lx, p.ly]; });
     const da = async (p, me) => p.waitForFunction(([x, y, me]) => { const s = window.__ac.S, u = s.view.units.find(u => !u.isBot && (u.id === s.me.id) === me); return u && !u.air && Math.hypot(u.x - x, u.y - y) < 45; }, [...to, me], { timeout: 6000 });
     await da(B, true); await da(A, false); await B.screenshot({ path: `test-output/besonders-gast-${mode}.png` }); const n = await A.evaluate(() => window.__n); if (n !== 1) throw new Error('Sprung kam ' + n + '-mal beim Gastgeber an');
   }

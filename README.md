@@ -13,6 +13,9 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 - Ab drei Spielern lost der Knopf mit den gekreuzten Pfeilen die Teams neu aus.
 - Der Raum zählt eure Siege mit. Mit **NOCHMAL** geht es ohne Umweg in die nächste Runde.
 
+## Zufall
+Wähle bei den Spielmodi **Zufall**, dann kommt nach jeder Runde ein anderer Modus. Welcher als Nächstes dran ist, steht vorher da, und du kannst dir den passenden Brawler aussuchen. Das geht auch im Raum mit Freunden.
+
 ## Bosskampf
 Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone. Allein mit zwei Bots oder mit bis zu fünf Freunden.
 - Rote Flächen am Boden zeigen, wo er gleich zuschlägt. Rechtzeitig weg, und ihr bleibt heil.

@@ -16,7 +16,7 @@
     document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
     w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
   }catch(e){}
-})(window,'3.11.0');
+})(window,'3.12.0');
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
@@ -355,11 +355,13 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:860px){.mc{flex-basis:calc(33.33% - 11px)}}
 @media (max-height:660px){.modes{gap:12px}.mc{flex-basis:calc(25% - 9px);padding:10px 14px}.mc canvas{width:68px;height:68px}.mc .n{font-size:25px}}
 /* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: vier flache Karten je Reihe, auf sehr kleinen Handys zwei mit Bild links */
-@media (max-width:560px){.modes{gap:10px}.mc{flex:0 0 100%;display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 12px}
-  .mc canvas{width:64px;height:64px;grid-row:1/4;margin:0}.mc .n{font-size:22px}.mc p{font-size:13px;margin:2px 0 0}}
-@media (max-width:560px) and (max-height:740px){.modes{gap:6px}.mc{grid-template-columns:50px 1fr;padding:3px 12px 4px}.mc canvas{width:50px;height:50px}.mc .n{font-size:20px;line-height:1.05}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:0}}
+@media (max-width:560px){.modes{gap:10px}.mc{flex:0 0 100%;display:grid;grid-template-columns:58px auto 1fr;column-gap:9px;align-items:baseline;align-content:center;text-align:left;padding:7px 12px}   /* „3 gegen 3“ steht neben dem Namen: So passen acht Karten auf einen Bildschirm */
+  .mc canvas{width:58px;height:58px;grid-row:1/3;margin:0;align-self:center}.mc .n{font-size:22px}.mc .s{font-size:13px;white-space:nowrap}.mc p{font-size:13px;margin:2px 0 0;grid-column:2/4}}
+@media (max-width:560px) and (max-height:740px){.modes{gap:6px}.mc{grid-template-columns:46px auto 1fr;padding:3px 12px 4px}.mc canvas{width:46px;height:46px}.mc .n{font-size:20px;line-height:1.05}.mc .s{font-size:12px}.mc p{font-size:12px;line-height:1.2;margin:0}}
 @media (max-height:500px) and (min-width:561px){.modes{gap:10px}.mc{flex:0 0 calc(25% - 8px);padding:7px 8px 8px}.mc canvas{width:48px;height:48px}.mc .n{font-size:20px}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:2px 0 0}}
-@media (max-height:390px) and (min-width:561px) and (max-width:830px){.modes{gap:6px 10px}.mc{flex:0 0 calc(50% - 5px);display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;align-content:center;text-align:left;padding:2px 10px 3px}.mc canvas{width:38px;height:38px;grid-row:1/3;margin:0}.mc .n{font-size:17px;line-height:1.05}.mc .s{display:none}.mc p{font-size:11px;line-height:1.2;margin:0}.mc .new{font-size:12px;top:3px;right:6px}}
+@media (max-height:390px) and (min-width:561px) and (max-width:830px){.modes{gap:6px 10px}.mc{flex:0 0 calc(50% - 5px);display:grid;grid-template-columns:38px auto 1fr;column-gap:9px;align-items:baseline;align-content:center;text-align:left;padding:2px 10px 3px}.mc canvas{width:38px;height:38px;grid-row:1/3;margin:0;align-self:center}.mc .n{font-size:17px;line-height:1.05}.mc .s{font-size:12px;white-space:nowrap}.mc p{font-size:11px;line-height:1.2;margin:0;grid-column:2/4}}
+/* Karten als Zeilen: NEU steht rechts neben dem Namen statt auf dem Text */
+@media (max-width:560px),(max-height:390px) and (min-width:561px) and (max-width:830px){.mc.neu .s{display:none}.mc .new{position:static;grid-area:1/3;justify-self:end;align-self:center;font-size:12px;line-height:14px;padding:0 7px}}
 </style>
 <div id="modes" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2><button class="wbtn" id="worldBtn"><canvas id="worldCv" aria-hidden="true"></canvas><span>Welt<b id="worldNm">Zufall</b></span></button></div>
@@ -471,6 +473,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Breite Bildschirme (Laptop, Tablet): Rang und Aufgaben neben der Tabelle, damit die Knöpfe sichtbar bleiben */
 @media (min-width:760px) and (min-height:501px) and (max-height:900px){.rmid{flex-direction:row;justify-content:center;gap:14px}#rTasks{width:min(300px,30vw)}#rTasks>:first-child{margin-top:0}}
 /* Handy hoch: beide Knöpfe in eine Reihe */
+#rAgain small{display:block;font:800 13px/1 system-ui;text-shadow:none;margin-top:1px}   /* Zufall: der nächste Modus */
 @media (max-width:420px){#result .btn.big{font-size:24px;padding:10px 20px}}
 @media (max-width:359px){#result .btn.big{font-size:22px;padding:8px 15px}}
 /* Schmale Bildschirme: Team als farbiger Punkt statt Text, keine Zeilenumbrüche, damit die Tabelle hineinpasst */
@@ -516,16 +519,17 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .gb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#suModes{grid-template-columns:repeat(6,minmax(0,1fr))}
 .gb button{position:relative;padding:0;border:3px solid #120a33;border-radius:12px;overflow:hidden;background:#2f2170;color:#fff;display:flex;flex-direction:column;align-items:center}
 .gb canvas{width:100%;aspect-ratio:5/3;object-fit:cover}#suModes button{padding:6px 2px 0}#suModes canvas{width:44px;height:44px;aspect-ratio:auto}
+#suModes button[data-v=mix]{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;padding:2px 8px}#suModes button[data-v=mix] canvas{width:26px;height:26px}@media (max-height:700px){#suModes button[data-v=mix]{padding:0 8px}#suModes button[data-v=mix] canvas{width:21px;height:21px}}   /* Zufall: breite Zeile unter den sechs Modi */
 .gb span{font:800 13px/22px system-ui;white-space:nowrap}.gb button.on{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}.gb button.on span{color:var(--y)}.gb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #suNote:empty{display:none}#suNote,#suSpec{margin-top:-6px}#suSpec{text-align:center}.gb button.ext{border-style:dashed;border-color:#7fd0ff}.gb button.ext.off{border-color:#8d86ad}.gb button.ext span{color:#bfe8ff;letter-spacing:-.5px}.gb button.ext.off span{color:#cfc9e6;transform:scaleX(.93)}.lrow{display:flex;flex-direction:column;gap:10px}#setup .lvls{margin:0}
 @media (min-width:561px){#setup.room #suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}}
-@media (min-width:561px) and (max-height:700px){#suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
+@media (min-width:561px) and (max-height:700px){#setup.room .box{gap:10px}#suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
 @media (max-width:560px){#suModes{grid-template-columns:repeat(3,minmax(0,1fr))}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
-@media (max-width:560px) and (max-height:700px){#setup .box{gap:8px}#setup h2{font-size:23px}#suNote,#setup.room #suSpec{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}}
+@media (max-width:560px) and (max-height:700px){#setup .box{gap:7px}#setup h2{font-size:23px}#suNote,#setup.room #suSpec{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}#suModes button:not([data-v=mix]) canvas{width:28px;height:28px}#suModes button:not([data-v=mix]){padding-top:3px}}
 @media (max-width:359px){#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
 @media (max-height:500px){#setup .box{gap:7px;padding:10px 14px;width:min(740px,100%)}#setup h2{font-size:22px}.gb span{font-size:11px;line-height:17px}#suModes canvas{width:28px;height:28px}#suModes button{padding-top:3px}#suModes span{letter-spacing:-.3px}#suWorlds canvas{aspect-ratio:2/1}
   .lrow{flex-direction:row;align-items:center}.lrow .tog{flex:none;min-height:0;gap:6px;font-size:16px}#suLvl{font-size:14px}.lrow .lvls{flex:1}.lrow .lvls button{min-height:36px}#suFree{min-height:0;font-size:16px;gap:10px;justify-content:flex-start}#suFill button{min-height:38px;padding:3px 12px}}
-@media (max-height:500px) and (min-width:521px){#setup.room h2,#suNote,#setup.room #suSpec{display:none}#setup.room .box{display:grid;grid-template-columns:auto minmax(0,1fr)}#suModes,#suWorlds,.lrow{grid-column:1/-1}#setup.room .mfoot{position:static;margin:0;padding:0}}
+@media (max-height:500px) and (min-width:521px){#setup.room h2,#suNote,#setup.room #suSpec{display:none}#setup.room .box{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px}#suModes,#suWorlds,.lrow{grid-column:1/-1}#setup.room .mfoot{position:static;margin:0;padding:0}}
 #pauseBtn{position:fixed;top:calc(8px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none}
 /* Emotes: Blasen-Knopf neben der Pause (schmale Bildschirme: darunter) und Auswahl mit 8 Bildern */
 #emoBtn{position:fixed;top:calc(8px + var(--st));left:calc(64px + var(--sl));z-index:5;display:none}
@@ -656,17 +660,17 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js?v=3.11.0"></script>
-<script src="data.js?v=3.11.0"></script>
-<script src="rewards.js?v=3.11.0"></script>
-<script src="world.js?v=3.11.0"></script>
-<script src="boss.js?v=3.11.0"></script>
-<script src="special.js?v=3.11.0"></script>
-<script src="audio.js?v=3.11.0"></script>
-<script src="render.js?v=3.11.0"></script>
-<script src="client.js?v=3.11.0"></script>
-<script src="net.js?v=3.11.0"></script>
-<script src="update.js?v=3.11.0"></script>
-<script src="main.js?v=3.11.0"></script>
+<script src="peerjs.min.js?v=3.12.0"></script>
+<script src="data.js?v=3.12.0"></script>
+<script src="rewards.js?v=3.12.0"></script>
+<script src="world.js?v=3.12.0"></script>
+<script src="boss.js?v=3.12.0"></script>
+<script src="special.js?v=3.12.0"></script>
+<script src="audio.js?v=3.12.0"></script>
+<script src="render.js?v=3.12.0"></script>
+<script src="client.js?v=3.12.0"></script>
+<script src="net.js?v=3.12.0"></script>
+<script src="update.js?v=3.12.0"></script>
+<script src="main.js?v=3.12.0"></script>
 </body>
 </html>

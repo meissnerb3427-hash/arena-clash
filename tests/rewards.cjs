@@ -77,4 +77,10 @@ AC.forceSeason = 'xmas'; const hats = Array.from({ length: 400 }, () => AC.botSk
 /* ----- Die Welt zählt mit, was die Aufgaben brauchen */
 { const w = new AC.World('gems', AC.BRAWLER_KEYS.slice(0, 6).map((b, i) => ({ name: 'B' + i, brawler: b, team: i < 3 ? 0 : 1, isBot: true, skin: 1 })), { lvl: 6 }); let t = 0; while (!w.over && t < 400) { w.update(1 / 30); w.events.length = 0; w.tileChanges.length = 0; t += 1 / 30; }
   const u = w.result.units, sum = k => u.reduce((a, x) => a + x[k], 0); assert(sum('sup') > 0 && sum('gem') > 0 && u.every(x => Number.isInteger(x.heal)), 'Zähler'); assert(w.units.every(x => x.skin === 1)); ok('Welt zählt mit: ' + sum('sup') + ' Supers, ' + sum('gem') + ' Edelsteine, ' + sum('heal') + ' Heilpilze'); }
+/* ----- Zufalls-Modus: Alle sechs kommen einmal dran, bevor sich einer wiederholt, und nie derselbe zweimal hintereinander */
+{ const bag = []; let last = 'showdown', l = []; for (let i = 0; i < 6000; i++) { const k = AC.drawMode(bag, last); assert(AC.MODES[k] && k !== last, 'zweimal hintereinander: ' + k); l.push(last = k); }
+  for (let i = 0; i < l.length; i += 6) assert.strictEqual(new Set(l.slice(i, i + 6)).size, 6, 'Sechserpack unvollständig ab Runde ' + i);
+  const erste = {}; for (let i = 0; i < 3000; i++) { const k = AC.drawMode([], 'boss'); erste[k] = (erste[k] || 0) + 1; } assert(Object.keys(erste).length === 5 && Object.values(erste).every(n => n > 480 && n < 720), 'ungleich verteilt: ' + JSON.stringify(erste));
+  for (const b of [['quatsch', 'gems', 'gems', 7, null], ['gems'], []]) { const k = AC.drawMode(b, 'gems'); assert(AC.MODES[k] && k !== 'gems' && b.every(x => AC.MODES[x]) && new Set(b).size === b.length, 'kaputter Beutel im Speicherstand'); }
+  ok('Zufalls-Modus: ' + l.length + ' Runden, jeder Modus gleich oft, nie zweimal hintereinander'); }
 console.log('Belohnungen ok');

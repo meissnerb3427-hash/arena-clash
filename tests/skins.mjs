@@ -47,8 +47,8 @@ await Promise.all([
     await pg.click('#rNext'); ok(await txt(pg, '#pCoins') === String(p.coins), 'Startbildschirm zeigt das neue Guthaben');
 
     /* Tagesaufgaben-Fenster: Modus-Aufgabe stellt den Modus ein, Escape schließt */
-    await pg.evaluate(() => { const T = AC.dailyTasks(AC.dayOf()), m = T.find(t => t.mode).mode; __ac.P.day = null; __ac.P.mode = AC.MODE_KEYS.find(k => k !== m); }); await pg.click('#taskBtn'); await pg.waitForTimeout(100); await pg.screenshot({ path: OUT + '5-aufgaben.png' });
-    ok(await pg.locator('#taskList .task').count() === 3, 'Drei Aufgaben im Fenster'); await pg.locator('#taskList button.task').first().click(); ok(await pg.evaluate(() => __ac.P.mode === AC.dailyTasks(AC.dayOf()).find(t => t.mode).mode && !document.getElementById('tasks').classList.contains('on')), 'WÄHLEN stellt den Modus der Aufgabe ein');
+    await pg.evaluate(() => { const T = AC.dailyTasks(AC.dayOf()), m = T.find(t => t.mode).mode; __ac.P.day = null; __ac.P.mix = 1; __ac.P.mode = AC.MODE_KEYS.find(k => k !== m); }); await pg.click('#taskBtn'); await pg.waitForTimeout(100); await pg.screenshot({ path: OUT + '5-aufgaben.png' });
+    ok(await pg.locator('#taskList .task').count() === 3, 'Drei Aufgaben im Fenster'); await pg.locator('#taskList button.task').first().click(); ok(await pg.evaluate(() => __ac.P.mode === AC.dailyTasks(AC.dayOf()).find(t => t.mode).mode && !__ac.P.mix && !document.getElementById('tasks').classList.contains('on')), 'WÄHLEN stellt den Modus der Aufgabe ein');
     await pg.click('#tasksHome'); ok(await vis(pg, '#taskList'), 'Karte auf dem Startbildschirm öffnet das Fenster'); await pg.keyboard.press('Escape'); ok(!(await vis(pg, '#taskList')), 'Escape schließt es');
     await ctx.close();
   })(),
