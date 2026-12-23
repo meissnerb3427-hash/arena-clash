@@ -33,6 +33,50 @@ AC.mvpOf=function(res){
   return res.units.reduce((a,b)=>sc(b)>sc(a)?b:a,res.units[0]);
 };
 
+/* ================= Statistik und Ränge =================
+   Jede Runde bringt dem gespielten Brawler Rangpunkte. Feste Stufen mit festen Belohnungen: at = ab so vielen Punkten, coins = einmal Münzen, look = besonderer Look (Nummer in AC.SKINS).
+   Punkte gehen nie verloren, und ein Rang macht nicht stärker. Eine Runde bringt auf Stufe 4 im Schnitt etwa 14 Punkte: Bronze nach 2 bis 3 Runden, Gold nach etwa 18, Meister nach gut 100 */
+AC.RANKS=[
+  {name:'Neuling', at:0},
+  {name:'Bronze',  at:30,  coins:20},
+  {name:'Silber',  at:100, coins:40},
+  {name:'Gold',    at:250, look:4},
+  {name:'Platin',  at:500, coins:100},
+  {name:'Diamant', at:900, coins:150},
+  {name:'Meister', at:1500,coins:300,look:5}
+];
+AC.RANK_PTS={win:12,draw:8,loss:6,place:[12,10,8,6,5,4],boss:4,kill:1,killMax:8,best:3};   // boss: bei einer Niederlage zusätzlich je nach Schaden am Boss
+AC.rankAt=p=>AC.RANKS.reduce((r,x,i)=>p>=x.at?i:r,0);
+AC.rankPts=(P,k)=>{const b=P.st&&P.st.b&&P.st.b[k];return b?b.p:0;};
+AC.rankOf=(P,k)=>AC.rankAt(AC.rankPts(P,k));
+AC.validRank=r=>AC.clamp(r|0,0,AC.RANKS.length-1);   // Netz-Nachrichten
+AC.rankPoints=function(res,me,lvl,best){
+  const C=AC.RANK_PTS;let n=res.mode==='showdown'?C.place[AC.clamp((me.rank||1)-1,0,5)]:res.winTeam===-1?C.draw:res.winTeam===me.team?C.win:C.loss+(res.boss?C.boss*(1-res.boss.hp/100):0);
+  n+=Math.min(C.killMax,me.kills||0)*C.kill+(best?C.best:0);return Math.round(n*(.7+.075*AC.clamp(lvl||4,1,10)));   // schwerere Bots bringen mehr, wie bei den Münzen
+};
+/* P.st = Statistik: k Besiegte, d Tode, dmg Schaden, sup Supers, best = Runden als bester Spieler, sec Spielzeit, run und runMax = Siege in Folge, kMax = meiste Besiegte in einer Runde,
+   b = {funke:{p Rangpunkte, n Runden, w Siege}}, m = {gems:{n,w}}. Runden und Siege insgesamt stehen weiter in P.games und P.wins.
+   Wer schon vor v3.7 gespielt hat (old), bekommt Punkte für seine bisherigen Runden, verteilt nach den Trophäen je Brawler, höchstens bis kurz vor Meister. news = einmal davon erzählen */
+AC.newStats=()=>({k:0,d:0,dmg:0,sup:0,best:0,sec:0,run:0,runMax:0,kMax:0,b:{},m:{}});
+AC.statsOf=function(P){
+  if(P.st)return P.st;
+  const s=P.st=AC.newStats();
+  if(P.games>0){s.old=1;const l=Object.keys(P.bt||{}).filter(k=>BR[k]&&P.bt[k]>0),sum=l.reduce((a,k)=>a+P.bt[k],0),news={coins:0,l:[]};
+    for(const k of l){const p=Math.min(1400,Math.round(Math.max(P.bt[k]*1.5,P.games*14*P.bt[k]/sum))),r=AC.rankAt(p);s.b[k]={p,n:0,w:0};
+      if(r){news.l.push([k,r]);for(let i=1;i<=r;i++)news.coins+=AC.RANKS[i].coins||0;}}
+    if(news.l.length){news.l.sort((a,b)=>b[1]-a[1]);P.coins=(P.coins||0)+news.coins;s.news=news;}}
+  return s;
+};
+/* Gespielte Runde eintragen, m = {res, me, win, best, lvl}. Zurück kommt, was sich beim Rang getan hat (coins sind schon gutgeschrieben) */
+AC.recordRound=function(P,m){
+  const s=AC.statsOf(P),{res,me,win}=m,b=s.b[me.type]=s.b[me.type]||{p:0,n:0,w:0},o=s.m[res.mode]=s.m[res.mode]||{n:0,w:0},from=AC.rankAt(b.p),pts=AC.rankPoints(res,me,m.lvl,m.best);
+  s.k+=me.kills||0;s.d+=me.deaths||0;s.dmg+=me.dmg||0;s.sup+=me.sup||0;s.sec+=res.sec||0;s.kMax=Math.max(s.kMax,me.kills||0);if(m.best)s.best++;
+  if(win)s.run++;else if(res.winTeam!==-1||res.mode==='showdown')s.run=0;s.runMax=Math.max(s.runMax,s.run);   // ein Unentschieden beendet die Serie nicht
+  b.n++;o.n++;if(win){b.w++;o.w++;}
+  const old=b.p;b.p+=pts;const to=AC.rankAt(b.p);let coins=0,look=0;for(let i=from+1;i<=to;i++){coins+=AC.RANKS[i].coins||0;look=AC.RANKS[i].look||look;}
+  P.coins=(P.coins||0)+coins;return{type:me.type,pts,old,p:b.p,from,to,coins,look,run:s.run};
+};
+
 /* ================= Tagesaufgaben =================
    Jeden Tag drei Aufgaben, für alle Spieler dieselben (man kann sie mit Freunden zusammen machen): eine allgemeine, eine für einen Modus
    und abwechselnd eine mit einem Brawler oder noch eine allgemeine. got(m) = Fortschritt aus einer Runde, m = {res, me, win, best}.
@@ -87,7 +131,7 @@ AC.season=function(d=new Date()){
 };
 
 /* ================= Skins =================
-   Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk).
+   Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk), 4 = Sternen-Look (Rang Gold), 5 = Krone (Rang Meister).
    c = Körperfarben [Grundfarbe, dunkel, hell], m = weitere Farben austauschen (alt: neu, siehe C() in render.js), hat = andere Kopfbedeckung */
 const P1=200,P2=400;
 const S=(name,price,c,m)=>({name,price,c,m});
@@ -141,19 +185,20 @@ AC.SKINS={
     S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034','rgba(20,80,20,.45)':'rgba(130,30,80,.4)'}),
     S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})]
 };
-AC.SKIN_XMAS=3;
-for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}});
-/* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung (wird gemerkt) */
+AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;
+for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}},
+  {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}});
+/* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung, stars = Sternenhimmel auf dem Körper (wird gemerkt) */
 const LOOK={};
 AC.look=function(type,i){
   const s=i&&AC.SKINS[type]&&AC.SKINS[type][i-1]||null,key=type+(s?i:0);if(LOOK[key])return LOOK[key];
-  const b=BR[type];return LOOK[key]={b:s&&s.c?Object.assign({},b,{color:s.c[0],dark:s.c[1],light:s.c[2]}):b,m:s&&s.m||null,hat:s&&s.hat||null};
+  const b=BR[type];return LOOK[key]={b:s&&s.c?Object.assign({},b,{color:s.c[0],dark:s.c[1],light:s.c[2]}):b,m:s&&s.m||null,hat:s&&s.hat||null,stars:!!(s&&s.stars)};
 };
 AC.skinName=(type,i)=>i&&AC.SKINS[type][i-1]?AC.SKINS[type][i-1].name:'Standard';
 /* Gültige Skin-Nummer (Netz-Nachrichten und alte Speicherstände) */
 AC.validSkin=(type,i)=>{i=i|0;return i>0&&AC.SKINS[type]&&i<=AC.SKINS[type].length?i:0;};
-/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas'] */
-AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
+/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas'], Rang-Looks nach P.st */
+AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.rank?AC.rankOf(P,type)>=s.rank:s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
 /* Was trägt der Spieler gerade? */
 AC.wornSkin=(P,type)=>{const i=AC.validSkin(type,(P.skin||{})[type]);return AC.ownsSkin(P,type,i)?i:0;};
 /* Bots tragen manchmal einen Skin, zur Weihnachtszeit gern die Mütze */

@@ -87,6 +87,7 @@ const S={
   lose:v=>{[392,330,262,196].forEach((f,i)=>tone('triangle',f,0,.3,.18*v,i*.15));},
   coin:v=>{tone('sine',1760,0,.1,.09*v);tone('sine',2637,0,.16,.06*v,.025);noise(.03,.05*v,'highpass',6500);},
   task:v=>{[659,831,988].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.09));tone('sine',1976,0,.35,.06*v,.27);},
+  rankup:v=>{[523,659,784,1046].forEach((f,i)=>{tone('triangle',f,0,.3,.17*v,i*.1);tone('sine',f*2,0,.22,.05*v,i*.1);});[1046,1318,1568].forEach(f=>tone('triangle',f,0,.7,.1*v,.44));noise(.5,.06*v,'highpass',7000,0,.44);},
   buy:v=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.07));noise(.35,.07*v,'highpass',6000,0,.2);},
   gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
   start:v=>{[392,523].forEach((f,i)=>tone('square',f,0,.15,.12*v,i*.15));tone('square',784,0,.4,.14*v,.3);}

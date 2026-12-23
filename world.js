@@ -167,7 +167,7 @@ class World{
   /* ---------- Einheiten ---------- */
   mkUnit(p,x,y){
     const b=BR[p.brawler];
-    return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
+    return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,rk:p.rk||0,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
       x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
@@ -1027,7 +1027,7 @@ class World{
     res.mode=this.mode;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
     res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,heal:u.healN,gem:u.gemN,rev:u.revN}));
     if(this.boss){const b=this.boss.u;res.boss={lvl:this.lvl,hp:Math.ceil(b.hp/b.maxHp*100),sec:Math.max(0,Math.round(this.time-BOSS.intro))};}
-    if(res.winTeam===undefined)res.winTeam=-1;
+    if(res.winTeam===undefined)res.winTeam=-1;res.sec=Math.round(this.time);   // Dauer der Runde für die Statistik
     this.result=res;this.ev('over',{});
     // Schluss-Emotes der Bots: Sieger jubeln, Verlierer weinen oder gratulieren
     for(const u of this.units)if(u.isBot&&!u.npc&&u.alive&&R()<.6)this.ev('emo',{id:u.id,i:!this.teams||res.winTeam===u.team?(R()<.6?0:5):res.winTeam===-1?5:(R()<.6?3:5)});

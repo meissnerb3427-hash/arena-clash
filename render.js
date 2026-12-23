@@ -80,7 +80,7 @@ function bodyCircle(g,b,flash,r=19){
 /* Skin der Figur, die gerade gezeichnet wird (AC.look in rewards.js). Alle festen Farben laufen über C(), damit ein Skin sie austauschen kann */
 let SK=AC.look('funke',0);
 const C=c=>SK.m&&SK.m[c]||c;
-/* Weihnachtsmütze: Mitte der Krempe bei x,y, Größe s, Zipfel hängt nach hinten (dir = -1 oder 1) und wippt */
+/* Kopfbedeckungen aus Skins (hat). Weihnachtsmütze: Mitte der Krempe bei x,y, Größe s, Zipfel hängt nach hinten (dir = -1 oder 1) und wippt */
 const HAT_AT={funke:[-12.5,1],nova:[-20,.86],brocken:[-11.5,1.04],junkie:[-12.5,1.04],flora:[-13,.95],volt:[-19,.86],gummi:[-13.5,.92],glut:[-14.5,.74],mira:[-12,1.04],frost:[-12.5,1],
   wirbel:[-12.5,1],rex:[-18.5,.98],schatten:[-15,.66],bumm:[-13,.86],bollwerk:[-19,.84],stachel:[-13,1]};
 function santaHat(g,x,y,s,dir,t,step){
@@ -93,6 +93,46 @@ function santaHat(g,x,y,s,dir,t,step){
   rr(g,-19,-4,38,8.5,4.2);g.fill();g.stroke();g.fillStyle='rgba(150,175,205,.35)';for(const dx of[-12,-3,7]){circ(g,dx,1.6,1.7);g.fill();}
   g.restore();
 }
+/* Krone der Meister (höchster Rang): Mitte des Reifs bei x,y */
+function crownHat(g,x,y,s,t,step){
+  g.save();g.translate(x,y);g.scale(s,s);g.rotate(step*.05);g.lineJoin='round';
+  const gr=g.createLinearGradient(0,-24,0,5);gr.addColorStop(0,'#fff3a8');gr.addColorStop(.5,'#ffc93a');gr.addColorStop(1,'#d98a10');
+  poly(g,[[-17,4],[-20,-16],[-10.5,-7],[0,-23],[10.5,-7],[20,-16],[17,4]]);g.fillStyle=gr;g.fill();g.strokeStyle='#7a4500';g.lineWidth=2.2;g.stroke();
+  g.fillStyle='#e23b46';g.fillRect(-16,-2.4,32,5);g.strokeStyle='#7a4500';g.lineWidth=1.2;g.strokeRect(-16,-2.4,32,5);
+  for(const[a,b,c]of[[-20,-17,'#7fe8ff'],[0,-24.5,'#ff6a8a'],[20,-17,'#7fe8ff']]){g.fillStyle=c;circ(g,a,b,3);g.fill();g.strokeStyle='#7a4500';g.lineWidth=1.3;g.stroke();}
+  g.fillStyle='#fff';for(const a of[-9,0,9]){circ(g,a,.1,1.7);g.fill();}
+  const q=(t*.45)%1;if(q<.22){g.fillStyle='#fff';spark(g,-8+q*70,-9,4.6*Math.sin(q/.22*Math.PI));g.fill();}   // ab und zu blitzt sie auf
+  g.restore();
+}
+const spark=(g,x,y,r)=>{g.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU,q=i%2?r*.32:r;i?g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):g.moveTo(x+q,y);}g.closePath();};
+/* Sternen-Look (Rang Gold): Auf dem Körper leuchtet ein Nachthimmel, der langsam vorbeizieht */
+const NIGHT=Array.from({length:15},(_,i)=>[(i*7.7)%38-19,(i*11.3)%36-18,.7+(i*37%10)/11,i*1.9]);
+function starBody(g,type,t){
+  g.save();if(type==='rex')rr(g,-17.6,-17.6,35.2,33.2,9);else circ(g,0,0,17.6);g.clip();
+  for(const[x,y,r,c]of[[-7+Math.sin(t*.4)*4,8,17,'rgba(255,90,210,.5)'],[9,-7+Math.cos(t*.35)*4,16,'rgba(70,200,255,.42)']]){const n=g.createRadialGradient(x,y,1,x,y,r);n.addColorStop(0,c);n.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=n;g.fillRect(-20,-20,40,40);}
+  g.fillStyle='#fff';for(const[x,y,r,p]of NIGHT){const q=((x+19+t*1.6)%38)-19;g.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.3+p));circ(g,q,y,r);g.fill();}
+  for(const[x,y,p]of[[-10,-10,0],[11,5,2.1],[-3,12,4.2]]){const k=Math.max(0,Math.sin(t*1.7+p));g.globalAlpha=k;spark(g,x,y,5.2*k+.5);g.fill();}
+  g.restore();
+}
+/* Rang-Abzeichen, r = halbe Höhe. Form und Zeichen unterscheiden sich, nicht nur die Farbe: Winkel, zwei Winkel, Stern, Stern mit Flügeln, Edelstein, Krone */
+const RANK=[['#8d86b3','#3c3560','#c9c3e6'],['#d98a4a','#6b3510','#ffd0a0'],['#b9c5d8','#465169','#ffffff'],['#ffc22e','#8a5200','#fff1a8'],['#45cfc0','#0d5a56','#d5fff8'],['#5aa2ff','#173f92','#dcebff'],['#ff5a5e','#7a0f1e','#ffc9b8']];
+/* Fertig gezeichnete Abzeichen für Namensschilder (nur einmal zeichnen) */
+const rankPic=[];
+function rankImg(r){if(!rankPic[r]){const c=rankPic[r]=document.createElement('canvas');c.width=c.height=72;AC.drawRank(c.getContext('2d'),36,36,28,r);}return rankPic[r];}
+AC.drawRank=function(g,x,y,r,rank){
+  const[c,d,l]=RANK[clamp(rank|0,0,6)],s=r/20;g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.lineCap='round';
+  if(rank>=4){g.fillStyle=l;g.strokeStyle=d;g.lineWidth=3;for(const q of[-1,1])for(const[y0,w]of rank>4?[[-7,25],[1,23],[9,20]]:[[-4,24],[5,21]]){poly(g,[[q*11,y0-1.5],[q*w,y0-4.5],[q*11,y0+6]]);g.stroke();g.fill();}}
+  const hex=k=>[[0,-18*k],[15.5*k,-9*k],[15.5*k,9*k],[0,18*k],[-15.5*k,9*k],[-15.5*k,-9*k]],gr=g.createLinearGradient(0,-18,0,18);gr.addColorStop(0,l);gr.addColorStop(.45,c);gr.addColorStop(1,d);
+  poly(g,hex(1));g.fillStyle=gr;g.fill();g.strokeStyle='#120a33';g.lineWidth=5;g.stroke();g.strokeStyle=d;g.lineWidth=2.4;g.stroke();
+  poly(g,hex(.72));g.fillStyle=c;g.fill();g.strokeStyle=d;g.lineWidth=1.6;g.stroke();
+  g.fillStyle='#fff';g.strokeStyle=d;g.lineWidth=2;
+  if(rank===1||rank===2)for(const o of rank===1?[1]:[-3.5,4.5]){poly(g,[[-8,o-4],[0,o+2.5],[8,o-4],[8,o+1],[0,o+7.5],[-8,o+1]]);g.fill();g.stroke();}
+  else if(rank===3||rank===4){star(g,0,.5,9.5);g.fill();g.stroke();}
+  else if(rank===5){poly(g,[[-6,-7],[6,-7],[10,-1],[0,10],[-10,-1]]);g.fill();g.stroke();g.lineWidth=1.4;g.beginPath();g.moveTo(-10,-1);g.lineTo(10,-1);g.moveTo(-3,-1);g.lineTo(0,9);g.lineTo(3,-1);g.lineTo(0,-7);g.lineTo(-3,-1);g.stroke();}
+  else if(rank===6){poly(g,[[-10,7],[-11.5,-6],[-5,-1],[0,-10],[5,-1],[11.5,-6],[10,7]]);g.fillStyle='#ffd84a';g.fill();g.strokeStyle='#7a4500';g.stroke();}
+  else{circ(g,0,0,3.4);g.fillStyle=l;g.fill();}
+  g.restore();
+};
 function weaponOf(g,type,t){
   switch(type){
     case 'funke':
@@ -323,6 +363,7 @@ function drawBrawler(g,type,ang,walk,o={}){
   if(type==='mira'){g.fillStyle='rgba(255,236,140,.95)';for(const[x,y,r]of[[-9,10,2.4],[8,12,1.9],[12,3,1.6]]){star(g,x,y,r);g.fill();}}
   if(type==='stachel'){g.strokeStyle=C('rgba(20,80,20,.45)');g.lineWidth=1.6;g.beginPath();for(const x of[-9,0,9]){g.moveTo(x,-17);g.quadraticCurveTo(x*1.25,0,x,17);}g.stroke();
     g.strokeStyle=C('#fffbe0');g.lineWidth=1.2;g.beginPath();for(let i=0;i<14;i++){const a=i/14*TAU+.2;g.moveTo(Math.cos(a)*18,Math.sin(a)*18);g.lineTo(Math.cos(a)*22.5,Math.sin(a)*22.5);}g.stroke();}
+  if(SK.stars&&!flash)starBody(g,type,t);
   g.fillStyle='rgba(255,255,255,.3)';ell(g,-7,-10,6,4);g.fill();
   // Kopfschmuck und Gesicht
   switch(type){
@@ -485,7 +526,7 @@ function drawBrawler(g,type,ang,walk,o={}){
         mouth(g,lx,9.5+ly,C('#1f3d10'),'flat',3);}
       break;}
   }
-  if(!own){const h=HAT_AT[type];santaHat(g,0,h[0],h[1],Math.cos(ang)>=0?-1:1,t,step);}
+  if(!own){const h=HAT_AT[type];if(SK.hat==='crown')crownHat(g,0,h[0],h[1],t,step);else santaHat(g,0,h[0],h[1],Math.cos(ang)>=0?-1:1,t,step);}
   if(!back){emoExtras(g,FACE.emo,t);weapon();}
   g.restore();
 }
@@ -1159,7 +1200,8 @@ class Renderer{
     const r=this.rel(u,me),x=u.x,y=u.y-50,w=60;
     g.font='15px "Lilita One",system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
     const nm=u.away?u.name+' 💤':u.name;   // 💤: Verbindung hängt oder Handy gesperrt, der Bot spielt so lange weiter
-    g.strokeText(nm,x,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(nm,x,y-8);
+    const rk=u.isBot?0:u.rk|0,nx=rk?x+10:x;if(rk)g.drawImage(rankImg(rk),nx-g.measureText(nm).width/2-24,y-24.5,22,22);   // Rang-Abzeichen vor dem Namen echter Spieler
+    g.strokeText(nm,nx,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(nm,nx,y-8);
     g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
     g.fillStyle=COL[r];rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),8,4);g.fill();
     g.font='11px "Lilita One",system-ui';g.lineWidth=3;g.strokeText(Math.ceil(u.hp),x,y+8);g.fillStyle='#fff';g.fillText(Math.ceil(u.hp),x,y+8);

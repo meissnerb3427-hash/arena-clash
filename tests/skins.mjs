@@ -23,7 +23,7 @@ await Promise.all([
   /* ===== 1) Kaufen und Tragen (ohne Weihnachten) ===== */
   (async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await open(ctx, '?season=none', { name: 'Kunde', trophies: 0, games: 20, wins: 10, sel: 'funke', settings: { lvl: 4 } });
-    ok((await P(pg) || {}).coins == null && await txt(pg, '#pCoins') === '350', 'Alter Speicherstand bekommt Münzen für 20 Runden und 10 Siege nachträglich (350)');
+    ok((await P(pg)).coins === 350 && await txt(pg, '#pCoins') === '350', 'Alter Speicherstand bekommt Münzen für 20 Runden und 10 Siege nachträglich (350)');
     ok(!(await vis(pg, '#giftBtn')), 'Außerhalb der Weihnachtszeit gibt es kein Geschenk');
     ok(await vis(pg, '#skinTag'), 'Hinweis SKINS am Brawler-Knopf'); await pg.click('#toBrawlers');
     await pg.click(swatch(2)); ok(await txt(pg, '#bdetail .btn:not(.blue)') === 'NOCH 50  SAMMELN' && await pg.isDisabled('#bdetail .btn:not(.blue)'), 'Zu teuer: Knopf sagt, wie viele Münzen fehlen');

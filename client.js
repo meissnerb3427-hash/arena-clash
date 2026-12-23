@@ -47,7 +47,7 @@ class ClientView{
     this.client=true;this.now=now||(()=>performance.now());
     this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;this.mapName=m.mn||'';
     this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;
-    this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,skin:AC.validSkin(r.type,r.skin),team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,h:[],ex:0,ey:0,ang:0,hp:BR[r.type].hp,maxHp:BR[r.type].hp,
+    this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,skin:AC.validSkin(r.type,r.skin),rk:AC.validRank(r.rk),team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,h:[],ex:0,ey:0,ang:0,hp:BR[r.type].hp,maxHp:BR[r.type].hp,
       ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,kills:0,walk:0,vx:0,vy:0,r:BR[r.type].r||20,npc:BR[r.type].npc||0,rev:0,respawnIn:0,ctrl:{mx:0,my:0}}));
     this.byId=new Map(this.units.map(u=>[u.id,u]));this.me=this.byId.get(m.you)||this.units[0];
     this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.time=m.tm||0;this.timeLeft=MODES[m.mode].time;

@@ -14,6 +14,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-23 Arena Clash v3.4 – Skins, Münzen, Tagesaufgaben, Weihnachten.md
 - 2026-12-23 Arena Clash v3.5 – Trainingsplatz, Balance, Torwart.md
 - 2026-12-23 Arena Clash v3.6 – Bosskampf, Link-Vorschau.md
+- 2026-12-23 Arena Clash v3.7 – Ränge und Statistik.md
 
 ## Schon im Vault
 - (noch keine)
