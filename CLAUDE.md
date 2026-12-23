@@ -7,8 +7,11 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
 
 ## Gedächtnis: Obsidian-Vault des Nutzers (immer befolgen)
 - Alles, was zusammen erarbeitet oder gelernt wird (Skripte, Analysen, Ideen, Pläne, Erkenntnisse), kommt als **neue Notiz** in den Obsidian-Vault des Nutzers. Ort, Ordnerstruktur und Regeln stehen im Skill `obsidian-zweites-gehirn` und in `Claude Anleitung.md` im Vault. Keine privaten Daten (Pfade, Namen, PC-Name) in dieses öffentliche Repository schreiben.
-- **Zu Beginn jeder Sitzung:** `list_computer_folders` aufrufen. Ist der Vault-Ordner dort und online, mit `request_computer_folder` anfordern (der Nutzer bestätigt) und dann über `_host` lesen und schreiben. Zuerst `Claude Anleitung.md` lesen.
+- **Zu Beginn jeder Sitzung:** `list_computer_folders` aufrufen. Ist der Vault-Ordner dort und online, mit `request_computer_folder` anfordern (der Nutzer bestätigt das in jeder Sitzung neu) und dann über `_host` lesen und schreiben. Zuerst `Claude Anleitung.md` lesen.
 - **Vor dem Antworten** passende Notizen im Vault suchen und darauf aufbauen. Bestehende Notizen nur nach Rückfrage ändern, nie löschen.
+- **Fehlt der Vault in der Liste oder ist er offline:** Nicht still ausweichen, sondern dem Nutzer am Ende der ersten Antwort in ein bis zwei Sätzen sagen, woran es liegt und was er tun kann:
+  - *Fehlt oder steht unter `cannot_be_used`:* In der Claude-App am PC unter Einstellungen → *Claude Code* (oder *Code*) → *Remote Control* den Schalter „Let cloud sessions use this computer“ einschalten (*Allow*), das Auswahlfeld „Use Remote Control …“ auf „Continue and start new sessions“ stellen und den Vault mit *Add folder* hinzufügen. Windows braucht App-Version 19.28495.0 oder neuer. Geht es trotzdem nicht, steht der Grund unter der Ordnerliste (Stand 23.12.2026).
+  - *`online: false`:* PC einschalten und die Claude-App öffnen.
 - **Ist der Vault nicht erreichbar:** Notiz in `notizen/` ablegen und in `notizen/README.md` unter „Noch nicht im Vault“ eintragen. Sobald der Vault wieder erreichbar ist, diese Notizen in den passenden Vault-Ordner übertragen und die Liste aktualisieren.
 
 ## Dateien (alles liegt flach im Hauptordner, weil GitHub Pages direkt von hier ausliefert)

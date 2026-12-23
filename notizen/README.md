@@ -22,6 +22,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-23 Arena Clash v3.12 – Zufalls-Modus, ruhiger mit Freunden.md
 - 2026-12-23 Arena Clash v3.13 – Tricks, zweite Fähigkeit für jeden Brawler.md
 - 2026-12-23 Neue Version kommt nicht auf dem Handy an.md
+- 2026-12-23 Vault dauerhaft erreichbar machen.md
 
 ## Schon im Vault
 - (noch keine)
