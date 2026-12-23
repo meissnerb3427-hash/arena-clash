@@ -2,6 +2,22 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+/* Nur in der Android-App: Hat sie eine neuere Fassung des Spiels geladen (update.js), startet hier diese statt der mitgelieferten. Klappt das zweimal nicht, kommt wieder die mitgelieferte.
+   Dieses Stück steckt fest in jeder installierten App: klein halten und nie vom Rest des Spiels abhängig machen. */
+(function(w,V){
+  if(!w.Capacitor||w.acApp)return;w.acApp=V;
+  try{
+    var S=w.localStorage,u=JSON.parse(S.getItem('ac_neu')||'null'),n=+S.getItem('ac_start')||0,z=function(v){return v.split('.').reduce(function(a,b){return a*1000+ +b;},0);};
+    if(!u)return;
+    if(z(u.v)<=z(V)||n>1){S.removeItem('ac_neu');S.removeItem('ac_start');if(n>1)S.setItem('ac_alt',u.v);return;}
+    var h=u.html.replace(/<script src="([^"?]+)[^"]*"><\/script>/g,function(m,f){return typeof u.files[f]==='string'?'<script src="'+URL.createObjectURL(new Blob([u.files[f]],{type:'text/javascript'}))+'"><\/script>':m;});
+    S.setItem('ac_start',n+1);
+    document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
+    w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
+  }catch(e){}
+})(window,'3.11.0');
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
 <meta name="claude:search" content="Arena Clash is a top-down multiplayer arena brawler for phone and desktop in the style of mobile brawler games. Pick one of sixteen original fighters and play six modes, from free-for-all to a co-op boss fight, against bots or with friends via room code. Colorful cartoon characters, twin-stick touch controls, trophies and unlockable brawlers.">
@@ -71,7 +87,7 @@ h2{margin:0;font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .sub{font-family:system-ui,sans-serif;font-weight:700;opacity:.8;font-size:14px}
 input[type=text]{font-family:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:3px solid #1a0f3a;background:#fff;color:#1a0f3a;width:100%;min-height:48px;text-transform:none}
 input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
-.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;width:max-content;max-width:90vw;text-align:center;pointer-events:none}.toast.up{bottom:auto;top:calc(10px + var(--st))}
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));transform:translateX(-50%);background:#1a0f3a;border:3px solid var(--y);border-radius:14px;padding:10px 18px;font-size:18px;z-index:50;display:none;width:max-content;max-width:90vw;text-align:center;pointer-events:none}.toast.up{bottom:auto;top:calc(10px + var(--st))}.toast.tap{pointer-events:auto;cursor:pointer;background:#174a86}
 </style>
 </head>
 <body>
@@ -113,8 +129,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:84px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
 #giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}#giftBtn.party svg{filter:hue-rotate(218deg) saturate(1.1)}
 /* Silvester: Band über der Figur mit Countdown oder Gruß */
-#nyBar{position:absolute;left:50%;top:-10px;transform:translateX(-50%) rotate(-1.5deg);z-index:2;white-space:nowrap;background:linear-gradient(#ffe88a,#ffb52e);color:#3a1a00;border:3px solid #120a33;border-radius:12px;padding:3px 14px;font-size:19px;box-shadow:0 4px 0 #120a33;font-variant-numeric:tabular-nums;pointer-events:none}#nyBar[hidden]{display:none}
-@media (max-width:430px) and (min-height:501px),(max-height:430px){#nyBar{top:-2px;font-size:16px;padding:2px 11px}}
+#nyBar,#newsBar{position:absolute;left:50%;top:-10px;transform:translateX(-50%) rotate(-1.5deg);z-index:2;white-space:nowrap;background:linear-gradient(#ffe88a,#ffb52e);color:#3a1a00;border:3px solid #120a33;border-radius:12px;padding:3px 14px;font-size:19px;box-shadow:0 4px 0 #120a33;font-variant-numeric:tabular-nums;pointer-events:none}#nyBar[hidden],#newsBar[hidden]{display:none}#newsBar{pointer-events:auto;cursor:pointer;font-family:inherit;line-height:1.25;background:linear-gradient(#a8f0ff,#4bb6ff);color:#06234a}#newsBar::after{content:"";position:absolute;inset:-9px -6px}#newsBar.upd{background:linear-gradient(#b6ffb0,#4fdc5c);color:#06330d}
+@media (max-width:430px) and (min-height:501px),(max-height:430px){#nyBar,#newsBar{top:-2px;font-size:16px;padding:2px 11px}}
 @media (max-height:500px){#tasks .box{gap:6px;padding:12px 16px}#tasks h2{font-size:24px}#taskList .task{font-size:15px;padding:4px 0}#taskList .task .bar{height:8px}#tasks .sub{font-size:12px}#taskClose{min-height:42px;padding:4px}
   .modal{padding:10px}}
 @media (max-height:500px) and (min-width:520px){#gift .box{width:min(740px,100%);display:grid;grid-template-columns:1.15fr 1fr;gap:6px 16px;padding:14px;align-items:center}#giftCv{grid-row:1/4;aspect-ratio:auto;height:100%;object-fit:cover;min-height:0}#gift h2{font-size:24px}#gift .btn{width:100%;font-size:19px;padding:6px 8px;min-height:44px}}
@@ -205,6 +221,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
     </div>
     <div class="figbox">
       <div id="nyBar" hidden></div>
+      <button id="newsBar" hidden></button>
       <button id="giftBtn" hidden aria-label="Weihnachtsgeschenk öffnen"><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="23" ry="4" fill="rgba(0,0,0,.35)"/><rect x="9" y="27" width="46" height="31" rx="4" fill="#e23b46" stroke="#7a0a14" stroke-width="2.5"/><rect x="5" y="18" width="54" height="13" rx="4" fill="#ff5a63" stroke="#7a0a14" stroke-width="2.5"/><path fill="#ffd23f" d="M27 18h10v40H27z"/><path fill="#ffe88a" d="M27 18h10v13H27z"/><path d="M32 18C20 17 14 11 19 6.5 24 2.5 31 9 32 18zM32 18c12-1 18-7 13-11.5C40 2.5 33 9 32 18z" fill="#ffd23f" stroke="#b37a00" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
       <canvas id="show" class="fig" width="600" height="600"></canvas>
       <div class="bname" id="bName">Funke</div>
@@ -489,8 +506,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .tog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;min-height:44px}.tog .seg{flex:none}@media (max-width:359px){#settings .tog{font-size:16.5px;gap:6px}#settings .tog .seg{gap:6px}#settings .tog .seg button{padding-left:8px;padding-right:8px;font-size:14px}}
 /* Fußleiste mit FERTIG bleibt unten sichtbar und verdeckt den Inhalt darunter sauber */
 .mfoot{position:sticky;bottom:-18px;margin:0 -18px -18px;padding:10px 18px 18px;background:linear-gradient(rgba(34,23,90,0),#22175a 30%);z-index:1;display:flex;flex-direction:column;flex:none}
-@media (max-height:500px){#settings .box{gap:8px;padding:12px 16px}#settings h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}#setup .mfoot{bottom:-10px;margin:0 -14px -10px;padding:5px 14px 10px}#setup .mfoot .btn{min-height:42px;padding:4px}}
+@media (max-height:500px){#settings .box,#news .box{gap:8px;padding:12px 16px}#settings h2,#news h2{font-size:26px}.mfoot{bottom:-12px;margin:0 -16px -12px;padding:8px 16px 12px}#setup .mfoot{bottom:-10px;margin:0 -14px -10px;padding:5px 14px 10px}#setup .mfoot .btn{min-height:42px;padding:4px}}
 .seg{display:flex;gap:6px}
+#newsList h3{margin:0 0 4px;font-size:18px;color:var(--y)}#newsList ul{margin:0 0 14px;padding:0 0 0 20px;font:500 16px/1.4 system-ui,sans-serif}#newsList li{margin:0 0 5px}
 .seg button{font-size:16px;padding:6px 10px;border-radius:10px;border:3px solid #120a33;background:#5a4a9a;color:#fff;min-height:44px}
 .seg button.on{background:var(--y);color:var(--ink)}
 /* Runde einstellen: Bilder zum Antippen (Modi und Welten) */
@@ -559,10 +577,15 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="tog">Bots <span class="lvlname" id="lvlName">Stufe 3</span></div>
   <div class="lvls" id="lvls" role="group" aria-label="Bot-Stufe von 1 (sehr leicht) bis 10 (Profi)"></div>
   <div class="tog">Alle Brawler frei <div class="seg" data-key="all"><button data-v="1">Ja</button><button data-v="0">Nein</button></div></div>
-  <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
+  <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><button class="btn blue sm" id="newsBtn">WAS IST NEU?</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
   <div class="sub" id="verInfo"></div>
   <button class="btn red sm" id="resetBtn">FORTSCHRITT LÖSCHEN</button>
   <div class="mfoot"><button class="btn" id="setClose">FERTIG</button></div>
+</div></div>
+<div class="modal" id="news"><div class="box">
+  <h2>Das ist neu</h2>
+  <div id="newsList"></div>
+  <div class="mfoot"><button class="btn" id="newsOk">ALLES KLAR</button></div>
 </div></div>
 <div class="modal" id="setup"><div class="box">
   <h2 id="suTitle">Welt aussuchen</h2>
@@ -633,16 +656,17 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js"></script>
-<script src="data.js"></script>
-<script src="rewards.js"></script>
-<script src="world.js"></script>
-<script src="boss.js"></script>
-<script src="special.js"></script>
-<script src="audio.js"></script>
-<script src="render.js"></script>
-<script src="client.js"></script>
-<script src="net.js"></script>
-<script src="main.js"></script>
+<script src="peerjs.min.js?v=3.11.0"></script>
+<script src="data.js?v=3.11.0"></script>
+<script src="rewards.js?v=3.11.0"></script>
+<script src="world.js?v=3.11.0"></script>
+<script src="boss.js?v=3.11.0"></script>
+<script src="special.js?v=3.11.0"></script>
+<script src="audio.js?v=3.11.0"></script>
+<script src="render.js?v=3.11.0"></script>
+<script src="client.js?v=3.11.0"></script>
+<script src="net.js?v=3.11.0"></script>
+<script src="update.js?v=3.11.0"></script>
+<script src="main.js?v=3.11.0"></script>
 </body>
 </html>

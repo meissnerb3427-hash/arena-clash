@@ -42,16 +42,16 @@ function show(id,push=true){
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   if(id!=='friends')joining=null;
   screen=id;$('toast').classList.toggle('up',toastUp(id));$('pauseBtn').style.display=$('emoBtn').style.display=id==='game'?'grid':'none';if(id!=='game'){emoPanel(false);document.body.classList.remove('training','tutor');}
-  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();
+  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L&&L.late)hostCatchUp();
   if(id==='friends'){$('fName').value=P.name;$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
   if(MENU_SCREENS.includes(id))Music.play('menu');if(id!=='game')Music.duck(false);
-  checkRotate();
+  checkRotate();guard();
 }
 function back(){let t=navStack.pop()||'home';if(t==='lobby'&&!L)t='home';show(t,false);}
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{Audio.play('click');back();});
 let toastT=null;/* Stehen unten wichtige Knöpfe oder ist ein Fenster offen: Meldungen oben zeigen */
 const toastUp=id=>['brawlers','result','lobby'].includes(id)||!!document.querySelector('.modal.on');
-function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.classList.toggle('up',toastUp(screen));t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
+function toast(msg,ms=2600,tap=null){const t=$('toast');t.textContent=msg;t.onclick=tap&&(()=>{t.style.display='none';tap();});t.classList.toggle('tap',!!tap);t.classList.toggle('up',toastUp(screen));t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
 function confirmBox(text,info=false){return new Promise(res=>{$('cText').textContent=text;$('confirm').classList.add('on');
   $('cNo').style.display=info?'none':'';$('cYes').textContent=info?'OK':'JA';$('cYes').className=info?'btn':'btn red';
   $('cYes').onclick=()=>{$('confirm').classList.remove('on');res(true);};$('cNo').onclick=()=>{$('confirm').classList.remove('on');res(false);};});}
@@ -63,7 +63,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('
 {const all=[...document.querySelectorAll('.modal')],behind=()=>document.querySelectorAll('.scr,#pauseBtn,#emoBtn,#swapBtn,#emoPanel');let top=null,from=null;
   for(const m of all)m.firstElementChild.tabIndex=-1;
   const ob=new MutationObserver(()=>{const m=all.filter(x=>x.classList.contains('on')).pop()||null;if(m===top)return;
-    if(m&&!top)from=document.activeElement;top=m;$('toast').classList.toggle('up',toastUp(screen));behind().forEach(e=>e.inert=!!m);
+    if(m&&!top)from=document.activeElement;top=m;guard();$('toast').classList.toggle('up',toastUp(screen));behind().forEach(e=>e.inert=!!m);
     if(m){const b=m.id==='settings'?null:[...m.querySelectorAll('.btn')].find(x=>!x.hidden&&!x.disabled&&x.style.display!=='none'&&!x.classList.contains('red'));(b||m.firstElementChild).focus({preventScroll:true});}
     else if(from&&from.isConnected&&from.offsetParent)from.focus({preventScroll:true});});
   for(const m of all)ob.observe(m,{attributes:true,attributeFilter:['class']});}
@@ -123,7 +123,7 @@ function drawShowcase(dt){
 function nextUnlock(){return AC.BRAWLER_KEYS.filter(k=>BR[k].unlock>P.trophies).sort((a,b)=>BR[a].unlock-BR[b].unlock)[0];}
 function renderHome(){
   $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderLevels();renderTasks();
-  $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newYearBar();$('skinTag').hidden=!!P.seen.skins;
+  $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();$('skinTag').hidden=!!P.seen.skins;
   $('bName').textContent=BR[P.sel].name;$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+P.bt[P.sel]+' Trophäen':'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
   $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=MODES[P.mode].short+(P.world?' · '+worldName(P.world):'');modeIcon($('modeIcon'),P.mode);
@@ -282,7 +282,7 @@ const popAt=v=>{Audio.play('pop',v);};
 fw.onPop=r=>{if(menuT<nyShow||r.mine)popAt(r.mine?.55:.4);if(r.k==='text')nyCheer=menuT-menuT%1.1+1.65;};
 gfw.onPop=()=>{if(isOn('gift')&&menuT-giftT<9)popAt(.3);};wfw.onPop=()=>{if(wfw.loud-->0)popAt(.4);};
 /* Band über der Figur: Am 31. Dezember läuft die Zeit bis Mitternacht, danach steht dort der Gruß */
-function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');b.hidden=!t;if(b.textContent!==t)b.textContent=t;return t;}
+function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');b.hidden=!t||!$('newsBar').hidden;if(b.textContent!==t)b.textContent=t;return t;}
 /* Läuft überall mit: Im Raum, in den anderen Menüs und mitten in der Runde zählen die letzten zehn Sekunden als Meldung herunter, um Mitternacht steigt darüber ein durchscheinendes Feuerwerk auf (mfw) */
 const mfw=new AC.Fireworks();let mfwT=0;mfw.onPop=()=>popAt(S?.2:.4);
 function newYearTick(dt){
@@ -412,7 +412,7 @@ function openSettings(){
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
       b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();openSettings();};});});
-  renderLevels();
+  renderLevels();seekUpdate(30000);verInfo();
   $('settings').classList.add('on');
 }
 /* Bot-Stufe 1–10: Knöpfe in den Einstellungen und −/+ auf dem Startbildschirm */
@@ -447,12 +447,29 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
   if(e.code==='Space'&&S){e.preventDefault();doSuper(mouseAim());}
   if(S&&screen==='game'&&!e.repeat){const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);   // 1–8 = Emote sofort, E = Auswahl
     if(n)doEmote(n[1]-1);else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
-  if(e.code==='Escape'&&!e.repeat){const on=id=>$(id).classList.contains('on');
-    if(on('confirm'))($('cNo').style.display==='none'?$('cYes'):$('cNo')).click();   // Dialog: Nein bzw. OK
-    else if(on('settings'))$('setClose').click();
-    else if(on('tasks'))$('taskClose').click();else if(on('gift'))$('giftLater').click();else if(on('rankUp'))$('ruOk').click();else if(on('setup'))$('suOk').click();else if(on('swap'))closeSwap();else if(on('done'))$('doneStay').click();
-    else if(S){if(emoOpen())emoPanel(false);else if(on('pause'))$('resume').click();else openPause();}                    // im Spiel: Pause an/aus
-    else if(['brawlers','modes','friends','stats'].includes(screen))back();}});
+  if(e.code==='Escape'&&!e.repeat)goBack();});
+/* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
+const CLOSE={news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt
+function goBack(){
+  const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
+  if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
+  for(const id in CLOSE)if(on(id))return tap(CLOSE[id]);
+  if(on('swap')){closeSwap();return true;}
+  if(S){if(emoOpen())emoPanel(false);else if(on('pause'))$('resume').click();else openPause();return true;}   // im Spiel: Pause an und aus
+  if(screen==='result')return tap('rNext');
+  if(screen==='lobby'){if(L&&L.net.isHost)leaveRoom();else confirmBox('Raum verlassen?').then(y=>{if(y)closeRoom();});return true;}
+  if(screen==='home')return false;
+  back();return true;
+}
+/* Im Browser und in der Web-App verließe die Zurück-Taste (oder ein Wischen vom Rand, das beim Steuern leicht passiert) mitten in der Runde das ganze Spiel.
+   Außerhalb des Startbildschirms liegt deshalb ein Eintrag mehr im Verlauf, und Zurück wirkt wie Escape. Die Android-App fragt selbst nach (acBack).
+   Web-App auf dem iPhone: Dort gibt es kein Zurück-Wischen, der Eintrag würde es erst einschalten. */
+function guard(){
+  if(window.Capacitor||window.top!==window.self||navigator.standalone===true||!S&&screen==='home'&&!document.querySelector('.modal.on'))return;
+  try{if(!(history.state&&history.state.ac))history.pushState({ac:1},'');}catch(e){}
+}
+addEventListener('popstate',()=>{if(history.state&&history.state.ac)return;if(goBack())guard();else history.back();});
+for(const ev of['pointerup','keyup'])addEventListener(ev,guard,true);
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;});
 // App im Hintergrund (z. B. Anruf oder andere App): Musik aus und ein Offline-Spiel anhalten
@@ -747,7 +764,7 @@ $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const
     P.st.run=0;   // Aufgeben beendet die Siegesserie
     if(d<0){const t0=P.trophies;applyTrophies(me.type,d);toast(P.trophies<t0?'Aufgegeben: '+(P.trophies-t0)+' Trophäen':'Aufgegeben');}
     S=null;releaseWake();show('home',false);navStack.length=0;}
-  else if(S.kind==='host'){if(await confirmBox('Raum schließen?\nDas Spiel endet dann für alle.'))leaveRoom();else if(S===s0)openPause();}
+  else if(S.kind==='host'){if(await confirmBox('Raum schließen?\nDas Spiel endet dann für alle.'))closeRoom();else if(S===s0)openPause();}
   else leaveRoom();};
 
 /* ================= Ergebnis ================= */
@@ -763,7 +780,7 @@ function showResult(res){
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
   else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe '+b.lvl+' · '+(win?'in '+mmss(b.sec):'Groll hatte noch '+b.hp+' %');}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
-  P.games++;if(win)P.wins++;
+  P.games++;if(win)P.wins++;P.news=0;
   const t0=P.trophies,unl=applyTrophies(me.type,d);d=P.trophies-t0;   // echte Änderung (unter 0 kann man nicht fallen)
   $('rSub').textContent=sub;$('rTitle').textContent=title;$('rTitle').style.setProperty('--n',title.length);$('rTitle').style.color=win?'#ffd23f':title==='UNENTSCHIEDEN'?'#fff':'#ff8a8a';
   const mvp=AC.mvpOf(res);
@@ -908,7 +925,7 @@ async function reconnect(){
 }
 $('createRoom').onclick=()=>createRoom();$('joinRoom').onclick=()=>joinRoom();
 $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom();});
-$('copyCode').onclick=()=>{try{navigator.clipboard.writeText(L.code).then(()=>toast('Code kopiert'),()=>toast('Code: '+L.code));}catch(e){toast('Code: '+L.code);}};
+$('copyCode').onclick=async()=>{const c=L.code;toast(await copyText(c)?'Code kopiert':'Code: '+c);};
 $('lMode').onclick=()=>{if(L&&L.net.isHost)openSetup();};
 $('lBrawler').onclick=()=>{brawlerReturn='lobby';detailSel=P.sel;show('brawlers');};
 /* Teams auslosen (Gastgeber, ab drei Spielern): gleich große Teams, und es ändert sich immer etwas */
@@ -930,15 +947,29 @@ function closeRoom(){if(!L)return;try{if(L.net.isHost)L.net.broadcast({t:'closed
   if(S&&S.kind!=='offline')S=null;releaseWake();$('pause').classList.remove('on');navStack.length=0;show('home',false);}
 
 /* ----- Host ----- */
-const OLD_VER='Ihr habt verschiedene Spielversionen. Ladet beide die Seite neu (Android-App: neueste Version laden).';
+const OLD_VER='Ihr habt verschiedene Spielversionen. Schließt beide das Spiel und öffnet es neu.';
+/* Gast und Gastgeber haben verschiedene Fassungen (AC.NET). Wer die ältere hat, holt sich die neue von selbst und landet danach wieder im selben Raum. Je Fassung nur ein Versuch, sonst drehte es sich im Kreis */
+const catchUp=async()=>{const v=await AC.Update.check();if(!v)return false;try{if(sessionStorage.getItem('ac_up')===v)return false;sessionStorage.setItem('ac_up',v);}catch(e){return false;}return true;};
+let knocks=0,offerApp=0;
+async function otherVersion(n,code){
+  const say=t=>{toast(t,6000);$('fStatus').textContent=t;};show('friends',false);navStack.length=0;navStack.push('home');$('joinCode').value=code;
+  if(n>AC.NET){say('Dein Freund hat schon eine neuere Version. Ich hole sie …');if(await catchUp()){roomNote({code,t:Date.now()});location.reload();}else say(AC.Update.apk?'Für diesen Raum brauchst du die neue Android-App. Du findest sie auf dem Startbildschirm unter „Version laden“.':OLD_VER);}
+  else if(knocks++<4){say('Dein Freund hat noch eine ältere Version. Sein Spiel holt sich die neue, ich klopfe gleich wieder an …');await sleep(6000);if(screen==='friends'&&!L&&!joining&&$('joinCode').value===code)joinRoom(true);}
+  else say('Dein Freund hat noch eine ältere Version. Er soll das Spiel schließen und neu öffnen.');
+}
+/* Ein Freund mit neuerer Fassung klopft beim Gastgeber an: Sein Raum geht nach dem Neuladen mit demselben Code wieder auf. Läuft gerade eine Runde, erst danach */
+async function hostCatchUp(){
+  if(!L||!L.net.isHost)return;if(S||screen==='result'){L.late=1;toast('Ein Freund hat schon eine neuere Version. Nach der Runde hole ich sie.',5000);return;}
+  L.late=0;toast('Ein Freund hat schon eine neuere Version. Ich hole sie …',5000);if(await catchUp()&&L&&!S){hostNote();location.reload();}
+}
 function hostMsg(pid,m){
   if(!L||!m||typeof m!=='object')return;
   const p=L.players.find(x=>x.pid===pid);
   switch(m.t){
     case 'hello':{
       if(p)return;
-      const no=msg=>{L.net.send(pid,{t:'reject',msg});setTimeout(()=>L&&L.net.kick(pid),300);};
-      if(m.n!==AC.NET){no(OLD_VER);return;}
+      const no=msg=>{L.net.send(pid,{t:'reject',msg,n:AC.NET});setTimeout(()=>L&&L.net.kick(pid),300);};
+      if(m.n!==AC.NET){no(OLD_VER);if(m.n>AC.NET)hostCatchUp();return;}
       const tok=String(m.tok||'').slice(0,24),old=tok&&L.players.find(x=>x.tok===tok);
       if(old){hostLeave(old.pid,true);L.net.kick(old.pid);}   // dasselbe Gerät mit neuer Verbindung: die alte, hängende wegräumen
       if(L.players.length>=6){no('Der Raum ist voll.');return;}
@@ -1026,13 +1057,14 @@ function clientMsg(_,m){
   if(!L||!m||typeof m!=='object')return;
   switch(m.t){
     case 'lobby':
-      if(m.n!==AC.NET){toast(OLD_VER,6000);$('fStatus').textContent=OLD_VER;closeRoom();return;}
+      if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
       L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
-      if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();}
+      if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
       return;
-    case 'reject':toast(m.msg,4000);$('fStatus').textContent=m.msg;roomNote(null);const n=L.net;L=null;releaseWake();setTimeout(()=>n.close(),200);if(S&&S.kind==='client'){S=null;navStack.length=0;show('home',false);}return;
+    case 'reject':{const n=L.net,c=L.code;roomNote(null);L=null;releaseWake();setTimeout(()=>n.close(),200);if(S&&S.kind==='client'){S=null;navStack.length=0;show('home',false);}
+      if(m.n&&m.n!==AC.NET)otherVersion(m.n,c);else{toast(m.msg,4000);$('fStatus').textContent=m.msg;}return;}
     case 'closed':toast('Der Gastgeber hat den Raum geschlossen.',3500);closeRoom();return;
     case 'P':if(S&&S.kind==='client'){const a=S.pings=S.pings||[];a.push(performance.now()-m.c);if(a.length>9)a.shift();S.rtt=a.slice().sort((x,y)=>x-y)[a.length>>1];S.view.rtt=S.rtt;}return;
     case 'who':if(S&&S.kind==='client'){const u=S.view.unitById(m.id);if(u&&u!==S.me){u.name=String(m.name);u.isBot=!!m.isBot;u.rk=AC.validRank(m.rk);}}return;
@@ -1111,12 +1143,18 @@ function loop(t){
   newYearTick(dt);requestAnimationFrame(loop);
 }
 /* ================= Teilen, Einladen, Installieren ================= */
-const APP_URL=location.origin+location.pathname.replace(/index\.html$/,''),localTest=/[?&]local=1/.test(location.search);
+const APP_URL=window.Capacitor?AC.Update.HOME:location.origin+location.pathname.replace(/index\.html$/,''),localTest=/[?&]local=1/.test(location.search);
 const inviteLink=code=>APP_URL+'?raum='+code+(localTest?'&local=1':'');
+/* Eingebaute Teile der Android-App (tools/android/SpielPlugin.java): Teilen-Menü und Einladungslinks arenaclash://raum/CODE */
+const nativ=(name,opt)=>Capacitor.nativePromise('Spiel',name,opt||{});
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true;}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}a.remove();return ok;
+}
 async function shareOrCopy(title,text,url){
+  if(window.Capacitor)try{await nativ('teilen',{text:text+' '+url});return;}catch(e){}
   if(navigator.share){try{await navigator.share({title,text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
-  try{await navigator.clipboard.writeText(text+' '+url);toast('Link kopiert! Schick ihn deinen Freunden (z. B. per WhatsApp).',3500);}
-  catch(e){toast(url,7000);}
+  if(await copyText(text+' '+url))toast('Link kopiert! Schick ihn deinen Freunden (z. B. per WhatsApp).',3500);else toast(url,7000);
 }
 $('inviteBtn').onclick=()=>{if(L)shareOrCopy('Arena Clash','Komm in meinen Arena-Clash-Raum! Code: '+L.code+' – einfach den Link öffnen:',inviteLink(L.code));};
 const shareGame=()=>shareOrCopy('Arena Clash','Spiel mit mir Arena Clash! Kostenlos im Browser oder als App auf dem Handy:',APP_URL);
@@ -1126,7 +1164,7 @@ let installEvt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function updateInstall(){const can=!standalone()&&!window.Capacitor&&!!(installEvt||isIOS);$('installBtn').hidden=!can;$('setInstall').style.display=can?'':'none';
-  $('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser');}
+  verInfo();}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;updateInstall();});
 addEventListener('appinstalled',()=>{installEvt=null;updateInstall();toast('Installiert! Arena Clash liegt jetzt auf deinem Startbildschirm.',3500);});
 async function doInstall(){
@@ -1137,10 +1175,44 @@ async function doInstall(){
 (function(){const m=/^([\w-]+)\.github\.io$/.exec(location.hostname),repo=location.pathname.split('/')[1];
   if(!m||!repo||isIOS||window.Capacitor)return;const a=$('setApk');a.href='https://github.com/'+m[1]+'/'+repo+'/releases/download/android/ArenaClash.apk';a.hidden=false;})();
 $('installBtn').onclick=doInstall;$('setInstall').onclick=()=>{$('settings').classList.remove('on');doInstall();};
+
+/* ================= Neue Fassungen (update.js) ================= */
+const UP=AC.Update,shortV=v=>v.replace(/\.0$/,'');let hand=-1e9;
+for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{hand=performance.now();},true);
+function verInfo(){$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
+/* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? */
+function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!YEAR;b.hidden=!v&&!n;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':'Neu in '+shortV(AC.VERSION);newYearBar();verInfo();}
+if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
+function openNews(){
+  $('newsList').innerHTML=AC.NEWS.slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
+  P.news=0;save();newsBar();$('news').classList.add('on');$('news').firstElementChild.scrollTop=0;
+}
+$('newsOk').onclick=()=>$('news').classList.remove('on');$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
+$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open('https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk','_blank');else openNews();};
+/* Von selbst neu laden nur, wenn es niemanden stört: auf dem Startbildschirm, ohne Fenster, und seit ms Millisekunden hat niemand getippt. Je Fassung höchstens einmal, sonst drehte es sich im Kreis */
+const resting=ms=>!S&&!L&&!joining&&screen==='home'&&!document.hidden&&!document.querySelector('.modal.on')&&performance.now()-hand>ms;
+function freshen(v){try{if(sessionStorage.getItem('ac_rl')===v)return;sessionStorage.setItem('ac_rl',v);}catch(e){return;}location.reload();}
+async function seekUpdate(every){
+  if(localTest||location.protocol==='file:'||Date.now()-UP.at<every)return;
+  const v=await UP.check();newsBar();if(v&&resting(2500))freshen(v);
+}
+setTimeout(()=>seekUpdate(0),1200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)seekUpdate(60000);});   // aus dem Hintergrund zurück
+setInterval(()=>{if(document.hidden)return;if(UP.ready){if(resting(40000))freshen(UP.ready);}else seekUpdate(1200000);},20000);
+if(window.Capacitor)setTimeout(()=>{try{localStorage.removeItem('ac_start');}catch(e){}},900);   // die geladene Fassung läuft (siehe Kopf von index.html)
 updateInstall();
 
 show('home',false);
 document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();});
+/* Einladung annehmen, auch mitten in einer Runde gegen Bots (die App läuft oft schon, wenn man auf einen Link tippt) */
+function enterRoom(code){
+  if(L&&L.code===code)return;if(L)closeRoom();
+  document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
+  navStack.length=0;navStack.push('home');show('friends',false);$('joinCode').value=code;setTimeout(()=>{if(!L)joinRoom(true);},400);
+}
+window.acLink=()=>nativ('link').then(r=>{if(r&&/^[A-Z0-9]{5}$/.test(r.code))enterRoom(r.code);}).catch(()=>{});   // ruft die App auch selbst auf, wenn ein Link kommt, während das Spiel läuft
+/* Einladungslink auf Android im Browser geöffnet: Wer die App hat, kann mit seinem eigenen Spielstand dort weitermachen. Ohne App landet man wieder hier */
+function openApp(code){closeRoom();setTimeout(()=>window.open('intent://raum/'+code+'#Intent;scheme=arenaclash;S.browser_fallback_url='+encodeURIComponent(APP_URL+'?raum='+code)+';end','_self'),200);}
 // Einladungslink (…?raum=CODE): direkt dem Raum beitreten
 (function(){if(/[?&]go=friends/.test(location.search))show('friends');   // Kurzbefehl der installierten App
   const m=/[?&](?:raum|room)=([A-Za-z0-9]{5})/.exec(location.search);let code=m&&m[1].toUpperCase();
@@ -1148,7 +1220,9 @@ document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();}
   if(!code)try{const r=JSON.parse(sessionStorage.getItem('ac_room')||'null');if(r&&/^[A-Z0-9]{5}$/.test(r.code)&&Date.now()-r.t<(r.host?600000:180000)){if(r.host&&MODES[r.mode]){show('friends');createRoom(r);return;}code=r.code;}}catch(e){}
   if(!code)return;
   if(m)try{history.replaceState(null,'',location.pathname+(localTest?location.search.replace(/[?&](?:raum|room)=[^&]*/,'').replace(/^&/,'?'):''));}catch(e){}
-  show('friends');$('joinCode').value=code;setTimeout(()=>{if(!L)joinRoom(true);},400);})();
+  if(m&&/android/i.test(navigator.userAgent)&&!window.Capacitor&&!standalone())try{if(!sessionStorage.getItem('ac_app')){sessionStorage.setItem('ac_app','1');offerApp=1;}}catch(e){}
+  enterRoom(code);})();
+if(window.Capacitor){window.acBack=goBack;acLink();}
 setTimeout(tellRanks,700);
 requestAnimationFrame(loop);
 

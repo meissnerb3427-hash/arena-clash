@@ -35,6 +35,7 @@ test('Verteilung: spiegelgleich, alles erreichbar, wichtige Stellen frei', () =>
       if (v === TI.keg) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) assert(!solid(at(x + a, y + b)), id + ' Fass versperrt den Weg');
     }
     if (!own) few[id] = (few[id] || 0) + 1;
+    { const s = tile(w.spawns.flat()[0]), da = w.reach(s[1] * W + s[0]); assert(!w.map.some((v, i) => v !== 1 && v !== 3 && !da[i]), id + ' zugemauerter Bereich'); }   // sonst säße Volt nach einem Blitzsprung fest
     // Wegsuche von einem Startplatz aus: jeder Pilz, jedes Tor und jede Landestelle ist zu Fuß erreichbar
     const s = tile(w.spawns.flat()[0]), L = w.links; w.links = null; w.mapVer++; const d = w.flow(s[0], s[1]); w.links = L;
     for (const p of w.sp.list) {

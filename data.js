@@ -3,8 +3,15 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 4;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.10.0';
+AC.VERSION = '3.11.0';
 AC.T = 48;
+/* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
+AC.NEWS = [
+  {v:'3.11', t:['Das Spiel holt sich neue Versionen jetzt selbst, auch die Android-App. Hier steht danach, was neu ist.','Zurück am Handy macht jetzt Pause oder schließt ein Fenster, statt das ganze Spiel zu verlassen.','Android-App: Sie vibriert, und Einladungen deiner Freunde öffnen sich direkt in der App.','Auf den Karten gibt es keine zugemauerten Ecken mehr, in denen man festsitzen konnte.']},
+  {v:'3.10', t:['Silvester: Countdown bis Mitternacht, Feuerwerk und Partyhüte für alle Brawler.','Nach einem Sieg fällt Konfetti.','Lichtblitze lassen sich in den Einstellungen auf Sanft stellen.']},
+  {v:'3.9', t:['Jede Welt spielt sich anders: Sprungpilze, Pulverfässer, Glatteis, Windbahnen, Mondtore und Feuerregen.','Am Kartenrand steht deine Figur nicht mehr unter den Knöpfen.']},
+  {v:'3.8', t:['Mit Freunden: Welt aussuchen, ohne Bots spielen, Teams mischen, und die Siege im Raum zählen mit.']}
+];
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
 AC.BRAWLERS = {

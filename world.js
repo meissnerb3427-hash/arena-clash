@@ -74,6 +74,7 @@ class World{
       m[h*N+h]=4;m[(h-1)*N+h-1]=4;
       if(this.connected(this.spawns.map(s=>[Math.floor(s.x/T),Math.floor(s.y/T)])))break;
     }
+    this.openUp();
     this.boxHp=new Map();for(let i=0;i<this.map.length;i++)if(this.map[i]===4)this.boxHp.set(i,3200);
   }
 
@@ -101,7 +102,7 @@ class World{
       const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];if(this.mode==='zone')for(const cx of ZONE.spots)pts.push([cx,hy]);
       if(this.connected(pts))break;
     }
-    this.boxHp=new Map();
+    this.openUp();this.boxHp=new Map();
   }
 
   /* ---------- Trainingsplatz ---------- */
@@ -146,12 +147,30 @@ class World{
     return pts.map(([a,b])=>({x:a*T+T/2,y:b*T+T/2,next:AC.HEAL_ITEM.first,item:null}));
   }
 
-  connected(pts){
-    const MW=this.MW,MH=this.MH,seen=new Uint8Array(MW*MH),q=[pts[0][1]*MW+pts[0][0]];seen[q[0]]=1;
+  /* Alles, was man von einer Kachel aus zu Fuß erreicht (Kisten zählen als Weg, man kann sie aufschießen) */
+  reach(i0){
+    const MW=this.MW,MH=this.MH,seen=new Uint8Array(MW*MH),q=[i0];seen[i0]=1;
     while(q.length){const i=q.pop(),x=i%MW,y=(i/MW)|0;
       for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*MW+nx;
         if(nx<0||ny<0||nx>=MW||ny>=MH||seen[j])continue;const v=this.map[j];if(v===1||v===3)continue;seen[j]=1;q.push(j);}}
-    return pts.every(([x,y])=>seen[y*MW+x]);
+    return seen;
+  }
+  connected(pts){const s=this.reach(pts[0][1]*this.MW+pts[0][0]);return pts.every(([x,y])=>s[y*this.MW+x]);}
+  /* Zugemauerte Bereiche öffnen: Früher lag auf jeder achten Karte etwas hinter Mauern, bis zu einem Sechstel der Fläche, und wer sich hineinteleportierte, saß fest.
+     Vom Bereich aus wird der Weg mit den wenigsten Mauern nach draußen freigeräumt, winzige Löcher werden zugemauert. Alles spiegelgleich. */
+  openUp(){
+    const MW=this.MW,MH=this.MH,m=this.map,s0=this.spawns.flat()[0],home=Math.floor(s0.y/T)*MW+Math.floor(s0.x/T),wall=v=>v===1||v===3;
+    const put=(i,v)=>{const x=i%MW,y=(i/MW)|0;for(const j of[i,y*MW+MW-1-x,(MH-1-y)*MW+x,(MH-1-y)*MW+MW-1-x])m[j]=v;};
+    for(let k=0;k<60;k++){
+      const seen=this.reach(home),i0=m.findIndex((v,i)=>!wall(v)&&!seen[i]);if(i0<0)return;
+      const own=this.reach(i0),room=[];for(let i=0;i<m.length;i++)if(own[i])room.push(i);
+      if(room.length<3){for(const i of room)put(i,1);continue;}
+      const from=new Map([[room[Math.floor(R()*room.length)],-1]]),q=[[...from.keys()]];let end=-1;   // q[n] = mit n Mauern erreichbar
+      for(let n=0;n<q.length&&end<0;n++)for(let h=0;h<q[n].length&&end<0;h++){const i=q[n][h],x=i%MW,y=(i/MW)|0,a=Math.floor(R()*4);
+        for(let d=0;d<4;d++){const[dx,dy]=DIRS8[(d+a)%4],nx=x+dx,ny=y+dy,j=ny*MW+nx;if(nx<1||ny<1||nx>MW-2||ny>MH-2||from.has(j))continue;
+          from.set(j,i);if(seen[j]){end=j;break;}const c=n+(wall(m[j])?1:0);(q[c]=q[c]||[]).push(j);}}
+      for(let i=end;i>=0;i=from.get(i))if(wall(m[i]))put(i,0);
+    }
   }
 
   flow(gx,gy){

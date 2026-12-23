@@ -1,19 +1,21 @@
-# Baut bei jeder Änderung am Spiel automatisch die Android-App (APK) und legt sie als Download ab:
-# https://github.com/<besitzer>/arena-clash/releases/download/android/ArenaClash.apk
+# Baut bei jeder Änderung am Spiel automatisch die Android-App (APK), startet sie auf einem Android im Emulator und spielt sie durch (tests/app.mjs).
+# Klappt alles, wird sie auf main als Download abgelegt: https://github.com/<besitzer>/arena-clash/releases/download/android/ArenaClash.apk
+# Klappt etwas nicht, bleibt die bisherige App stehen. Auf den Arbeitszweigen (claude/…) wird nur gebaut und geprüft.
 name: Android-App bauen
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['*.js', 'index.html', '*.png', '*.webmanifest', '*.woff2', 'arena-clash-android.zip', '.github/workflows/android.yml']
-permissions:
-  contents: write
+    branches: [main, 'claude/**']
+    paths: ['*.js', 'index.html', 'version.json', '*.png', '*.webmanifest', '*.woff2', 'arena-clash-android.zip', 'tests/app.mjs', 'tests/fassung.mjs', '.github/workflows/android.yml']
+permissions: {}
 concurrency:
-  group: android-apk
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  apk:
+  bauen:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # nur so ist der private Entwurf mit der Signatur lesbar
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -45,11 +47,57 @@ jobs:
           fi
       - name: APK bauen
         working-directory: build/app/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - name: APK als Download veröffentlichen
-        run: |
-          cp build/app/android/app/build/outputs/apk/debug/app-debug.apk ArenaClash.apk
-          gh release delete android --yes --cleanup-tag || true
-          gh release create android ArenaClash.apk --latest --title "Arena Clash für Android" --notes "Zum Installieren: ArenaClash.apk auf dem Handy öffnen und „Aus dieser Quelle installieren“ erlauben. Gebaut aus ${GITHUB_SHA::7}."
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ArenaClash.apk"
       - uses: actions/upload-artifact@v4
         with: { name: ArenaClash-apk, path: ArenaClash.apk }
+
+  pruefen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      ABBILD: system-images;android-34;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@v4
+        with: { name: ArenaClash-apk }
+      - name: Werkzeuge
+        run: |
+          npm install --no-audit --no-fund & python3 -m pip install --quiet --break-system-packages pillow &
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ABBILD" > /dev/null
+          wait
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Android starten
+        run: |
+          sudo chmod 666 /dev/kvm
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n handy -k "$ABBILD" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; input keyevent 82' || { tail -40 emulator.txt; exit 1; }
+      - name: App durchspielen
+        run: node tests/app.mjs ArenaClash.apk
+        env:
+          BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Bilder, path: test-output/app/, if-no-files-found: ignore }
+
+  veroeffentlichen:
+    needs: pruefen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: ArenaClash-apk }
+      - name: APK als Download veröffentlichen
+        run: |
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android ArenaClash.apk --target "$GITHUB_SHA" --latest --title "Arena Clash für Android" --notes "Zum Installieren: ArenaClash.apk auf dem Handy öffnen und „Aus dieser Quelle installieren“ erlauben. Gebaut aus ${GITHUB_SHA::7}."

@@ -1,5 +1,5 @@
 // Tastatur- und Maustest mit echten Eingaben: Enter/Leertaste auf Brawler- und Modus-Karten, Escape (zurück, Dialoge, Pause an/aus),
-// gehaltene Enter-Taste startet nur ein Spiel, ein Mausklick = genau ein Schuss, gehaltene Maustaste = Dauerfeuer, Aufgeben mit Sicherheitsfrage.
+// gehaltene Enter-Taste startet nur ein Spiel, ein Mausklick = genau ein Schuss, gehaltene Maustaste = Dauerfeuer, Aufgeben mit Sicherheitsfrage, Zurück-Taste des Browsers.
 // Aufruf: npm run keys   oder   node tests/keyboard.mjs [breite] [höhe]   (Bilder in test-output/keyboard-BxH/)
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -123,6 +123,15 @@ await pg.click('#cYes'); await pg.waitForTimeout(400);
 st = await pg.evaluate(() => ({ s: (document.querySelector('.scr.on') || {}).id, tro: window.__ac.P.trophies, S: !!window.__ac.S }));
 ok(st.s === 'home' && !st.S && st.tro === tro0 - 4, `JA: zurück zum Start, ${tro0} → ${st.tro} Trophäen`);
 await pg.screenshot({ path: OUT + '04-nach-aufgeben.png' });
+
+// 8) Zurück-Taste des Browsers (am Handy auch das Wischen vom Rand): wirkt wie Escape, statt mitten in der Runde das Spiel zu verlassen
+const zurueck = async () => { await pg.goBack({ timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(150); }, da = () => /index\.html/.test(pg.url());
+await pg.click('#toBrawlers'); await zurueck(); ok(da() && await scr() === 'home', 'Zurück-Taste in der Brawler-Liste führt zum Startbildschirm');
+await pg.click('#setBtn'); await zurueck(); ok(da() && !(await on('settings')) && await scr() === 'home', 'Zurück-Taste schließt ein Fenster');
+await pg.click('#playBtn'); await pg.waitForFunction(() => window.__ac.S); await zurueck(); ok(da() && await on('pause') && await pg.evaluate(() => __ac.S.paused), 'Zurück-Taste mitten in der Runde: Pause statt Spiel weg');
+await pg.click('#resume'); await zurueck(); ok(da() && await on('pause'), 'Das klappt auch ein zweites Mal'); await zurueck(); ok(da() && !(await on('pause')) && await pg.evaluate(() => !!__ac.S && !__ac.S.paused), 'Noch einmal Zurück: weiterspielen');
+await pg.evaluate(() => { __ac.S.view.finish({ winTeam: 0 }); __ac.step(2); __ac.S.endAt = 1; __ac.step(1); }); await pg.waitForSelector('#result.on'); await zurueck(); ok(da() && await scr() === 'home', 'Beim Ergebnis führt Zurück ins Menü');
+await zurueck(); await pg.waitForTimeout(300); ok(!da(), 'Auf dem Startbildschirm verlässt Zurück das Spiel ganz normal');
 
 console.log('Fehler im Browser:', errs.length ? JSON.stringify(errs) : 'keine');
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alle Tastatur-Prüfungen ok');
