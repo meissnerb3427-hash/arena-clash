@@ -59,6 +59,7 @@ jobs:
       contents: read
     env:
       ABBILD: system-images;android-34;google_apis;x86_64
+      ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,10 +74,15 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Android starten
         run: |
-          sudo chmod 666 /dev/kvm
+          sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n handy -k "$ABBILD" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; input keyevent 82' || { tail -40 emulator.txt; exit 1; }
+          for i in $(seq 240); do
+            if ! kill -0 $!; then break; fi
+            if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "Android ist nach $((SECONDS)) s bereit"; adb shell input keyevent 82; exit 0; fi
+            sleep 1
+          done
+          tail -40 emulator.txt; exit 1
       - name: App durchspielen
         run: node tests/app.mjs ArenaClash.apk
         env:

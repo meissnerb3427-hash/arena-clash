@@ -4,7 +4,8 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
-- Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut)
+- Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut und auf einem Android ausprobiert)
+- Neue Versionen holt sich das Spiel selbst, auch die Android-App. Unter *Einstellungen* › **Was ist neu?** steht, was dazugekommen ist.
 
 ## Mit Freunden spielen
 *Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
@@ -59,4 +60,4 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Lichtblitze (Normal oder Sanft), Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm run all` startet alle Tests. Einzeln: `npm test`, `npm run update`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
