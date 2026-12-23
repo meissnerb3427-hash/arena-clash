@@ -68,6 +68,10 @@ export const brain = () => {
       const kg = v.sp && v.sp.k === 'keg' && v.kegShot && me.ammo >= 1 && v.kegShot(me, tg, range * .95); if (kg) { aimAt = kg; fire = true; } }   // Gegner neben einem Fass: aufs Fass schießen
     else if (goal.box) { aimAt = goal; fire = dist(me.x, me.y, goal.x, goal.y) < range * .9 && me.ammo >= 1 && (lob || (v.losBox || v.los).call(v, me.x, me.y, goal.x, goal.y)); }
     if (aimAt) { const s = scr(aimAt.x, aimAt.y); o.aim = [Math.round(Math.max(2, Math.min(iw - 2, s.sx))), Math.round(Math.max(2, Math.min(ih - 2, s.sy)))]; }
+    // Trick: so, wie ihn ein Mensch nach ein paar Runden einsetzt
+    const K = A.TRICKS && A.TRICKS[me.type], hp = me.hp / me.maxHp;
+    if (K && !((me.trT || 0) > v.time) && !me.air && !me.dash && !me.stun) o.doTrick = !!{ funke: me.ammo < .7 && td < range * 1.2, nova: !iCarry && td < 230, brocken: td < 150, junkie: iCarry || hp < .45 || (td > range && td < range * 1.8), flora: hp < .65, volt: hp < .5 && td < 500, gummi: td < range,
+      glut: td < 240, mira: !iCarry && td < 210, frost: hp < .42 && td < 500, wirbel: td > 100 && td < 245, rex: hp < .65, schatten: td < 200, bumm: td < 360, bollwerk: td > range && td < range * 2.4, stachel: td < 190 }[me.type];
     o.fire = fire; o.doSup = sup; { const p = scr(me.x, me.y); o.ps = [Math.round(p.sx), Math.round(p.sy)]; } if (aimAt) { o.aimW = [aimAt.x - me.x, aimAt.y - me.y]; } o.close = tg ? td < range * .45 : false; o.tg = tg ? { id: tg.id, d: Math.round(td), type: tg.type } : null;
     return o;
   };

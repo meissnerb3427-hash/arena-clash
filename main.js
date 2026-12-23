@@ -26,6 +26,7 @@ if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // 
 const SEASON=AC.season();
 let YEAR=AC.newYear();   // Silvester: das neue Jahr, sonst 0 (newYearTick hält es aktuell)
 const num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
+const plural=(n,a,b)=>num(n)+' '+(n===1?a:b);
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const COIN='<svg class="ci" aria-hidden="true"><use href="#ic-coin"/></svg>';   // Münz-Zeichen für Texte
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
@@ -42,7 +43,7 @@ function show(id,push=true){
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   if(id!=='friends')joining=null;
   screen=id;$('toast').classList.toggle('up',toastUp(id));$('pauseBtn').style.display=$('emoBtn').style.display=id==='game'?'grid':'none';if(id!=='game'){emoPanel(false);document.body.classList.remove('training','tutor');}
-  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L&&L.late)hostCatchUp();
+  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
   if(id==='friends'){$('fName').value=P.name;$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
   if(MENU_SCREENS.includes(id))Music.play('menu');if(id!=='game')Music.duck(false);
   checkRotate();guard();
@@ -52,8 +53,8 @@ document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{Audio.play('c
 let toastT=null;/* Stehen unten wichtige Knöpfe oder ist ein Fenster offen: Meldungen oben zeigen */
 const toastUp=id=>['brawlers','result','lobby'].includes(id)||!!document.querySelector('.modal.on');
 function toast(msg,ms=2600,tap=null){const t=$('toast');t.textContent=msg;t.onclick=tap&&(()=>{t.style.display='none';tap();});t.classList.toggle('tap',!!tap);t.classList.toggle('up',toastUp(screen));t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
-function confirmBox(text,info=false){return new Promise(res=>{$('cText').textContent=text;$('confirm').classList.add('on');
-  $('cNo').style.display=info?'none':'';$('cYes').textContent=info?'OK':'JA';$('cYes').className=info?'btn':'btn red';
+function confirmBox(text,info=false,gut=false){return new Promise(res=>{$('cText').textContent=text;$('confirm').classList.add('on');
+  $('cNo').style.display=info?'none':'';$('cYes').textContent=info?'OK':'JA';$('cYes').className=info||gut?'btn':'btn red';
   $('cYes').onclick=()=>{$('confirm').classList.remove('on');res(true);};$('cNo').onclick=()=>{$('confirm').classList.remove('on');res(false);};});}
 const infoBox=text=>confirmBox(text,true);
 document.addEventListener('pointerdown',()=>Audio.resume(),{passive:true});
@@ -141,7 +142,7 @@ function renderHome(){
     const bar=document.createElement('div');bar.className='bar';const i=document.createElement('i');i.style.width=(k*100)+'%';bar.append(i);road.append(bar);}
   else road.textContent='Alle Brawler freigeschaltet. Jag jetzt Trophäen!';
 }
-$('toBrawlers').onclick=()=>{brawlerReturn=null;if(!P.seen.skins){P.seen.skins=1;save();}show('brawlers');};
+$('toBrawlers').onclick=()=>{brawlerReturn=null;detailTab='a';if(!P.seen.skins){P.seen.skins=1;detailTab='l';save();}show('brawlers');};   // wer auf den Hinweis SKINS tippt, landet bei den Looks
 $('toModes').onclick=()=>show('modes');
 $('statBtn').onclick=$('rankHome').onclick=()=>show('stats');
 $('toFriends').onclick=()=>show('friends');
@@ -209,7 +210,7 @@ $('rnOk').onclick=()=>$('rankNew').classList.remove('on');$('rnStats').onclick=(
 /* Balken-Zeile: Bild, Name, Wert, Balken (f = 0 bis 1) */
 function meter(pic,name,val,f,sub){const d=elm('div','mt'),b=elm('span','bar'),i=elm('i');i.style.width=f*100+'%';b.append(i);const n=elm('span','mn',name);if(sub)n.append(elm('small','',sub));d.append(pic,n,elm('span','mv',val),b);return d;}
 function renderStats(){
-  const s=P.st,G=P.games,min=Math.round(s.sec/60),plural=(n,a,b)=>num(n)+' '+(n===1?a:b);if(!P.seen.stats){P.seen.stats=1;save();}
+  const s=P.st,G=P.games,min=Math.round(s.sec/60);if(!P.seen.stats){P.seen.stats=1;save();}
   $('stTiles').replaceChildren(...[['Runden',num(G),'gespielt'],['Siege',num(P.wins),G?Math.round(P.wins/G*100)+' %':''],['Besiegt',num(s.k),s.kMax?'Rekord: '+s.kMax:'Gegner'],
     ['Siegesserie',num(s.runMax),s.run>1?'gerade: '+s.run:'längste'],['Bester Spieler',num(s.best)+' ×','der Runde'],['Spielzeit',min<60?min+' min':Math.floor(min/60)+' h',min<60?'':min%60+' min']].map(([a,v,x])=>{const d=elm('div','tile');d.append(elm('span','tl',a),elm('b','',v),elm('small','',x));return d;}));
   $('stOld').hidden=!s.old;
@@ -327,7 +328,7 @@ function drawGift(cv,t){
 }
 
 /* ================= Brawler-Auswahl ================= */
-let brawlerReturn=null,detailSel=null;
+let brawlerReturn=null,detailSel=null,detailTab='a';   // detailTab: welcher Reiter auf kleinen Bildschirmen offen ist (a = Können, v = Werte, l = Looks), große zeigen alles auf einmal
 function renderBrawlers(){
   const grid=$('bgrid');grid.textContent='';detailSel=detailSel&&BR[detailSel]?detailSel:P.sel;
   $('bCoins').textContent=num(P.coins);const n=nextUnlock();$('unlockInfo').textContent=P.settings.all?'Alle frei (Einstellungen)':n?'Nächster: '+BR[n].name+' bei '+BR[n].unlock+' Trophäen':'';
@@ -345,18 +346,26 @@ function renderBrawlers(){
   }
   renderDetail();
 }
+function detailTabs(el){
+  const t=elm('div','dtabs'),mark=()=>{el.dataset.tab=detailTab;for(const c of t.children){const on=c.dataset.v===detailTab;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);}};
+  for(const[v,n]of[['a','KÖNNEN'],['v','WERTE'],['l','LOOKS']]){const c=elm('button','',n);c.dataset.v=v;c.onclick=()=>{detailTab=v;mark();more();};t.append(c);}
+  const more=()=>el.classList.toggle('more',el.scrollHeight-el.scrollTop-el.clientHeight>10);el.onscroll=more;new ResizeObserver(more).observe(el);mark();return t;   // more: Unten kommt noch etwas, der Rand läuft dann weich aus
+}
 function renderDetail(){
   const k=detailSel,b=BR[k],un=isUnlocked(k),box=$('bdetail'),el=document.createElement('div');box.textContent='';el.className='dbody';box.append(el);
   const cv=document.createElement('canvas');cv.width=420;cv.height=420;cv.className='fig';el.append(cv);animPortrait(cv,k,menuT,{locked:!un&&!skinView,skin:shownSkin(k)});
   const h=document.createElement('h2');h.textContent=b.name;h.style.color=b.light;el.append(h);
-  const sub=document.createElement('div');sub.className='sub';sub.textContent=b.role;sub.append(elm('span',un?'bt':'',un?P.bt[k]?' · '+P.bt[k]+' Trophäen':'':' · gesperrt bis '+b.unlock+' Trophäen'));el.append(sub);if(un||AC.rankPts(P,k))el.append(rankRow(k));el.append(...skinRow(k,un));
+  const sub=document.createElement('div');sub.className='sub';sub.textContent=b.role;sub.append(elm('span',un?'bt':'',un?P.bt[k]?' · '+P.bt[k]+' Trophäen':'':' · gesperrt bis '+b.unlock+' Trophäen'));el.append(sub);if(un||AC.rankPts(P,k))el.append(rankRow(k));el.append(detailTabs(el),...skinRow(k,un));
   {const r=el.querySelector('.skins'),on=r&&r.querySelector('.on');if(on)r.scrollLeft=Math.max(0,on.offsetLeft-(r.clientWidth-on.offsetWidth)/2);}   // kleine Handys: Die Reihe rollt zum gewählten Skin
   const stats=[['Leben',b.hp,b.hp/6000],['Tempo',b.speed>=200?'sehr schnell':b.speed>=180?'schnell':b.speed>=165?'normal':'langsam',b.speed/215],
     ['Reichweite',b.range>=600?'sehr weit':b.range>=450?'weit':b.range>=350?'mittel':'kurz',b.range/650],['Nachladen',String(b.reload).replace('.',',')+' s',clamp((2.2-b.reload)/1.1,.1,1)]];
   const sb=document.createElement('div');sb.className='stats';el.append(sb);
   for(const[n,v,f]of stats){const r=document.createElement('div');r.className='stat';const a=document.createElement('span');a.textContent=n+': '+v;
     const bar=document.createElement('div');bar.className='b';const i=document.createElement('i');i.style.width=Math.round(f*100)+'%';bar.append(i);r.append(a,bar);sb.append(r);}
+  {const s=AC.statsOf(P).b[k];if(s&&s.n)sb.append(elm('div','mine','Deine Bilanz: '+plural(s.n,'Runde','Runden')+', '+plural(s.w,'Sieg','Siege')));}
   for(const[t,txt]of[['Angriff',b.atk],['Super',b.sup]]){const a=document.createElement('div');a.className='ab';const bb=document.createElement('b');bb.textContent=t;const p=document.createElement('p');p.textContent=txt;a.append(bb,p);el.append(a);}
+  {const K=AC.TRICKS[k],a=elm('div','ab trk'),c=document.createElement('canvas'),x=elm('div'),up=s=>s[0].toUpperCase()+s.slice(1);c.width=c.height=104;const g=c.getContext('2d');g.fillStyle=AC.TRICKC;g.beginPath();g.arc(52,52,50,0,7);g.fill();AC.drawTrick(g,k,52,52,38,.6);
+    x.append(elm('b','','Trick: '+K.name),elm('p','',up(K.txt)+'. Alle '+K.cd+' Sekunden.'));a.append(c,x);el.append(a);}
   const btn=document.createElement('button'),foot=document.createElement('div');btn.className='btn';foot.className='brow';foot.append(btn);box.append(foot);
   if(!L){const t=document.createElement('button');t.className='btn blue';t.textContent='TESTEN';t.setAttribute('aria-label',b.name+' auf dem Trainingsplatz testen');t.onclick=()=>{tryFullscreen();startTraining({k,skin:shownSkin(k)});};foot.append(t);}
   const si=shownSkin(k),sk=si?AC.SKINS[k][si-1]:null;
@@ -451,15 +460,15 @@ function resize(){DPR=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1);W=innerW
   const s=getComputedStyle($('safe'));inset={t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};checkRotate();}
 addEventListener('resize',resize);resize();
 const keys=new Set(),mouse={x:0,y:0,down:false,seen:false};
-const sticks={move:null,aim:null};let superTouch=null;
-const superBtn={x:0,y:0,r:40};
+const sticks={move:null,aim:null};let superTouch=null,trickTouch=null;
+const superBtn={x:0,y:0,r:40},trickBtn={x:0,y:0,r:30};
 addEventListener('keydown',e=>{const act=e.key==='Enter'||e.key===' ',el=e.target;
   if(act&&e.repeat&&el.closest&&el.closest('button,a,.bc,.mc')){e.preventDefault();return;}  // gehaltene Taste = nur ein Klick
   if(act&&!S&&el.classList&&(el.classList.contains('bc')||el.classList.contains('mc'))){e.preventDefault();el.click();}},true);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.code);
   if(e.code==='Space'&&S){e.preventDefault();doSuper(mouseAim());}
   if(S&&screen==='game'&&!e.repeat){const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);   // 1–8 = Emote sofort, E = Auswahl
-    if(n)doEmote(n[1]-1);else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
+    if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
 const CLOSE={news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt
@@ -487,11 +496,11 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{keys.clear();mouse.down=false;});
 // App im Hintergrund (z. B. Anruf oder andere App): Musik aus und ein Offline-Spiel anhalten
 document.addEventListener('visibilitychange',()=>{Music.setHidden(document.hidden);if(!document.hidden&&Audio.ctx)Audio.resume();
-  if(document.hidden){keys.clear();mouse.down=false;sticks.move=sticks.aim=null;superTouch=null;if(S&&S.kind==='offline'&&!S.paused&&!S.view.over)openPause();}});
+  if(document.hidden){keys.clear();mouse.down=false;sticks.move=sticks.aim=null;superTouch=trickTouch=null;if(S&&S.kind==='offline'&&!S.paused&&!S.view.over)openPause();}});
 cv.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;});
 cv.addEventListener('mousedown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.seen=true;touchMode=false;emoPanel(false);if(!S)return;
   // Klick = ein Schuss; erst wer die Taste hält, bekommt nach 340 ms das Dauerfeuer (vorher feuerte ein Klick oft doppelt)
-  if(e.button===2)doSuper(mouseAim());else{mouse.down=true;S.lastAuto=performance.now();doFire(mouseAim());}});
+  if(e.button===2)doSuper(mouseAim());else if(e.button===1){e.preventDefault();doTrick();}else{mouse.down=true;S.lastAuto=performance.now();doFire(mouseAim());}});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function toWorld(sx,sy){return{x:(sx-W/2)/cam.scale+cam.x,y:(sy-H/2)/cam.scale+cam.y};}
@@ -512,20 +521,24 @@ function autoAim(sup){
 }
 cv.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();touchMode=true;mouse.seen=false;Audio.resume();emoPanel(false);if(!S)return;
   for(const t of e.changedTouches){const x=t.clientX,y=t.clientY,o={id:t.identifier,ox:x,oy:y,x,y,t0:performance.now()};
-    if(dist(x,y,superBtn.x,superBtn.y)<superBtn.r+16&&!superTouch){
+    const ds=dist(x,y,superBtn.x,superBtn.y)-superBtn.r,dt=ui.noTrick?1e9:dist(x,y,trickBtn.x,trickBtn.y)-trickBtn.r;   // Abstand zum Rand der beiden Knöpfe, der nähere gilt
+    if(dt<14&&dt<ds&&!trickTouch)trickTouch=o;
+    else if(ds<16&&!superTouch){
       // Super noch nicht geladen: Ziehen vom Stern aus ist ein normaler Schuss (sonst ginge er verloren), Antippen zeigt den Ladestand
       if(S.me&&S.me.sup<1&&!sticks.aim){o.star=true;sticks.aim=o;}else superTouch=o;}
     else if(x<W*.45){if(!sticks.move)sticks.move=o;}
     else if(!sticks.aim)sticks.aim=o;}
 },{passive:false});
 cv.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();
-  for(const t of e.changedTouches)for(const s of[sticks.move,sticks.aim,superTouch])if(s&&s.id===t.identifier){s.x=t.clientX;s.y=t.clientY;}
+  for(const t of e.changedTouches)for(const s of[sticks.move,sticks.aim,superTouch,trickTouch])if(s&&s.id===t.identifier){s.x=t.clientX;s.y=t.clientY;}
+  if(trickTouch&&dist(trickTouch.x,trickTouch.y,trickTouch.ox,trickTouch.oy)>20){const k=trickTouch.ox<W*.5&&!sticks.move?'move':'aim';if(!sticks[k])sticks[k]=trickTouch;trickTouch=null;}   // vom Trick-Knopf weggezogen: Das ist normales Zielen oder Laufen
 },{passive:false});
 function touchEnd(e){if(e.cancelable)e.preventDefault();
   for(const t of e.changedTouches){const id=t.identifier;
     if(sticks.move&&sticks.move.id===id)sticks.move=null;
     if(sticks.aim&&sticks.aim.id===id){const s=sticks.aim;sticks.aim=null;if(S&&S.me){const a=stickAim(s,BR[S.me.type].range);if(a.l>20)doFire(a);else if(s.star)noSuper();else doFire(autoAim(false));}}
     if(superTouch&&superTouch.id===id){const s=superTouch;superTouch=null;if(S&&S.me){const a=stickAim(s,AC.AIM[S.me.type].s.r);doSuper(a.l>20?a:autoAim(true));}}
+    if(trickTouch&&trickTouch.id===id){trickTouch=null;if(e.type==='touchend')doTrick();}
   }}
 cv.addEventListener('touchend',touchEnd,{passive:false});cv.addEventListener('touchcancel',touchEnd,{passive:false});
 function currentAim(){
@@ -563,23 +576,37 @@ function doEmote(i){emoPanel(false);if(!S||!S.me||!S.me.alive||S.paused||!AC.EMO
 onTap($('emoBtn'),()=>{if(S&&S.me.alive)emoPanel(!emoOpen());});
 // Super noch nicht bereit: kurz zeigen, wie weit er geladen ist
 function noSuper(){const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over)return;Audio.play('empty',.5);fx.text(me.x,me.y-62,'Super '+Math.floor(me.sup*100)+' %','#ffe9a0',false,'st'+me.id);}
+/* Trick (Taste Q, mittlere Maustaste oder der türkise Knopf): ein Tipp genügt. Geht er gerade nicht, steht über dem Kopf, warum */
+function doTrick(){
+  const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over||ui.noTrick||me.air||me.dash||me.stun)return;
+  const w=(me.trT||0)-S.view.time,no=t=>{Audio.play('empty',.5);fx.text(me.x,me.y-62,t,'#c9fff6',false,'st'+me.id);};
+  if(w>0)no('Trick in '+Math.ceil(w)+' s');else if(S.trick()===false)no(me.type==='volt'?'Lauf erst ein Stück!':'Kein Platz zum Landen!');
+  else{const n=P.seen.trick=(P.seen.trick||0)+1;if(ui.glow==='trick'&&!S.tut)ui.glow=null;if(n<4)save();}
+}
 function doSuper(aim){if(!S||!S.me||!aim||!S.me.alive||S.paused)return;if(S.me.sup<1){noSuper();return;}const t=aimTarget(aim);S.sup(t.a,t.x,t.y);}
 
 /* ================= Spielsitzung ================= */
 let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
-const ui={touch:false,sticks,superTouch:null,superBtn,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
+const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0},extra);
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
-  if(view.sp){const k='w_'+view.theme,n=P.seen[k]||0,t=AC.SPECIALS[view.theme].tip;P.seen[k]=n+1;if(n<3)fx.tip={text:t,life:5,max:5};}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
-  ui.tut=false;ui.glow=null;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
-  cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
+  if(view.sp){const k='w_'+view.theme,n=P.seen[k]||0,t=AC.SPECIALS[view.theme].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
+  trickTip(me.type,view.mode==='training');
+  ui.tut=ui.noTrick=false;ui.glow=null;S.trickReady=true;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
+  cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=trickTouch=null;keys.clear();mouse.down=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const sm='m_'+view.mode,first=(P.seen[sm]||0)<2||view.mode!=='training'&&!!(L?L.mix:P.mix);P.seen[sm]=(P.seen[sm]||0)+1;   // Die ersten zwei Runden je Modus und immer bei Zufall steht beim Start die Aufgabe statt des Kartennamens
   ui.banner={text:'LOS!',sub:first?MODES[view.mode].goal:view.mapName||'',color:'#ffd23f',life:first?3:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');Music.setIntensity(0);Music.play('battle',{theme:view.theme});requestWake();
+}
+/* In den ersten drei Runden mit einem Brawler steht unten, was sein Trick macht. Kommen mehrere Tipps zusammen, stehen sie nacheinander da */
+function trickTip(k,always){
+  const id='t_'+k,n=P.seen[id]||0;if(!always)P.seen[id]=n+1;
+  if(always||n<3)fx.tips.unshift({text:(touchMode?'Türkiser Knopf: ':'Taste Q: ')+AC.TRICKS[k].tip,life:5,max:5});
+  fx.tip=fx.tips.shift()||null;
 }
 const small=()=>Math.min(W,H)<500;
 const endWait=r=>r.boss&&r.winTeam===0?2900:1600;   // den Zusammenbruch des Bosses darf man auskosten
@@ -621,6 +648,11 @@ function stepGame(dt){
   const rdy=me.alive&&me.sup>=1;
   if(rdy&&!S.supReady){fx.text(me.x,me.y-84,'SUPER BEREIT!','#ffd23f',true,'st'+me.id);Audio.play('ready',.8);AC.vibrate(40);}
   S.supReady=rdy;
+  // Trick wieder bereit: der Knopf hüpft kurz. Wer noch nie einen benutzt hat, sieht ihn leuchten
+  const trk=me.alive&&!(me.trT>v.time);if(trk&&!S.trickReady&&!ui.noTrick){ui.trickT=performance.now()/1000;Audio.play('tready',.6);}S.trickReady=trk;
+  if(!S.tut)ui.glow=!P.seen.trick&&trk&&v.time>3&&!v.over?'trick':null;
+  if(trickTouch&&performance.now()-trickTouch.t0>130){trickTouch=null;doTrick();}   // Finger liegt still auf dem Knopf: nicht erst aufs Loslassen warten
+  if(!S)return;
   // Schlussphase: Musik wird schneller (letzte 30 s, Edelstein-Countdown, letztes Duell im Showdown)
   Music.setIntensity(!v.over&&((v.teams&&v.timeLeft<30)||v.extra||v.countdown||(v.boss&&v.boss.ph>1)||(v.hold&&Math.max(...v.score)>=80)||(!v.teams&&v.units.filter(u=>u.alive).length<=2))?1:0);
   // Herzschlag bei wenig Leben
@@ -663,7 +695,9 @@ function drawGame(time){
   superBtn.x=W-inset.r-(touchMode?84:72);superBtn.y=H-inset.b-(touchMode?Math.min(205,H*.47):72);
   const nar=W<520;   // Hochformat: Kreise an den Rand, sonst liegen sie übereinander
   ui.moveHome={x:inset.l+(nar?80:110),y:H-inset.b-110};ui.aimHome={x:W-inset.r-(nar?80:210),y:H-inset.b-(nar?110:100)};
-  if(nar&&touchMode)superBtn.y=H-inset.b-228;
+  if(nar&&touchMode){superBtn.x=W-inset.r-66;superBtn.y=H-inset.b-228;}
+  // Trick-Knopf: Handy quer unten rechts, hochkant zwischen den Steuerkreisen (dort verdeckt er nichts Neues), am PC über dem Stern
+  trickBtn.x=touchMode?nar?(W+inset.l-inset.r)/2:W-inset.r-60:superBtn.x;trickBtn.y=touchMode?H-inset.b-(nar?110:62):superBtn.y-110;trickBtn.r=touchMode&&nar?Math.min(30,W*.084):30;
   if(S.kind!=='client')ui.wait='';
   ui.net=ui.hint?'':S.kind==='client'?(S.rtt?'Ping '+Math.round(S.rtt)+' ms':''):S.kind==='host'?'Gastgeber · Raum '+L.code:'';
   // Mehrspieler: kleine Positions-Korrekturen weich anzeigen (ox/oy klingen ab), ohne die Spielwelt zu verändern
@@ -671,7 +705,7 @@ function drawGame(time){
   renderer.draw(v,S.me,fx,cam,currentAim(),time);
   renderer.drawHUD(v,S.me,fx,ui);drawEmoPanel(time);
   for(const[u,x,y]of soft){u.x=x;u.y=y;}
-  if(ui.hint&&!(fx.ballHint>0)){const msg=touchMode?'Linker Daumen: laufen · Rechter Daumen: zielen und loslassen · Stern: Super':'WASD: laufen · Maus: zielen · Klick: schießen · Leertaste: Super · 1–8: Emotes';
+  if(ui.hint&&!(fx.ballHint>0)){const msg=touchMode?'Linker Daumen: laufen · Rechter Daumen: zielen und loslassen · Stern: Super · Türkiser Knopf: Trick':'WASD: laufen · Maus: zielen · Klick: schießen · Leertaste: Super · Q: Trick · 1–8: Emotes';
     const life=Math.max(0,6-v.time);if(life<=0)ui.hint=false;else{renderer.g.globalAlpha=Math.min(1,life);renderer.hudFit(msg,W/2,H-inset.b-(touchMode?24:30),touchMode?15:18,'#fff');renderer.g.globalAlpha=1;}}
 }
 
@@ -694,7 +728,7 @@ function startOffline(opt={}){
   const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme||pickTheme(),special:!!P.special});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',localActs(w));
 }
-const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},emote(i){w.emote(this.me,i);}});
+const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},trick(){return w.trick(this.me,w.trickDir(this.me));},emote(i){w.emote(this.me,i);}});
 
 /* ----- Trainingsplatz ----- */
 /* k = Brawler (auch gesperrte), skin = Skin-Nummer, tut = mit Einführung, first = kam über SPIELEN (danach geht es gleich in die erste Runde) */
@@ -714,14 +748,14 @@ function openSwap(){
   for(const k of AC.BRAWLER_KEYS){const b=el('button'),c=el('canvas'),n=el('span'),un=isUnlocked(k);c.width=c.height=132;c.className='pic';n.textContent=BR[k].name;b.append(c,n);
     if(!un){const l=el('small');l.innerHTML=LOCK+BR[k].unlock;b.append(l);}
     b.className=k===S.me.type?'on':'';b.setAttribute('aria-label',BR[k].name+', '+BR[k].role+(un?'':', noch gesperrt, hier zum Testen frei'));
-    b.onclick=()=>{S.view.swap(S.me,k,mySkin(k));S.me.rk=AC.rankOf(P,k);closeSwap();ui.banner={text:BR[k].name.toUpperCase(),sub:BR[k].role,color:BR[k].light,life:1.6};};
+    b.onclick=()=>{S.view.swap(S.me,k,mySkin(k));S.me.rk=AC.rankOf(P,k);closeSwap();fx.tips=[];trickTip(k,true);ui.banner={text:BR[k].name.toUpperCase(),sub:BR[k].role,color:BR[k].light,life:1.6};};
     box.append(b);portrait(c,k,.6,false,mySkin(k));}
   $('swap').classList.add('on');
 }
 function closeSwap(){$('swap').classList.remove('on');if(S)S.paused=false;}
 onTap($('swapBtn'),openSwap);$('swapClose').onclick=closeSwap;
 
-/* ----- Einführung: drei Schritte auf dem Trainingsplatz ----- */
+/* ----- Einführung: vier Schritte auf dem Trainingsplatz ----- */
 /* go = Schritt vorbereiten, at = Fortschritt 0 bis 1, glow = leuchtender Steuerkreis bzw. Stern */
 const kb=(...k)=>k.map(x=>'<kbd>'+x+'</kbd>').join('');
 const TUT=[
@@ -730,25 +764,29 @@ const TUT=[
   {n:'Schießen',ok:'VOLLTREFFER!',glow:'aim',pc:'Ziel mit der <b>Maus</b> und <b>klick</b>. Besieg die Puppe!',hand:'<b>Tipp rechts</b>, dann schießt du auf den Nächsten. Oder zieh zum Zielen und lass los. Besieg die Puppe!',
     go(v,me,s){const d=v.units[1];d.hp=d.maxHp;v.guide={u:d};s.n=d.deaths;},at:(v,me,s)=>{const d=v.units[1];return d.deaths>s.n?1:(1-d.hp/d.maxHp)*.95;}},
   {n:'Super',ok:'STARK!',glow:'super',pc:'Treffer laden deinen Super auf. Jetzt ist er voll: Drück die '+kb('Leertaste')+'!',hand:'Treffer laden deinen Super auf. Jetzt ist er voll: <b>Tipp auf den Stern!</b>',
-    go(v,me,s){me.sup=1;s.n=me.supN;},at:(v,me,s)=>me.supN>s.n?1:0}
+    go(v,me,s){me.sup=1;s.n=me.supN;},at:(v,me,s)=>me.supN>s.n?1:0},
+  {n:'Trick',ok:'KLASSE!',glow:'trick',pc:k=>trickSays(k)+' Drück '+kb('Q')+'!',hand:k=>trickSays(k)+' <b>Tipp auf den türkisen Knopf!</b>',
+    go(v,me,s){me.trT=0;s.n=me.trN;},at(v,me,s){if(me.trN>s.n)return 1;if(me.type==='funke')me.ammo=0;return 0;}}
 ];
+/* Funke hat in der Einführung keine Schüsse mehr, damit man sieht, was der Trick bringt */
+const trickSays=k=>(k==='funke'?'Keine Schüsse mehr? ':'')+'Jeder Brawler hat einen Trick: '+BR[k].name+' '+AC.TRICKS[k].txt+'.';
 function tutStart(first){
-  S.tut={i:-1,first,wait:1.5,n:0};ui.tut=true;ui.tutH=0;ui.hint=false;document.body.classList.add('tutor');
-  ui.banner={text:'WILLKOMMEN!',sub:'Drei kurze Schritte, dann geht es los',color:'#ffd23f',life:1.9};
+  fx.tip=null;fx.tips=[];S.tut={i:-1,first,wait:1.5,n:0};ui.tut=true;ui.tutH=0;ui.hint=false;document.body.classList.add('tutor');
+  ui.banner={text:'WILLKOMMEN!',sub:'Vier kurze Schritte, dann geht es los',color:'#ffd23f',life:1.9};
 }
 function tutText(){
-  const s=S.tut,d=TUT[s.i],b=$('tut');s.hand=touchMode;$('tutN').textContent=(s.i+1)+' von 3 · '+d.n;$('tutTxt').innerHTML=touchMode?d.hand:d.pc;b.hidden=false;b.classList.remove('ok');ui.tutH=b.offsetHeight+8;
+  const s=S.tut,d=TUT[s.i],b=$('tut');s.hand=touchMode;$('tutN').textContent=(s.i+1)+' von '+TUT.length+' · '+d.n;const x=touchMode?d.hand:d.pc;$('tutTxt').innerHTML=typeof x==='function'?x(S.me.type):x;b.hidden=false;b.classList.remove('ok');ui.tutH=b.offsetHeight+8;
 }
 function tutStep(dt){
-  const s=S.tut,v=S.view,me=S.me;if(s.i<2)me.sup=0;   // Super erst im dritten Schritt
+  const s=S.tut,v=S.view,me=S.me;if(s.i<2)me.sup=0;ui.noTrick=s.i<3;   // Super erst im dritten Schritt, der Trick im vierten
   if(s.wait>0){s.wait-=dt;if(s.wait>0)return;
     if(++s.i>=TUT.length){tutDone();return;}
     TUT[s.i].go(v,me,s);ui.glow=TUT[s.i].glow;$('tutBar').style.width='0';tutText();return;}
   if(s.hand!==touchMode)tutText();
   const d=TUT[s.i],p=d.at(v,me,s);$('tutBar').style.width=p*100+'%';if(p<1)return;
-  s.wait=s.i===2?1.7:1.1;v.guide=null;ui.glow=null;$('tut').classList.add('ok');Audio.play('task');AC.vibrate(40);ui.banner={text:d.ok,color:'#8dffa0',life:1};
+  s.wait=s.i>1?1.7:1.1;v.guide=null;ui.glow=null;$('tut').classList.add('ok');Audio.play('task');AC.vibrate(40);ui.banner={text:d.ok,color:'#8dffa0',life:1};
 }
-function tutHide(){ui.tut=false;ui.glow=null;$('tut').hidden=true;document.body.classList.remove('tutor');if(S){S.view.guide=null;S.tut=null;}}
+function tutHide(){ui.tut=ui.noTrick=false;ui.glow=null;$('tut').hidden=true;document.body.classList.remove('tutor');if(S){S.view.guide=null;S.tut=null;}}
 function tutDone(){
   const got=!P.seen.tutWin;tutHide();P.seen.tut=P.seen.controls=P.seen.tutWin=1;if(got)P.coins+=AC.COINS.tut;save();S.paused=true;
   $('doneTxt').innerHTML=(got?'Dafür bekommst du <b>'+AC.COINS.tut+'</b> '+COIN+'. ':'')+'Noch zwei Tipps: Im <b>Busch</b> sehen dich die Gegner nicht. Rote <b>Pilze</b> heilen dich.';
@@ -965,6 +1003,14 @@ function closeRoom(){if(!L)return;try{if(L.net.isHost)L.net.broadcast({t:'closed
 
 /* ----- Host ----- */
 const OLD_VER='Ihr habt verschiedene Spielversionen. Schließt beide das Spiel und öffnet es neu.';
+/* Fassungen vor 3.11 erneuern sich nicht selbst, und die Android-App bleibt dann für immer stehen. Klopft so eine an, sagt ihr der Gastgeber, was zu tun ist (sie zeigt seinen Text an), und er kann seinem Freund den Link gleich schicken */
+const FROZEN='Deine Version ist zu alt. Im Browser: Schließ das Spiel ganz und öffne es neu. In der Android-App: Installier einmal die neue App, den Link kann dir dein Freund schicken.';
+const APK_URL='https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk';
+async function oldFriend(){
+  const o=L&&L.old;if(!o||S||screen!=='lobby'||document.querySelector('.modal.on'))return;L.old=null;
+  if(await confirmBox(o.n+' spielt noch mit der alten Version'+(o.v==='0'?'':' '+shortV(o.v))+'. Die erneuert sich nicht von selbst.\nWillst du den Link zur neuen App schicken?',false,true))
+    shareOrCopy('Arena Clash','Für unseren Raum brauchst du die neue Version von Arena Clash. Im Browser: Spiel ganz schließen und neu öffnen. Android-App: hier einmal neu installieren (über die alte, dein Fortschritt bleibt):',APK_URL);
+}
 /* Gast und Gastgeber haben verschiedene Fassungen (AC.NET). Wer die ältere hat, holt sich die neue von selbst und landet danach wieder im selben Raum. Je Fassung nur ein Versuch, sonst drehte es sich im Kreis */
 const catchUp=async()=>{const v=await AC.Update.check();if(!v)return false;try{if(sessionStorage.getItem('ac_up')===v)return false;sessionStorage.setItem('ac_up',v);}catch(e){return false;}return true;};
 let knocks=0,offerApp=0;
@@ -986,7 +1032,10 @@ function hostMsg(pid,m){
     case 'hello':{
       if(p)return;
       const no=msg=>{L.net.send(pid,{t:'reject',msg,n:AC.NET});setTimeout(()=>L&&L.net.kick(pid),300);};
-      if(m.n!==AC.NET){no(OLD_VER);if(m.n>AC.NET)hostCatchUp();return;}
+      if(m.n!==AC.NET){
+        const v=/^\d+(\.\d+){1,2}$/.test(m.v)?m.v:'0',alt=m.n<AC.NET&&AC.Update.newer('3.11.0',v);no(alt?FROZEN:OLD_VER);
+        if(m.n>AC.NET)hostCatchUp();else if(alt&&!L.asked){L.asked=1;L.old={n:cleanName(m.name),v};if(S)toast(L.old.n+' hat noch eine alte Version und kann nicht beitreten.',5000);else oldFriend();}
+        return;}
       const tok=String(m.tok||'').slice(0,24),old=tok&&L.players.find(x=>x.tok===tok);
       if(old){hostLeave(old.pid,true);L.net.kick(old.pid);}   // dasselbe Gerät mit neuer Verbindung: die alte, hängende wegräumen
       if(L.players.length>=6){no('Der Raum ist voll.');return;}
@@ -1004,7 +1053,7 @@ function hostMsg(pid,m){
   if(!S||S.kind!=='host')return;
   const u=S.uOf[pid];if(!u)return;const w=S.view;
   if(m.t==='i')w.remoteMove(u,m);
-  else if(m.t==='f'||m.t==='S'||m.t==='J')w.remoteAct(u,m);   // Schuss, Super, Sprungpilz oder Mondtor
+  else if(m.t==='f'||m.t==='S'||m.t==='K'||m.t==='J')w.remoteAct(u,m);   // Schuss, Super, Trick, Sprungpilz oder Mondtor
   else if(m.t==='e')w.emote(u,m.i|0);
 }
 function hostLeave(pid,silent){
@@ -1043,7 +1092,7 @@ function hostStart(){
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host'){uOf[u.pid]=u;u.tok=(L.players.find(p=>p.pid===u.pid)||{}).tok;u.lastRemote=4;}
   for(const pid in uOf)L.net.send(pid,startMsg(w,uOf[pid]));
   beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,pendEv:[],pendTC:[],
-    fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},emote(i){w.emote(this.me,i);}});
+    ...localActs(w)});
 }
 let frameT=performance.now();   // Zeitpunkt des aktuellen Bildes: Zeitstempel der Schnappschüsse
 function hostNet(dt,force){
@@ -1111,6 +1160,7 @@ function clientStart(m){
     sup(a,x,y){if(me.sup<1||!me.alive||me.stun||me.dash)return;const carry=v.ballCarrierId()===me.id;
       a=+a.toFixed(3);me.ang=a;fx.process([{k:'super',id:me.id,t:me.type,x:me.x,y:me.y,own:1}],v,me,Audio);
       const{m,ev}=v.castSuper(a,x,y,carry,S.q);L.net.send('host',m);if(carry)Audio.play('kick',1.2);fx.process(ev,v,me,Audio);},
+    trick(){const r=v.castTrick(v.ballCarrierId()===me.id,S.q);if(!r)return false;L.net.send('host',r.m);fx.process(r.ev,v,me,Audio);},
     emote(i){L.net.send('host',{t:'e',i});fx.emote(this.me,i,this.view,this.me,Audio);}
   });
   if(m.how)ui.banner={text:m.how==='back'?'WIEDER DA!':'DU BIST DABEI!',sub:'Du spielst '+BR[me.type].name+withWhom(v,me),color:'#ffd23f',life:2.6};
@@ -1194,7 +1244,7 @@ $('installBtn').onclick=doInstall;$('setInstall').onclick=()=>{$('settings').cla
 /* ================= Neue Fassungen (update.js) ================= */
 const UP=AC.Update,shortV=v=>v.replace(/\.0$/,'');let hand=-1e9;
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{hand=performance.now();},true);
-function verInfo(){$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
+function verInfo(){$('homeVer').textContent='Version '+shortV(AC.VERSION);$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
 /* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? */
 function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!YEAR;b.hidden=!v&&!n;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':'Neu in '+shortV(AC.VERSION);newYearBar();verInfo();}
 if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
@@ -1202,8 +1252,8 @@ function openNews(){
   $('newsList').innerHTML=AC.NEWS.slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
   P.news=0;save();newsBar();$('news').classList.add('on');$('news').firstElementChild.scrollTop=0;
 }
-$('newsOk').onclick=()=>$('news').classList.remove('on');$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
-$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open('https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk','_blank');else openNews();};
+$('newsOk').onclick=()=>$('news').classList.remove('on');$('homeVer').onclick=openNews;$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
+$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(APK_URL,'_blank');else openNews();};
 /* Von selbst neu laden nur, wenn es niemanden stört: auf dem Startbildschirm, ohne Fenster, und seit ms Millisekunden hat niemand getippt. Je Fassung höchstens einmal, sonst drehte es sich im Kreis */
 const resting=ms=>!S&&!L&&!joining&&screen==='home'&&!document.hidden&&!document.querySelector('.modal.on')&&performance.now()-hand>ms;
 function freshen(v){try{if(sessionStorage.getItem('ac_rl')===v)return;sessionStorage.setItem('ac_rl',v);}catch(e){return;}location.reload();}

@@ -14,6 +14,7 @@ const MAX_LEAD=220;     // weiter wird nicht vorausgerechnet
 /* Diese Supers wirken nur beim Gastgeber (Flächen, Turm, Schutz) und erscheinen mit dessen Antwort */
 const HOST_SUPER={frost:1,rex:1,wirbel:1,bollwerk:1};
 const nop=()=>{};
+const OWN_ON=['invis','haste','rub','ice','stun','shield','trail'];   // Zustände, die ein eigener Super oder Trick sofort einschaltet
 
 /* Gemeinsame Uhr: Wann war ein Schnappschuss beim Gastgeber aktuell, und wie weit zurück zeigen wir die Mitspieler? */
 class NetClock{
@@ -38,8 +39,8 @@ class NetClock{
 /* Kleine Nebenwelt: bewegt Geschosse mit dem Code von World, aber ohne Wirkung. Schaden, Kisten und Treffer macht nur der Gastgeber */
 function makeSim(v){
   return Object.assign(Object.create(W),{map:v.map,MW:v.MW,MH:v.MH,mode:v.mode,teams:v.teams,units:v.units,turrets:[],bullets:[],lobs:[],zones:[],pickups:[],sched:[],events:[],tileChanges:[],
-    time:0,bid:1,nid:1e6,ctx:null,ball:null,over:false,
-    damage:nop,heal:nop,hitBox:nop,damageTurret:nop,knock:nop,chain:nop,blast:nop,bulletEnd:nop});
+    time:0,bid:1,nid:1e6,ctx:null,ball:null,over:false,self:true,   // self: hier gilt nur, was die eigene Figur betrifft
+    damage:nop,heal:nop,hitBox:nop,damageTurret:nop,knock:nop,chain:nop,blast:nop,bulletEnd:nop,turnBack(b){b.dead=true;}});   // Gummihaut: Die umgedrehte Kugel kommt vom Gastgeber
 }
 
 class ClientView{
@@ -48,7 +49,7 @@ class ClientView{
     this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;this.mapName=m.mn||'';
     this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;
     this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,skin:AC.validSkin(r.type,r.skin),rk:AC.validRank(r.rk),team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,h:[],ex:0,ey:0,ang:0,hp:BR[r.type].hp,maxHp:BR[r.type].hp,
-      ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,kills:0,walk:0,vx:0,vy:0,r:BR[r.type].r||20,npc:BR[r.type].npc||0,rev:0,respawnIn:0,ctrl:{mx:0,my:0}}));
+      ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,trT:0,rub:false,ice:false,trail:false,hist:null,kills:0,walk:0,vx:0,vy:0,r:BR[r.type].r||20,npc:BR[r.type].npc||0,rev:0,respawnIn:0,ctrl:{mx:0,my:0}}));
     this.byId=new Map(this.units.map(u=>[u.id,u]));this.me=this.byId.get(m.you)||this.units[0];
     this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.time=m.tm||0;this.timeLeft=MODES[m.mode].time;
     this.ball=m.mode==='ball'?{x:m.MW*T/2,y:m.MH*T/2,tx:m.MW*T/2,ty:m.MH*T/2,vx:0,vy:0,ox:0,oy:0,c:0,jump:false}:null;
@@ -74,14 +75,14 @@ class ClientView{
   /* Neue Aktion anmelden: o = {ammo, sup, kick, move}. Gibt ihre Nummer zurück */
   act(o){const n=++this.actN;if(o.move)this.mvN=n;this.pend.push(Object.assign({n,t:this.now()},o));return n;}
   canPredict(){return !HOST_SUPER[this.me.type];}
-  /* Eigenen Schuss oder Super sofort zeigen. Gibt Ereignisse für die Effekte zurück */
+  /* Eigenen Schuss, Super (sup) oder Trick (sup='K') sofort zeigen. Gibt Ereignisse für die Effekte zurück */
   predict(n,a,x,y,sup){
-    const s=this.sim,me=this.me,ep=me.ep;s.events.length=0;if(sup){me.x=Math.round(me.x);me.y=Math.round(me.y);}   // genau die Stelle, die der Gastgeber bekommt
-    s.withShot({n,id:me.id},()=>sup?s.superShot(me,a,x,y):s.fireShot(me,a,x,y));
-    if(me.dash&&typeof me.dash==='object'){me.ld={vx:me.dash.vx,vy:me.dash.vy,t:me.dash.t};me.dash=true;}
-    if(me.ep!==ep){const p=this.pend.find(q=>q.n===n);if(p)p.move=true;me.moved=true;this.mvN=n;}
-    if(sup&&me.invis){const p=this.pend.find(q=>q.n===n);if(p)p.vanish=true;}
-    s.zones.length=0;this.keep();
+    const s=this.sim,me=this.me,ep=me.ep,p=this.pend.find(q=>q.n===n)||{},was=OWN_ON.map(f=>me[f]),am=me.ammo;s.events.length=0;s.time=this.time;if(sup){me.x=Math.round(me.x);me.y=Math.round(me.y);}   // genau die Stelle, die der Gastgeber bekommt
+    s.withShot({n,id:me.id},()=>sup==='K'?s.trickShot(me,a,x,y):sup?s.superShot(me,a,x,y):s.fireShot(me,a,x,y));
+    if(me.dash&&typeof me.dash==='object'){me.ld=me.dash.fly?me.dash:{vx:me.dash.vx,vy:me.dash.vy,t:me.dash.t};me.dash=true;me.ox=me.oy=0;}
+    if(me.ep!==ep){p.move=true;me.moved=true;this.mvN=n;}
+    p.on=OWN_ON.filter((f,i)=>me[f]&&!was[i]);if(me.ammo>am)p.full=me.ammo;   // unsichtbar, schnell, eingefroren …: gilt hier schon, bevor es der Gastgeber meldet
+    s.zones.length=s.pickups.length=0;this.keep();
     return s.events.splice(0).map(e=>{e.o=0;return e;});
   }
   /* Wo die eigene Figur steht, 30-mal je Sekunde an den Gastgeber. fe und mvN sagen ihm, worauf sich die Stelle bezieht (World.applyRemote) */
@@ -93,6 +94,14 @@ class ClientView{
     const me=this.me,n=this.act(carry?{sup:1,kick:1}:{sup:1}),m={t:'S',n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:this.delay,fe:me.fe,q};let ev=[];
     me.sup=0;if(carry)this.predictKick(a,true);else if(this.canPredict())ev=this.predict(n,a,m.x,m.y,true);
     m.mv=this.mvN===n?1:0;return{m,ev};
+  }
+  /* Trick auslösen und sofort zeigen (trick.js). null = geht gerade nicht. carry: Bei einem Sprung lässt er den Ball fallen */
+  castTrick(carry,q){
+    const me=this.me,s=this.sim,K=AC.TRICKS[me.type];s.time=this.time;s.over=this.over;if(!s.trickReady(me))return null;
+    const a=+s.trickDir(me).toFixed(3);me.x=Math.round(me.x);me.y=Math.round(me.y);const g=s.trickGoal(me,a);if(!g)return null;
+    const drop=carry&&K.go,n=this.act({trick:1,kick:drop?1:0}),m={t:'K',n,a,x:Math.round(g.x),y:Math.round(g.y),px:me.x,py:me.y,d:this.delay,fe:me.fe,q};
+    if(drop){const B=this.ball;B.c=0;B.tx=me.x;B.ty=me.y;B.vx=B.vy=0;B.jump=true;}
+    const ev=this.predict(n,a,m.x,m.y,'K');me.trT=this.time+K.cd;m.mv=this.mvN===n?1:0;return{m,ev};
   }
   /* Eigener Sprung mit einem Pilz oder Schritt durch ein Mondtor: sofort zeigen. Gibt die Nummer der Aktion für den Gastgeber zurück */
   ev(k,o){o.k=k;o.own=1;this.out.push(o);}
@@ -122,7 +131,7 @@ class ClientView{
     if(s.bo&&this.boss)this.setBoss(s.bo,base);
     for(const a of s.u){const o=this.byId.get(a[0]);if(!o)continue;const f=a[9],was=o.alive;
       o.hp=a[4];o.maxHp=a[5];o.ammo=a[6]/20;o.sup=a[7]/100;o.cubes=a[8];o.alive=!!(f&1);o.dash=!!(f&2);o.stun=!!(f&4);o.slow=!!(f&8);o.burning=!!(f&16);
-      o.inBush=!!(f&32);o.reveal=!!(f&64);o.shield=!!(f&128);if(f&256)o.flash=.09;o.invis=!!(f&512);o.haste=!!(f&1024);o.guard=!!(f&2048);o.away=!!(f&4096);
+      o.inBush=!!(f&32);o.reveal=!!(f&64);o.shield=!!(f&128);if(f&256)o.flash=.09;o.invis=!!(f&512);o.haste=!!(f&1024);o.guard=!!(f&2048);o.away=!!(f&4096);o.rub=!!(f&16384);o.ice=!!(f&32768);o.trail=!!(f&65536);
       o.gems=a[10];o.bounty=a[11];o.kills=a[13];o.respawnIn=a[14]/10;o.rank=a[15]||0;
       if(o===this.me)this.applyMe(o,a,was);else if(o.npc===2)this.moveBoss(o,a,s.rt,base);else this.applyUnit(o,a,s.rt,was);
     }
@@ -138,10 +147,11 @@ class ClientView{
   tiles(tc){if(tc&&tc.length){for(const[i,v]of tc)this.map[i]=v;this.dirty=true;}}
   applyMe(o,a,was){
     const sq=a[16]||0;this.pend=this.pend.filter(p=>p.n>sq);
-    o.ammo=Math.max(0,o.ammo-this.pend.filter(p=>p.ammo).length);
-    const sup=this.pend.find(p=>p.sup);if(sup){o.sup=0;if(sup.vanish)o.invis=o.haste=true;}
+    const full=this.pend.find(p=>p.full);o.ammo=Math.max(0,(full?full.full:o.ammo)-this.pend.filter(p=>p.ammo&&(!full||p.n>full.n)).length);
+    if(this.pend.some(p=>p.sup))o.sup=0;for(const p of this.pend)if(p.on)for(const f of p.on)o[f]=true;
+    if(!this.pend.some(p=>p.trick))o.trT=this.time+(a[18]||0)/10;
     const hostDash=o.dash;
-    if(!o.alive||!was||o.stun){this.take(o,a);return;}
+    if(!o.alive||!was||(a[9]&4&&!o.ice)){this.take(o,a);if(!o.alive)o.hist=null;return;}   // im Eisblock steht er schon richtig
     if(o.ld){o.dash=true;return;}                                          // eigener Sprung läuft noch
     if(this.pend.some(p=>p.move)||(o.moved&&hostDash)){o.dash=false;return;}   // Gastgeber hinkt noch hinterher
     o.moved=o.air=false;if(hostDash||(a[17]===undefined?a[12]!==o.ep||dist(o.x,o.y,a[1],a[2])>170:a[17]!==o.fe))this.take(o,a);   // ohne a[17]: Gastgeber vor v3.12
@@ -175,6 +185,7 @@ class ClientView{
       const id=a[0],p=a[8]===this.meId&&this.pred.get(a[9]);
       if(p){p.seen=this.snapN;if(!p.end||a[6]<p.b.dist+50)continue;}       // eigene Kugel wird schon gezeigt (außer die Vorhersage lag daneben)
       seen.add(id);let b=this.fly.get(id);const neu=!b,st=AC.STYLES[a[3]]||'pellet';
+      if(b&&b.team!==a[4]){b.team=b.owner.team=a[4];b.ot=0;b.sx=a[1];b.sy=a[2];}   // von einer Gummihaut abgeprallt: gehört jetzt den anderen
       if(neu){b=Object.assign({id,style:st,team:a[4],owner:{id:0,team:a[4]},dmg:0,hit:new Set(),r:7,ox:0,oy:0,ot:CATCH,sx:a[1],sy:a[2]},AC.STYLE_SIM[st]);this.fly.set(id,b);}
       const an=a[5]/1000,sp=AC.STYLE_SPEED[st]||900;
       b.x=a[1];b.y=a[2];b.vx=Math.cos(an)*sp;b.vy=Math.sin(an)*sp;b.dist=a[6];b.max=a[7];b.dead=false;b.hit.clear();if(b.bounce!==undefined)b.bounce=4;
@@ -275,7 +286,7 @@ class ClientView{
   }
   /* Eigene Figur bewegen. Gibt true zurück, wenn sie gerade frei laufen und zielen kann */
   stepMe(mx,my,dt){
-    const me=this.me;if(me.ox||me.oy){const k=Math.exp(-dt*14);me.ox*=k;me.oy*=k;}
+    const me=this.me;if(me.ox||me.oy){const k=Math.exp(-dt*14);me.ox*=k;me.oy*=k;}if(me.type==='volt'&&me.alive)this.trickPath(me);
     if(!me.alive||me.stun){me.vx=me.vy=0;return false;}
     if(me.ld&&me.ld.fly){if(AC.flyStep(me.ld,me,dt)){me.ld=null;me.dash=me.air=false;me.vx=me.vy=0;me.ep++;this.tread(me);this.collide(me);this.ev('land',{id:me.id,x:me.x,y:me.y});}return false;}
     if(me.ld){const d=me.ld;this.shove(me,d.vx*dt,d.vy*dt);me.walk+=dt*30;d.t-=dt;if(d.t<=0){me.ld=null;me.dash=false;me.ep++;}return false;}
@@ -283,6 +294,6 @@ class ClientView{
     me.ctrl.mx=mx;me.ctrl.my=my;this.moveUnit(me,mx,my,dt);me.inBush=this.tileAt(me.x,me.y)===2||this.inSmoke(me);return true;
   }
 }
-for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','tread','shove','moveUnit','ballSolid','rollBall','bossBlock','slide','spotOf','spotOpen','useSpot'])ClientView.prototype[k]=W[k];
+for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','tread','shove','moveUnit','ballSolid','rollBall','bossBlock','slide','spotOf','spotOpen','useSpot','trickPath','trickGoal','trickDir','freeSpot'])ClientView.prototype[k]=W[k];
 AC.ClientView=ClientView;AC.NetClock=NetClock;
 })();

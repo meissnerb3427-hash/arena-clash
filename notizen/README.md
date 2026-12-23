@@ -20,6 +20,8 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-23 Arena Clash v3.10 – Silvester, sanfte Lichtblitze.md
 - 2026-12-23 Arena Clash v3.11 – Neue Versionen kommen von selbst.md
 - 2026-12-23 Arena Clash v3.12 – Zufalls-Modus, ruhiger mit Freunden.md
+- 2026-12-23 Arena Clash v3.13 – Tricks, zweite Fähigkeit für jeden Brawler.md
+- 2026-12-23 Neue Version kommt nicht auf dem Handy an.md
 
 ## Schon im Vault
 - (noch keine)

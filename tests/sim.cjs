@@ -1,6 +1,6 @@
 // Headless-Test der Spiellogik: simuliert Bot-Matches in allen Modi.
 // Aufruf: node tests/sim.cjs
-require('../data.js'); require('../world.js'); require('../boss.js'); require('../special.js');
+require('../data.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../trick.js');
 const AC = globalThis.AC;
 let fail = 0;
 for (const mode of AC.MODE_KEYS) {
@@ -43,16 +43,16 @@ for (const k of AC.BRAWLER_KEYS) {
 }
 // Jeder Brawler: Angriff und Super gegen ein Ziel in der Nähe (keine Fehler, Schaden oder Wirkung)
 for (const k of AC.BRAWLER_KEYS) {
-  const w = new AC.World('bounty', [{ name: 'A', brawler: k, team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 });
-  const [a, b] = w.units;
-  // freie Stelle (Boden, kein Busch, freie Sicht) suchen und beide dort hinstellen
+  // freie Stelle (Boden, kein Busch, freie Sicht) suchen und beide dort hinstellen. Ist die Zufallskarte zu voll, kommt die nächste dran
   const D = Math.min(200, AC.BRAWLERS[k].range * .8);   // Abstand zum Ziel (Nahkämpfer näher heran)
-  let spot = null;
-  for (let ty = 5; ty < w.MH - 5 && !spot; ty++) for (let tx = 2; tx < w.MW - 6 && !spot; tx++) {
-    const x = tx * AC.T + AC.T / 2, y = ty * AC.T + AC.T / 2;
-    if (w.tileAt(x, y) === 0 && w.tileAt(x + D, y) === 0 && w.freeSpot(x, y, 22) && w.freeSpot(x + D, y, 22) && w.los(x, y, x + D, y)) spot = [x, y];
+  let spot = null, w; for (let r = 0; r < 30 && !spot; r++) {
+    w = new AC.World('bounty', [{ name: 'A', brawler: k, team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 });
+    for (let ty = 5; ty < w.MH - 5 && !spot; ty++) for (let tx = 2; tx < w.MW - 6 && !spot; tx++) {
+      const x = tx * AC.T + AC.T / 2, y = ty * AC.T + AC.T / 2;
+      if (w.tileAt(x, y) === 0 && w.tileAt(x + D, y) === 0 && w.freeSpot(x, y, 22) && w.freeSpot(x + D, y, 22) && w.los(x, y, x + D, y)) spot = [x, y];
+    }
   }
-  const [px, py] = spot;
+  const [px, py] = spot, [a, b] = w.units;
   a.x = px; a.y = py; b.x = px + D; b.y = py; a.shieldUntil = b.shieldUntil = 0;
   let dmg = 0, err = null;
   try {
@@ -146,6 +146,8 @@ for (const k of AC.BRAWLER_KEYS) {
   for (const m of AC.MODE_KEYS) if (AC.MODES[m].teams && !AC.MODES[m].coop) for (const t of [[0, 1], [0, 0, 1]]) play(mk(m, t), m + ' ' + t.join(''));
   for (let n = 2; n <= 6; n++) { let s = 0; for (let r = 0; r < 12; r++) { const w = mk('showdown', Array.from({ length: n }, (_, i) => i)); if (w.MW !== Math.min(44, 22 + n * 4) || w.boxHp.size < 8) bad(n + ' Spieler: Karte ' + w.MW + ', Kisten ' + w.boxHp.size);
       for (const u of w.units) if (!w.freeSpot(u.x, u.y, 22)) bad(n + ' Spieler: ' + u.name + ' startet in einer Wand'); if (!w.connected(w.spawns.map(p => [Math.floor(p.x / T), Math.floor(p.y / T)]))) bad(n + ' Spieler: Startplätze nicht verbunden'); s += play(w, 'Showdown zu ' + n) || 0; } zeit[n] = Math.round(s / 12); }
+  // Viele Karten nur bauen: Niemand startet in einer Wand, und es fehlt nie eine Kiste (beides kam früher auf jeder 150. bis 700. Karte vor)
+  for (let n = 2; n <= 6; n++) for (let r = 0; r < 400; r++) { const w = new AC.World('showdown', Array.from({ length: n }, (_, i) => ({ name: 'B' + i, brawler: 'nova', team: i })), { lvl: 5 }), k = [0, 0, 10, 10, 14, 18, 18][n]; if (w.units.some(u => !w.freeSpot(u.x, u.y, 22))) { bad(n + ' Spieler: Start in einer Wand'); break; } if (w.boxHp.size !== k) { bad(n + ' Spieler: ' + w.boxHp.size + ' statt ' + k + ' Kisten'); break; } }
   // Showdown endet auch, wenn sich die Letzten nur verstecken: Das Gas schließt sich ganz. Genau einer gewinnt
   { const w = new AC.World('showdown', [0, 1].map(i => ({ name: 'M' + i, brawler: ['rex', 'flora'][i], team: i, pid: 'p' + i })), {}), c = w.MW * T / 2, ende = w.gasStart + w.gasDur + AC.GAS.wait + AC.GAS.close; w.map.fill(0, w.MW + 1, w.map.length - w.MW - 1); w.mapVer++; const h0 = w.safeHalf();
     for (let i = 0; i < 60 * 200 && !w.over; i++) { w.units.forEach((u, i) => { if (u.alive) { u.x = c - 20 + i * 40; u.y = c; } }); w.update(1 / 60); w.events.length = 0; } const r = w.units.map(u => u.rank || 1).sort().join('');

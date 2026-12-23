@@ -2,11 +2,12 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.NET = 4;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.12.0';
+AC.NET = 5;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
+AC.VERSION = '3.13.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
+  {v:'3.13', t:['Neu: Jeder Brawler hat jetzt einen Trick. Am Handy ist das der türkise Knopf, am PC die Taste Q.','Ein Tipp genügt, danach braucht der Trick eine kurze Pause. Du musst nichts freischalten.','Was jeder Trick macht, steht bei den Brawlern. Mit TESTEN probierst du ihn gleich aus.','Die Brawler-Seite ist am Handy übersichtlicher: Können, Werte und Looks haben eigene Reiter.','In kleinen Showdown-Runden startet niemand mehr in einer Mauer.']},
   {v:'3.12', t:['Neu bei den Spielmodi: Zufall. Nach jeder Runde kommt ein anderer Modus, und du siehst vorher, welcher.','Zufall geht auch mit Freunden im Raum. Eure Teams bleiben dabei zusammen.','Mit Freunden: Nach einem Treffer am Mondtor springt deine Figur nicht mehr hin und her.','Wer gerade sprintet, lässt sich nicht mehr wegschieben. Das hilft vor allem Funke.']},
   {v:'3.11', t:['Das Spiel holt sich neue Versionen jetzt selbst, auch die Android-App. Hier steht danach, was neu ist.','Zurück am Handy macht jetzt Pause oder schließt ein Fenster, statt das ganze Spiel zu verlassen.','Android-App: Sie vibriert, und Einladungen deiner Freunde öffnen sich direkt in der App.','Auf den Karten gibt es keine zugemauerten Ecken mehr, in denen man festsitzen konnte.']},
   {v:'3.10', t:['Silvester: Countdown bis Mitternacht, Feuerwerk und Partyhüte für alle Brawler.','Nach einem Sieg fällt Konfetti.','Lichtblitze lassen sich in den Einstellungen auf Sanft stellen.']},
@@ -50,6 +51,28 @@ AC.BRAWLERS = {
            atk:'Stachelkugel: 860 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
+/* ================= Tricks =================
+   Die zweite Fähigkeit jedes Brawlers: ein Tipp (am PC Taste Q), kein Zielen, danach cd Sekunden Pause. Von Anfang an für alle da. Simulation in trick.js, Symbol und Effekte in render.js.
+   name und txt stehen beim Brawler, die Zahlen im Text müssen zu den Werten passen (tests/tricks.cjs). tip steht in den ersten Runden mit diesem Brawler unten im Bild. go = bringt die Figur woandershin, att = Angriff (verrät einen im Busch).
+   r = Umkreis, sec/keep = Sekunden, dmg = Schaden, dps = Schaden pro Sekunde. **Hier wird gebalanct** (node tools/balance.cjs) */
+AC.TRICKS = {
+  funke:   {cd:15, name:'Volle Ladung',  tip:'Alle Schüsse sofort nachladen', txt:'lädt sofort alle Schüsse nach'},
+  nova:    {cd:9, name:'Sternschnuppe', tip:'Blitzschnell wegsausen', txt:'saust blitzschnell ein Stück in Laufrichtung', go:1, v:950, t:.2},
+  brocken: {cd:12, name:'Erdstoß',       tip:'Gegner ringsum wegschleudern', txt:'stampft auf, Gegner ringsum fliegen weg und nehmen 600 Schaden', att:1, r:165, dmg:600, push:120},
+  junkie:  {cd:13, name:'Rappel',        tip:'3 Sekunden lang viel schneller rennen', txt:'dreht durch und rennt 3 Sekunden lang viel schneller', sec:3},
+  flora:   {cd:16, name:'Frischer Pilz', tip:'Einen Heilpilz pflanzen', txt:'pflanzt einen Heilpilz, aber auch Gegner dürfen ihn essen', keep:20, max:2},
+  volt:    {cd:12, name:'Zurückspulen',  tip:'Dorthin zurück, wo du vor 2 Sekunden warst', txt:'springt dorthin zurück, wo er vor 2 Sekunden war', go:1, sec:2, min:40},
+  gummi:   {cd:17, name:'Gummihaut',     tip:'Schüsse prallen an dir ab', txt:'lässt 2 Sekunden lang Schüsse abprallen, sie fliegen mit halber Kraft zurück', sec:2, back:.5},
+  glut:    {cd:12, name:'Feuerspur',     tip:'Eine Spur aus Feuer ziehen', txt:'zieht 3 Sekunden lang eine Spur aus Feuer, 600 Schaden pro Sekunde', att:1, sec:3, keep:2.4, r:40, step:34, dps:600},
+  mira:    {cd:12, name:'Besenritt',     tip:'Über Mauern und Wasser fliegen', txt:'fliegt ein Stück über alles hinweg, auch über Mauern und Wasser', go:1, min:110, max:270},
+  frost:   {cd:16, name:'Eisblock',      tip:'Im Eis bist du unverwundbar und heilst', txt:'friert sich 2 Sekunden lang ein, ist so lange unverwundbar und heilt 1200', sec:2, heal:1200},
+  wirbel:  {cd:17, name:'Strudel',       tip:'Gegner zu dir heranziehen', txt:'zieht alle Gegner in der Nähe zu sich heran', att:1, r:270, pull:130, slow:.4},
+  rex:     {cd:20, name:'Reparatur',     tip:'Dich und deinen Geschützturm reparieren', txt:'heilt 1200 Leben und macht seinen Geschützturm wieder ganz', heal:1200},
+  schatten:{cd:10, name:'Sternenkreis',  tip:'Wurfsterne rundherum werfen', txt:'wirft 8 Wurfsterne rundherum, je 450 Schaden', att:1, n:8, dmg:450, range:300},
+  bumm:    {cd:9, name:'Knallfrosch',   tip:'Einen Knallfrosch als Falle legen', txt:'legt einen Knallfrosch, 1200 Schaden für den Gegner, der darauf tritt', r:34, blast:110, dmg:1200, arm:.6, keep:30, max:3},
+  bollwerk:{cd:18, name:'Vorwärts!',     tip:'Dein ganzes Team rennt schneller', txt:'macht sich und sein Team in der Nähe 3 Sekunden lang schneller', r:320, sec:3},
+  stachel: {cd:11, name:'Dornenteppich', tip:'Dornen streuen, die Gegner bremsen', txt:'streut Dornen, 500 Schaden pro Sekunde, Gegner werden darin langsamer', att:1, r:130, keep:5, dps:500}
+};
 /* Bot-Stärke in 10 Stufen. Ankerpunkte: Stufe 1, 2 (= früher „Leicht“), 4 (= „Normal“), 7 (= „Schwer“), 10 (Profi).
    Dazwischen wird gleichmäßig verteilt (AC.botSkill). Hier wird die Bot-Stärke gebalanct. */
 AC.BOT_LEVEL_NAMES = ['','Sehr leicht','Leicht','Leicht','Mittel','Mittel','Schwer','Schwer','Sehr schwer','Sehr schwer','Profi'];
@@ -75,8 +98,9 @@ AC.BOT_ANCHORS = {           //  1     2     4     7     10
   ballShot:  [260, 300, 380, 440, 480],  // Torjagd: ab dieser Entfernung schießen sie aufs Tor
   corner:    [0,   .3,  .6,  .85, 1],    // Torjagd: wie gezielt sie am Torwart vorbei in die Ecke schießen
   keep:      [.12, .25, .5,  .75, .95],  // Torjagd: wie schnell der Torwart auf einen Schuss reagiert
-  trick:     [0,   .1,  .35, .7,  1],    // Wüste: wie gern sie auf ein Pulverfass neben dem Gegner schießen
-  pass:      [.1,  .15, .25, .4,  .5]    // Torjagd: wie gern sie abspielen
+  trick:     [0,   .1,  .35, .7,  1],    // Köpfchen: Wüste: auf ein Pulverfass neben dem Gegner schießen, nicht auf Gummis Gummihaut schießen, Knallfrösche sehen
+  pass:      [.1,  .15, .25, .4,  .5],   // Torjagd: wie gern sie abspielen
+  useTrick:  [0,   .3,  1,   2.5, 6]     // so oft je Sekunde überlegen sie, ob sich ihr Trick gerade lohnt (trick.js)
 };
 /* Werte einer Tabelle für eine Stufe 1–10 ausrechnen (zwischen den Ankerpunkten gleichmäßig) */
 AC.atLevel = function(table,lvl){
@@ -291,7 +315,7 @@ AC.TRAIN = {
        '#.......................#',
        '#.......................#',
        '#########################'],
-  start:[12,15], heal:[22,16], sup:6,   // sup = Sekunden, bis der Super von selbst voll ist
+  start:[12,15], heal:[22,16], sup:6, trick:4,   // sup, trick = Sekunden, bis Super und Trick von selbst wieder bereit sind
   dummies:[{k:'stand',n:'Puppe',x:12,y:12},{k:'stand',n:'Puppe',x:8,y:9},{k:'stand',n:'Puppe',x:12,y:5},{k:'stand',n:'Versteckt',x:20,y:11},
     {k:'move',n:'Läufer',x:7,y:7,to:[18,7],v:115},{k:'move',n:'Flitzer',x:4,y:2,to:[20,2],v:200},{k:'shoot',n:'Werfer',x:2,y:5,dmg:300,every:1.5}]
 };
@@ -304,7 +328,7 @@ AC.STYLE_SIM = {pellet:{r:6},mini:{r:6},turret:{r:6},needle:{r:5},volt:{r:8},ice
 AC.STYLE_SPEED = {pellet:820,snipe:1250,bolt:1350,thorn:950,volt:1500,flame:650,ice:1000,mini:1100,turret:1000,
   smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900,shard:AC.BOSS.ring.v};
 AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus','rock','ember'];
-AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado'];
+AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado','trail','thorns','frog'];   // die letzten drei: Tricks von Glut, Stachel und Bumm
 
 /* Emotes: Sprechblase über dem Kopf (Tasten 1–8 oder Blasen-Knopf). face = Gesicht des eigenen Brawlers, txt = Kurztext.
    call = Ruf, den auch die Bots im eigenen Team verstehen: attack = mitstürmen, help = zu Hilfe kommen */

@@ -16,7 +16,7 @@
     document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
     w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
   }catch(e){}
-})(window,'3.12.0');
+})(window,'3.13.0');
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
@@ -99,6 +99,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #home .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center}
 #home h1{font-size:clamp(34px,6vw,64px);margin:0;color:var(--y);text-shadow:0 4px 0 #b3600f,0 8px 0 rgba(0,0,0,.35);transform:rotate(-2deg);line-height:1}
 #show{width:100%;max-width:360px;aspect-ratio:1;margin:0 auto}
+#home>#homeVer{position:absolute;right:calc(8px + var(--sr));bottom:var(--sb);background:none;border:0;padding:10px 8px 3px;font:700 12px system-ui;color:#fff;opacity:.65;cursor:pointer}
+@media (orientation:portrait) and (max-height:700px){#home>#homeVer{display:none}}   /* hier reichen die Knöpfe bis zum Rand, die Nummer steht auch in den Einstellungen */
+@media (max-height:330px){#home>#homeVer{padding:1px 6px;font-size:11px}}
+@media (max-height:660px){#home.scr{padding-bottom:calc(2px + var(--sb))}}   /* sonst rollte der Startbildschirm auf manchen Handys um ein paar Punkte */
 #snow,#result>#winCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#nyCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}#result>#winCv{z-index:0}
 .figbox{position:relative}
 .icon-btn{position:relative}.badge{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#e8402f;border:3px solid #120a33;font-size:14px;font-weight:400;line-height:18px;color:#fff}.badge.ok{background:#3dbb3a}.badge:empty{display:none}
@@ -121,7 +125,6 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .rk .rv{font:700 13px system-ui;color:#ddd5ff;white-space:nowrap}
 .rk .bar{grid-column:2/-1;display:block;height:8px;background:#120a33;border-radius:6px;overflow:hidden}
 .rk .bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,var(--y),#ff8a2f);transition:width .9s cubic-bezier(.2,.8,.3,1)}
-@media (max-width:399px),(max-height:500px) and (max-width:760px){.dbody>.rk{grid-template-columns:auto minmax(0,1fr);gap:1px 6px}.dbody>.rk .rb{grid-row:1/4;margin-left:-4px}.dbody>.rk .rn{font-size:15px}.dbody>.rk .rv{grid-row:3;font-size:12px;line-height:1.1}.dbody>.rk .bar{height:7px}}
 #rankHome{position:relative;z-index:1;display:block;width:min(270px,100%);margin:6px auto 0;padding:5px 12px 6px 8px;border:0;border-radius:14px;background:rgba(0,0,0,.35);color:#fff}#rankHome:hover,#statBtn:hover{background:rgba(0,0,0,.55)}
 #statBtn{position:relative;color:#fff}#statBtn .new{position:absolute;top:-10px;right:-8px;background:#e8402f;color:#fff;font-size:12px;padding:1px 6px;border-radius:8px;border:2px solid #120a33;transform:rotate(6deg)}#statBtn .new[hidden]{display:none}
 #toBrawlers{position:relative}#toBrawlers .new{position:absolute;top:-9px;right:-6px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}#toBrawlers .new[hidden]{display:none}
@@ -235,6 +238,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <button class="btn blue" id="toFriends">MIT FREUNDEN</button>
     </div>
   </div>
+  <button id="homeVer" aria-label="Version, was ist neu?"></button>
 </div>
 
 <!-- ===== Brawler ===== -->
@@ -268,7 +272,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .stat .b i{display:block;height:100%;background:linear-gradient(90deg,#7fe0ff,#3fa9ff)}
 .ab{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
 .ab b{color:var(--y);font-weight:400;font-size:17px}
+.ab.trk{display:flex;gap:10px;align-items:center}.ab.trk canvas{width:46px;height:46px;flex:none}.ab.trk b{color:#6df0de}
 .ab p{margin:3px 0 0;font-family:system-ui;font-weight:600;font-size:14px;opacity:.9}
+.mine{font:600 14px system-ui;opacity:.8}.dtabs{display:none}
+.dbody.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
 @media (min-width:701px){.grid{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}.bc canvas{width:80px;height:80px}.bc .n{font-size:18px}.bc .lock{font-size:16px;white-space:nowrap}}
 @media (max-width:700px){#brawlers .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.2fr)}.detail canvas{width:110px;height:110px}
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.bc{padding:4px 3px 6px;border-radius:12px}.bc canvas{width:62px;height:62px}
@@ -282,13 +289,25 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:399px){#brawlers .top{gap:7px}#brawlers .top h2{font-size:25px}#brawlers .top .pill{font-size:17px;padding:2px 10px 2px 7px}#brawlers .top .btn{padding:6px 11px}}
 /* Unter 780 Pixel Höhe (auch viele Laptops): Bild links, Name rechts daneben, dann Skins, Werte und Text. So ist alles ohne Scrollen zu sehen */
 @media (max-width:700px),(max-height:780px){.dbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-content:start}
-  .dbody>.fig{grid-column:1;grid-row:1/4;align-self:center}.dbody>h2,.dbody>.sub,.dbody>.sname{text-align:left}.dbody>h2{align-self:end}.dbody>.ab,.dbody>.skins,.dbody>.stats{grid-column:1/-1}}
+  .dbody>.fig{grid-column:1;grid-row:1/4;align-self:center}.dbody>h2,.dbody>.sub,.dbody>.sname{text-align:left}.dbody>h2{align-self:end}.dbody>.ab,.dbody>.skins,.dbody>.stats{grid-column:1/-1}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:15px}.stat .b{height:9px}}
 @media (max-width:700px),(max-height:500px){#unlockInfo{display:none}.brow .btn{font-size:20px;padding:8px 10px}.dbody{gap:3px 12px}.sname{font-size:15px}.skins{margin-top:3px}.skins canvas,.detail .skins canvas{width:44px;height:44px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:3px 0}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}.stat .b{height:7px}}
 @media (max-width:480px),(max-height:500px){.skins{gap:5px}.skins button{font-size:11px;padding:1px 0 3px;border-width:2px;border-radius:10px}.skins .pr .rb{display:none}}
 @media (max-width:359px){#brawlers .wrap{grid-template-rows:minmax(0,1fr) minmax(0,1.45fr);gap:10px}.detail{padding:10px 12px}.dbody>.fig{width:92px!important;height:92px!important}.dbody>h2{font-size:27px}}
 @media (max-width:359px),(max-height:500px) and (max-width:780px){.skins{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px;margin-left:-2px;margin-right:-14px;padding-right:14px}.skins::-webkit-scrollbar{display:none}.skins{min-height:70px}.skins button{flex:0 0 47px}.dbody>.sub .bt{display:none}}
-@media (max-width:640px) and (max-height:500px){.stats{grid-template-columns:minmax(0,1fr);gap:1px}.stat .b{display:none}.dbody>.sub{font-size:12px}.skins{min-height:60px}.skins button{flex-basis:46px;padding-top:0}.skins canvas,.detail .skins canvas{width:36px;height:36px}.brow{gap:5px}.brow .btn{font-size:16px;padding:6px 7px}}
+@media (max-width:640px) and (max-height:500px){.dbody>.sub{font-size:12px}.skins{min-height:60px}.skins button{flex-basis:46px;padding-top:0}.skins canvas,.detail .skins canvas{width:36px;height:36px}.brow{gap:5px}.brow .btn{font-size:16px;padding:6px 7px}}
+/* Kleine Bildschirme: drei Reiter neben der Figur statt langem Scrollen. Was der Brawler kann, steht so ohne Scrollen da, der Rang steht bei den Werten */
+@media (max-width:700px),(max-height:780px){.ab{padding:5px 9px 6px}.ab b{font-size:15px;margin-right:5px}.ab p{display:inline;margin:0;font-size:13px;line-height:1.25}.ab.trk canvas{width:38px;height:38px}}
+@media (max-width:700px),(max-height:700px){.dtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;grid-column:2;grid-row:3;align-self:end;background:#120a33;border-radius:12px;padding:3px}
+  .dtabs button{border:0;border-radius:9px;background:none;color:#c9bcff;font:inherit;font-size:14px;padding:4px 0;min-height:32px}.dtabs button.on{background:#6b52d6;color:#fff}
+  .dbody:not([data-tab=a])>.ab,.dbody:not([data-tab=v])>.rk,.dbody:not([data-tab=v])>.stats,.dbody:not([data-tab=l])>.skins,.dbody:not([data-tab=l])>.sname{display:none}
+  .dbody>.fig{width:92px!important;height:92px!important}.dbody>h2{line-height:1.05}.dbody>.rk,.dbody>.sname{grid-column:1/-1}.dbody>.sname{text-align:center}.dbody>.rk{margin:5px 0 3px}.stats .mine{grid-column:1/-1}
+  .dbody{row-gap:5px;flex:1 1 auto}}   /* flex: Der Knopf darunter bleibt beim Umschalten stehen */
+@media (orientation:portrait) and (max-width:700px) and (max-height:700px){#brawlers .wrap{grid-template-rows:minmax(0,1fr) minmax(0,1.7fr)}}
+@media (max-width:359px){.dtabs button{font-size:12.5px}.ab p{font-size:12.5px;line-height:1.2}}
+@media (max-height:500px) and (min-width:520px){.dbody>.fig{width:80px!important;height:80px!important}.dbody{row-gap:3px;margin:-10px -10px 0;padding:6px 10px 2px}.brow .btn{font-size:19px;padding:6px 10px}.ab{padding:3px 8px 4px}.ab b{font-size:14px}.ab p{font-size:12.5px;line-height:1.2}.dtabs button{min-height:28px;font-size:13px}}
+@media (max-height:500px) and (min-width:520px) and (max-width:800px){#brawlers .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.dbody>.fig{width:70px!important;height:70px!important}}
 </style>
 <div id="brawlers" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span><span class="pill coins"><svg aria-hidden="true"><use href="#ic-coin"/></svg><span id="bCoins">0</span></span></div>
@@ -660,17 +679,18 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js?v=3.12.0"></script>
-<script src="data.js?v=3.12.0"></script>
-<script src="rewards.js?v=3.12.0"></script>
-<script src="world.js?v=3.12.0"></script>
-<script src="boss.js?v=3.12.0"></script>
-<script src="special.js?v=3.12.0"></script>
-<script src="audio.js?v=3.12.0"></script>
-<script src="render.js?v=3.12.0"></script>
-<script src="client.js?v=3.12.0"></script>
-<script src="net.js?v=3.12.0"></script>
-<script src="update.js?v=3.12.0"></script>
-<script src="main.js?v=3.12.0"></script>
+<script src="peerjs.min.js?v=3.13.0"></script>
+<script src="data.js?v=3.13.0"></script>
+<script src="rewards.js?v=3.13.0"></script>
+<script src="world.js?v=3.13.0"></script>
+<script src="boss.js?v=3.13.0"></script>
+<script src="special.js?v=3.13.0"></script>
+<script src="trick.js?v=3.13.0"></script>
+<script src="audio.js?v=3.13.0"></script>
+<script src="render.js?v=3.13.0"></script>
+<script src="client.js?v=3.13.0"></script>
+<script src="net.js?v=3.13.0"></script>
+<script src="update.js?v=3.13.0"></script>
+<script src="main.js?v=3.13.0"></script>
 </body>
 </html>

@@ -25,6 +25,14 @@ const again = async (pg, name) => { await pg.bringToFront(); await pg.evaluate(n
 const tab = async (all, f) => { for (const p of all) { await p.bringToFront(); if (f) await f(p); } };   // Tabs im Hintergrund bekommen keine Bilder
 
 await Promise.all([
+  /* ===== 0) Ein Freund mit einer alten App (vor 3.11, erneuert sich nicht selbst) klopft an: Er liest, was zu tun ist, und der Gastgeber kann ihm den Link schicken ===== */
+  (async () => {
+    const ctx = await browser.newContext({ viewport: { width: 800, height: 360 } }), a = await open(ctx, 'Mia'), b = await open(ctx, 'Alt'), code = await (a.bringToFront(), room(a));
+    const klopf = (n, v) => b.evaluate(([code, n, v]) => new Promise(async res => { const net = new AC.LocalNet(); net.onMsg = (von, m) => { if (m.t === 'reject') { res(m.msg); net.close(); } }; net.onLeave = () => { }; await net.join(code); net.send('host', { t: 'hello', n, v, tok: 'alt1', name: 'Tim', brawler: 'funke' }); }), [code, n, v]);
+    const t1 = await klopf(3, '3.9.0'); await a.waitForTimeout(150); ok(/neue App/.test(t1) && /Browser/.test(t1) && t1.length < 200, 'Alte App liest beim Beitreten, was zu tun ist'); ok(await vis(a, '#confirm') && /Tim .*3\.9\./.test(await txt(a, '#cText')), 'Der Gastgeber wird gefragt, ob er den Link schicken will'); await a.screenshot({ path: OUT + 'alte-app.png' });
+    await a.evaluate(() => { window.__teil = []; navigator.share = async d => { __teil.push(d); }; }); await a.click('#cYes'); await a.waitForTimeout(150); const g = await a.evaluate(() => __teil[0] || {}); ok(/ArenaClash\.apk$/.test(g.url) && /neue Version/.test(g.text), 'JA öffnet das Teilen-Menü mit dem Link zur App');
+    await klopf(3, '3.9.0'); await a.waitForTimeout(200); ok(!(await vis(a, '#confirm')), 'Klopft er noch einmal an, fragt das Spiel nicht wieder'); const t2 = await klopf(4, '3.12.0'); ok(!/neue App/.test(t2) && !(await vis(a, '#confirm')), 'Fassungen, die sich selbst erneuern, bekommen den normalen Text'); await klopf(3, '<b>x'); ok(await scr(a) === 'lobby', 'Unsinn als Nummer stört nicht'); await ctx.close();
+  })(),
   /* ===== 1) Allein: Welt aussuchen ===== */
   (async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await open(ctx, 'Solo', '?season=none');

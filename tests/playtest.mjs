@@ -82,7 +82,7 @@ await pg.evaluate(brain);
 // ---------- Spielschleife mit echten Eingaben ----------
 const held = new Set();
 const setKey = async (k, on) => { if (on && !held.has(k)) { held.add(k); await pg.keyboard.down(k); } else if (!on && held.has(k)) { held.delete(k); await pg.keyboard.up(k); } };
-const stats = { shots: 0, supers: 0, stuck: 0, deathsSeen: 0, frames: 0, whys: {} };
+const stats = { shots: 0, supers: 0, tricks: 0, stuck: 0, deathsSeen: 0, frames: 0, whys: {} };
 let mouseHeld = false;
 let lastPos = null, stillT = 0, shot = { at: [] }, firstDeathShot = false, lastLog = 0, lastShot = 0;
 const shotsAt = [3, 25, 55, 90];
@@ -107,6 +107,7 @@ while (Date.now() - tStart < 210000) {
     if (st.fire && !mouseHeld) { mouseHeld = true; await pg.mouse.down(); stats.shots++; } else if (!st.fire && mouseHeld) { mouseHeld = false; await pg.mouse.up(); } }
   else if (st.fire && Date.now() - lastShot > 260) { lastShot = Date.now(); await pg.mouse.down(); await pg.mouse.up(); stats.shots++; }
   if (st.doSup) { if (process.env.SUPKEY === 'right' && st.aim) await pg.mouse.click(st.aim[0], st.aim[1], { button: 'right' }); else await pg.keyboard.press('Space'); stats.supers++; }
+  if (st.doTrick) { await pg.keyboard.press('KeyQ'); if (++stats.tricks <= 2) { await pg.waitForTimeout(90); await pg.screenshot({ path: OUT + `trick-${stats.tricks}.png` }); } }
   stats.whys[st.why] = (stats.whys[st.why] || 0) + 1;
   // Hängen geblieben? (Tasten gedrückt, aber kaum Bewegung)
   if (lastPos && (mx || my) && Math.hypot(st.x - lastPos[0], st.y - lastPos[1]) < 2) { stillT += 1; if (stillT === 25) { stats.stuck++; log('Hängt fest bei', st.x, st.y, 'Grund', st.why); await pg.screenshot({ path: OUT + `stuck-${stats.stuck}.png` }); } } else stillT = 0;

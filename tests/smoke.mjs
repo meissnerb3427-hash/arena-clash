@@ -30,6 +30,7 @@ try {
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, mode + ' host'); watch(B, mode + ' gast');
   for (const p of [A, B]) { await p.goto(URL + '?local=1'); await p.waitForTimeout(400); }
   await A.evaluate(([m, w]) => window.__ac.setP({ mode: m, world: w }), [mode, { ball: 'meadow', zone: 'night' }[mode] || '']);
+  const held = { ball: ['gummi', 'funke'], zone: ['frost', 'nova'], boss: ['junkie', 'flora'] }[mode]; for (const [p, k] of [[A, held[0]], [B, held[1]]]) await p.evaluate(k => __ac.setP({ sel: k }), k);
   await A.click('#toFriends'); await A.click('#createRoom'); await A.waitForTimeout(400);
   const code = await A.innerText('#lCode');
   await B.click('#toFriends'); await B.fill('#joinCode', code); await B.click('#joinRoom'); await B.waitForTimeout(1000);
@@ -66,6 +67,12 @@ try {
   await B.keyboard.press('Digit6'); await A.keyboard.press('Digit5'); await B.waitForTimeout(450);
   const emo = [await emoOf(B, true), await emoOf(A, false), await emoOf(A, true), await emoOf(B, false)];
   if (emo.join() !== '5,5,4,4') throw new Error('Emotes kommen nicht an: ' + emo);
+  // Tricks: Der Gast sieht seinen sofort, der Gastgeber zählt ihn genau einmal, und beide sehen die Figur am selben Ort. Den Trick des Gastgebers sieht auch der Gast
+  await A.evaluate(() => { const s = __ac.S, w = s.view, g = w.units.find(u => !u.isBot && u !== s.me); for (const u of [s.me, g]) { if (!u.alive) w.respawn(u); u.hp = u.maxHp; u.stunUntil = 0; u.trT = 0; } }); await B.waitForFunction(() => { const m = __ac.S.me; return m.alive && !m.stun && !m.air && !m.dash && !(m.trT > __ac.S.view.time); }, null, { timeout: 6000 });
+  const vorher = await B.evaluate(() => { __ac.S.me.ammo = 0; return __ac.S.me.trN || 0; }); await B.keyboard.press('KeyQ'); const gleich = await B.evaluate(() => ({ t: __ac.S.me.trT - __ac.S.view.time, ammo: __ac.S.me.ammo })); if (!(gleich.t > 5) || (held[1] === 'funke' && gleich.ammo !== 3)) throw new Error('Gast: Trick ist nicht sofort da: ' + JSON.stringify(gleich));
+  await A.waitForFunction(() => { const s = __ac.S, g = s.view.units.find(u => !u.isBot && u !== s.me); return g.trN === 1; }, null, { timeout: 4000 }); await B.waitForTimeout(600); await B.keyboard.press('KeyQ'); await B.waitForTimeout(300);
+  const wo = (p, me) => p.evaluate(me => { const s = __ac.S, u = s.view.units.find(u => !u.isBot && (u.id === s.me.id) === me); return { x: u.x, y: u.y, n: u.trN, pilze: s.view.pickups.filter(p => p.kind === 'heal').length }; }, me), ga = await wo(A, false), gb = await wo(B, true); if (ga.n !== 1 || Math.hypot(ga.x - gb.x, ga.y - gb.y) > 30 || (held[1] === 'flora' && (!gb.pilze || ga.pilze !== gb.pilze))) throw new Error('Trick des Gasts: ' + JSON.stringify([ga, gb]));
+  await A.keyboard.press('KeyQ'); const feld = { gummi: 'rub', frost: 'ice', junkie: 'haste' }[held[0]]; await B.waitForFunction(f => { const s = __ac.S, u = s.view.units.find(u => !u.isBot && u.id !== s.me.id); return !!u[f]; }, feld, { timeout: 4000 });
   await B.screenshot({ path: `test-output/multiplayer-gast-${mode}.png` });
   if (mode !== 'boss') {   // Der Gast benutzt einen Sprungpilz (Torjagd, Wiese) oder ein Mondtor (Zonenkampf, Nacht): Danach steht er bei beiden am selben Ziel
     const to = await A.evaluate(() => { const s = window.__ac.S, w = s.view, g = w.units.find(u => !u.isBot && u !== s.me), p = w.sp.list[0]; for (const u of w.units) { u.shieldUntil = 1e9; if (u.isBot) u.stunUntil = 1e9; } window.__n = 0; const f = w.useSpot; w.useSpot = function (u, k) { if (u === g) window.__n++; return f.call(this, u, k); }; if (!g.alive) w.respawn(g); g.dash = null; g.air = false; g.spT = 0; g.x = p.x; g.y = p.y; w.pushed(g); return [p.lx, p.ly]; });
@@ -77,7 +84,7 @@ try {
     for (const [p, wer] of [[A, 'Gastgeber'], [B, 'Gast']]) { await p.waitForFunction(() => document.getElementById('result').classList.contains('on'), null, { timeout: 9000 }); const r = await p.evaluate(() => [document.getElementById('rTitle').textContent, document.getElementById('result').textContent]); if (r[0] !== 'BOSS BESIEGT!' || /Kiesel|Groll \(Bot\)/.test(r[1]) || !/Gerettet/.test(r[1])) throw new Error(wer + ': Ergebnis falsch: ' + r.join(' | ').slice(0, 300)); }
     await B.screenshot({ path: 'test-output/boss-ergebnis.png' });
   }
-  console.log('Multiplayer', mode, '(Raum ' + code + ') mit Emotes ok');
+  console.log('Multiplayer', mode, '(Raum ' + code + ') mit Emotes und Tricks (' + held.join(', ') + ') ok');
   await ctx.close();
   };
   await Promise.all([multi('ball'), multi('zone'), multi('boss')]);

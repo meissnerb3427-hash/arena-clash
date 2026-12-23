@@ -25,7 +25,8 @@ await pg.waitForFunction(() => window.__ac);
 {
   const names = await pg.evaluate(() => AC.Audio.names), used = new Set(), src = ['render.js', 'main.js'].map(f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
   for (const c of src.matchAll(/udio\.play\(([^;]*?)[,)]/g)) for (const n of c[1].matchAll(/'([a-z_]+)'/g)) used.add(n[1]);
-  const weg = [...used].filter(n => !names.includes(n) && !['shot_', 'charge', 'call'].includes(n)); ok(used.size > 30 && !weg.length, `Alle ${used.size} benutzten Töne gibt es` + (weg.length ? ', es fehlen: ' + weg : ''));
+  const je = await pg.evaluate(() => AC.BRAWLER_KEYS); for (const v of ['shot_', 'tk_']) if (used.delete(v)) for (const k of je) used.add(v + k);   // für jeden Brawler ein eigener: Schuss und Trick
+  const weg = [...used].filter(n => !names.includes(n) && !['charge', 'call'].includes(n)); ok(used.size > 30 && !weg.length, `Alle ${used.size} benutzten Töne gibt es` + (weg.length ? ', es fehlen: ' + weg : ''));
   const laut = await pg.evaluate(async names => { const A = AC.Audio, sr = 22050, keep = [A.ctx, A.master, A.noiseBuf, A.on], nb = new AudioBuffer({ length: sr, sampleRate: sr }), d = nb.getChannelData(0), out = []; for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1;
     for (const n of names) { const oc = new OfflineAudioContext(1, sr * 1.6, sr); Object.defineProperty(oc, 'state', { value: 'running' }); A.ctx = oc; A.master = oc.createGain(); A.master.gain.value = .9; A.master.connect(oc.destination); A.noiseBuf = nb; A.on = true; A.last = {}; A.play(n, 1);
       const L = (await oc.startRendering()).getChannelData(0); let peak = 0, best = 0; for (let i = 0; i < L.length; i += 2205) { let s = 0; for (let j = i; j < Math.min(L.length, i + 2205); j++) { s += L[j] * L[j]; peak = Math.max(peak, Math.abs(L[j])); } best = Math.max(best, Math.sqrt(s / 2205)); } out.push([n, +peak.toFixed(2), +(20 * Math.log10(best || 1e-9)).toFixed(1)]); }

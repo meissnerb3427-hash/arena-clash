@@ -17,6 +17,7 @@ const open = async (ctx, q, prof) => {
 const P = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('arenaclash2_profile'))), txt = (pg, s) => pg.textContent(s), vis = (pg, s) => pg.isVisible(s);
 /* Runde im Zeitraffer zu Ende spielen (der Bot übernimmt) */
 const finish = pg => pg.evaluate(async () => { const A = window.__ac; A.S.me.isBot = true; for (let i = 0; i < 500 && A.S; i++) { A.step(60); if (A.S && A.S.endAt) A.S.endAt = 1; await new Promise(r => setTimeout(r, 0)); } return !A.S; });
+const looks = async pg => { if (await pg.isVisible('.dtabs')) await pg.click('.dtabs [data-v=l]'); };   // kleine Bildschirme: Reiter LOOKS
 const swatch = i => `#bdetail .skins button:nth-child(${i + 1})`;
 
 await Promise.all([
@@ -84,6 +85,19 @@ await Promise.all([
     /* „Bewegung reduzieren“ im Gerät: kein Feuerwerk, kein Schnee, sanfte Effekte, aber der Gruß steht da */
     const c2 = await browser.newContext({ viewport: { width: 1024, height: 600 }, reducedMotion: 'reduce' }), ruhig = await open(c2, '?season=silvester'); await ruhig.waitForTimeout(500); ok(await vis(ruhig, '#nyBar') && await ruhig.evaluate(() => AC.soft === true && __ac.P.settings.flash === 0), 'Bewegung reduzieren: Gruß ja, Lichtblitze von Anfang an auf Sanft'); ok(await ruhig.evaluate(() => { const c = document.getElementById('snow'); return !c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(x => x); }), 'Bewegung reduzieren: kein Feuerwerk'); await c2.close();
   })(),
+  /* ===== Reiter auf kleinen Bildschirmen: Können, Werte, Looks. Auf Handys mit normaler Größe passt alles ohne Scrollen, auf großen Bildschirmen steht alles untereinander ===== */
+  (async () => {
+    for (const [w, h, t] of [[844, 390, 1], [390, 844, 1], [1024, 600, 0], [1280, 720, 0], [320, 568, 1]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!t, isMobile: !!t }), pg = await open(ctx, '?season=none', { name: 'Reiter', trophies: 500, games: 3, wins: 1, coins: 900, sel: 'nova', settings: { lvl: 4 }, seen: { tut: 1, rot: 1 }, st: {} }), wo = w + 'x' + h + ': ';
+      if (await vis(pg, '#rotOk')) await pg.tap('#rotOk'); await pg.click('#toBrawlers'); await pg.waitForTimeout(200);
+      const da = () => pg.evaluate(() => { const v = s => [...document.querySelectorAll('#bdetail ' + s)].filter(e => e.offsetParent).length, d = document.querySelector('.dbody'); return [v('.ab'), v('.stat'), v('.rk'), v('.skins button')].join() + (d.scrollHeight - d.clientHeight > 1 ? ' scrollt' : ''); });
+      if (w === 1280) { ok(!(await vis(pg, '.dtabs')) && await da() === '3,4,1,7', wo + 'alles auf einen Blick, keine Reiter (' + await da() + ')'); await ctx.close(); continue; }
+      ok(await da() === '0,0,0,7', wo + 'Der Hinweis SKINS führt zu den Looks (' + await da() + ')'); const y = () => pg.evaluate(() => Math.round(document.querySelector('#bdetail .brow').getBoundingClientRect().top)), y0 = await y();
+      await pg.click('.dtabs [data-v=a]'); await pg.waitForTimeout(80); let d = await da(); ok(w < 360 ? /^3,0,0,0/.test(d) && await pg.evaluate(() => document.querySelector('.dbody').classList.contains('more')) : d === '3,0,0,0', wo + 'KÖNNEN zeigt Angriff, Super und Trick' + (w < 360 ? ', der Rand läuft weich aus' : ' ohne Scrollen') + ' (' + d + ')'); await pg.screenshot({ path: OUT + 'reiter-' + w + '.png' });
+      await pg.click('.dtabs [data-v=v]'); d = await da(); ok(/^0,4,1,0/.test(d) && await y() === y0, wo + 'WERTE zeigt Rang und Werte, der Knopf bleibt stehen (' + d + ')'); await pg.click('#bgrid .bc:nth-child(1)'); ok(/^0,4/.test(await da()), wo + 'Beim nächsten Brawler bleibt der Reiter offen');
+      await pg.click('#brawlers [data-back]'); await pg.click('#toBrawlers'); ok(/^3,0/.test(await da()), wo + 'Neu geöffnet beginnt die Seite beim Können'); await ctx.close();
+    }
+  })(),
   /* ===== 4) Mit Freunden: beide sehen den Skin des anderen ===== */
   (async () => {
     const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 } }), q = '?local=1&season=none', a = await open(ctx, q); await a.evaluate(() => { const p = __ac.P; p.name = 'Anna'; p.sel = 'nova'; p.skins = { nova: [2], funke: [1] }; p.skin = { nova: 2 }; p.mode = 'zone'; });
@@ -93,7 +107,7 @@ await Promise.all([
     const look = pg => pg.evaluate(() => __ac.L.players.map(p => p.name + ':' + p.brawler + p.skin).join(' ')); await a.waitForFunction(() => __ac.L.players.length === 2);
     ok(await look(a) === 'Anna:nova2 Ben:junkie1' && await look(b) === 'Anna:nova2 Ben:junkie1', 'Lobby: beide sehen beide Skins (' + await look(b) + ')');
     await b.click('#lBrawler'); await b.click('#bgrid .bc:nth-child(3)'); await b.click('#bdetail .btn:not(.blue)'); await a.waitForFunction(() => __ac.L.players[1].brawler === 'brocken'); ok(await look(a) === 'Anna:nova2 Ben:brocken0', 'Nicht gekaufter Skin wird nicht getragen');
-    await a.click('#lBrawler'); await a.click(swatch(0)); await b.waitForFunction(() => __ac.L.players[0].skin === 0); ok(true, 'Skin-Wechsel in der Lobby kommt sofort beim Freund an'); await a.click(swatch(2)); await a.click('#bdetail .btn:not(.blue)'); await a.waitForSelector('#lobby.on'); await b.screenshot({ path: OUT + '8-lobby.png' });
+    await a.click('#lBrawler'); await looks(a); await a.click(swatch(0)); await b.waitForFunction(() => __ac.L.players[0].skin === 0); ok(true, 'Skin-Wechsel in der Lobby kommt sofort beim Freund an'); await a.click(swatch(2)); await a.click('#bdetail .btn:not(.blue)'); await a.waitForSelector('#lobby.on'); await b.screenshot({ path: OUT + '8-lobby.png' });
     await a.click('#lStart'); await b.waitForFunction(() => __ac.S && __ac.S.kind === 'client'); const units = pg => pg.evaluate(() => __ac.S.view.units.map(u => u.type + (u.skin | 0)).sort().join(' '));
     ok(await units(a) === await units(b) && (await units(b)).includes('nova2'), 'Im Spiel haben alle sechs Figuren bei beiden denselben Look: ' + await units(b)); await b.waitForTimeout(700); await b.screenshot({ path: OUT + '9-gast.png' });
     const ca = (await P(a)).coins, cb = (await P(b)).coins; await a.evaluate(() => { const w = __ac.S.view; w.score[0] = 100; w.timeLeft = .05; }); await a.waitForSelector('#result.on', { timeout: 15000 }); await b.waitForSelector('#result.on', { timeout: 15000 });

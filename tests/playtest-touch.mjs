@@ -95,9 +95,9 @@ const down = async (id, x, y) => { fingers[id] = { x, y }; await send('touchStar
 const move = async (id, x, y) => { fingers[id] = { x, y }; await send('touchMove', all()); };
 const up = async id => { const p = fingers[id]; if (!p) return; delete fingers[id]; await send('touchEnd', [{ id, x: p.x, y: p.y }]); };
 // Daumen liegen dort, wo das Spiel die Kreise zeigt (links laufen, rechts zielen, Stern = Super)
-const pos = await pg.evaluate(() => { const u = window.__ac.ui, p = o => ({ x: Math.round(o.x), y: Math.round(o.y) }); return { ML: p(u.moveHome), AR: p(u.aimHome), SB: p(u.superBtn) }; });
-const { ML, AR, SB } = pos;
-const stats = { shots: 0, taps: 0, supers: 0, stuck: 0, deathsSeen: 0, whys: {} };
+const pos = await pg.evaluate(() => { const u = window.__ac.ui, p = o => ({ x: Math.round(o.x), y: Math.round(o.y) }); return { ML: p(u.moveHome), AR: p(u.aimHome), SB: p(u.superBtn), TB: p(u.trickBtn) }; });
+const { ML, AR, SB, TB } = pos;
+const stats = { shots: 0, taps: 0, supers: 0, tricks: 0, stuck: 0, deathsSeen: 0, whys: {} };
 let lastPos = null, stillT = 0, firstDeathShot = false, lastLog = 0, lastShot = 0, moving = false;
 const shotsAt = [3, 25, 55, 90];
 const tStart = Date.now();
@@ -129,6 +129,8 @@ while (Date.now() - tStart < 210000) {
   if (st.doSup && st.aimW) { const sb = SB; const [dx, dy] = norm(st.aimW[0], st.aimW[1]);
     await down(2, sb.x, sb.y); await pg.waitForTimeout(40); await move(2, sb.x + dx * 50, sb.y + dy * 50); await pg.waitForTimeout(40);
     await move(2, sb.x + dx * 85, sb.y + dy * 85); await pg.waitForTimeout(60); await up(2); stats.supers++; }
+  // Trick: türkisen Knopf antippen, der linke Daumen läuft dabei weiter
+  if (st.doTrick) { await down(3, TB.x, TB.y); await pg.waitForTimeout(50); await up(3); if (++stats.tricks <= 2) { await pg.waitForTimeout(90); await pg.screenshot({ path: OUT + `trick-${stats.tricks}.png` }); } }
   stats.whys[st.why] = (stats.whys[st.why] || 0) + 1;
   if (lastPos && (mx || my) && Math.hypot(st.x - lastPos[0], st.y - lastPos[1]) < 2) { stillT += 1; if (stillT === 25) { stats.stuck++; log('Hängt fest bei', st.x, st.y, 'Grund', st.why); await pg.screenshot({ path: OUT + `stuck-${stats.stuck}.png` }); } } else stillT = 0;
   lastPos = [st.x, st.y];

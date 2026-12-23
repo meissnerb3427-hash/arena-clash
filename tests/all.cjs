@@ -1,7 +1,7 @@
 // Alle Tests auf einmal, höchstens vier gleichzeitig (sonst stimmen Zeitmessungen nicht). Dauert etwa zwei Minuten.
 // Aufruf: npm run all   (nur einige: node tests/all.cjs sim skins)   Ausführliche Ausgaben in test-output/all/
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
-const T = { training: 'training.mjs', skins: 'skins.mjs', net: 'net.mjs', smoke: 'smoke.mjs', rooms: 'rooms.mjs', lag: 'lag.cjs', stats: 'stats.mjs', sim: 'sim.cjs', update: 'update.mjs', worlds: 'worlds.cjs', keys: 'keyboard.mjs', flash: 'flash.mjs', audio: 'audio.mjs', touch: 'touch.mjs', rewards: 'rewards.cjs', version: 'version.cjs' };   // lange zuerst
+const T = { training: 'training.mjs', skins: 'skins.mjs', net: 'net.mjs', smoke: 'smoke.mjs', rooms: 'rooms.mjs', lag: 'lag.cjs', stats: 'stats.mjs', sim: 'sim.cjs', update: 'update.mjs', worlds: 'worlds.cjs', tricks: 'tricks.cjs', keys: 'keyboard.mjs', flash: 'flash.mjs', audio: 'audio.mjs', touch: 'touch.mjs', rewards: 'rewards.cjs', version: 'version.cjs' };   // lange zuerst
 const root = path.join(__dirname, '..'), OUT = path.join(root, 'test-output/all'), wahl = process.argv.slice(2), falsch = wahl.filter(n => !T[n]); if (falsch.length) { console.log('Unbekannt: ' + falsch.join(', ') + '. Es gibt: ' + Object.keys(T).join(', ')); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
 const los = wahl.length ? wahl : Object.keys(T), offen = los.slice(), schlecht = [], t0 = Date.now(), sek = t => ((Date.now() - t) / 1000).toFixed(0) + ' s';

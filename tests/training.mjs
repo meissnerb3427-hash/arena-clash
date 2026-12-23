@@ -31,7 +31,9 @@ const pc = async (w, h) => {
   await step(pg, 1); ok(await frei(pg, 'S.view.units[1]'), 'Schritt 2: Die Puppe ist frei zu sehen'); await shot(2);
   await pg.keyboard.press('Space'); ok(await pg.evaluate(() => __ac.S.me.supN) === 0, 'Super geht vor Schritt 3 noch nicht');
   let n = 0; for (; n < 14 && await pg.evaluate(() => __ac.S.tut.i === 1 && __ac.S.tut.wait <= 0); n++) { const p = await at(pg, 'S.view.units[1]'); await pg.mouse.move(p.x, p.y); await pg.mouse.down(); await pg.mouse.up(); await pg.waitForTimeout(420); }
-  await step(pg, 2); ok(true, 'Puppe mit ' + n + ' Klicks besiegt'); await pg.waitForTimeout(300); await shot(3); await pg.keyboard.press('Space'); await pg.waitForTimeout(250); await shot(4);
+  await step(pg, 2); ok(true, 'Puppe mit ' + n + ' Klicks besiegt'); await pg.waitForTimeout(300); await shot(3); await pg.keyboard.press('KeyQ'); ok(await pg.evaluate(() => __ac.S.me.trN) === 0, 'Trick geht vor Schritt 4 noch nicht'); await pg.keyboard.press('Space'); await pg.waitForTimeout(250); await shot(4);
+  await step(pg, 3); ok(/Trick/.test(await pg.textContent('#tutTxt')) && /4 von 4/.test(await pg.textContent('#tutN')) && await pg.evaluate(() => __ac.S.me.ammo) === 0 && await frei(pg, 'S.me'), 'Schritt 4: Funke hat keine Schüsse mehr, der Text erklärt den Trick'); await shot('4b');
+  await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(120); ok(await pg.evaluate(() => __ac.S.me.trN === 1 && __ac.S.me.ammo === 3), 'Q löst ihn aus: sofort drei neue Schüsse');
   await pg.waitForSelector('#done.on', { timeout: 25000 }); await pg.waitForTimeout(300); await shot(5); const p = await P(pg);
   ok(p.coins === 150 && p.seen.tut && !p.games && !p.trophies, 'Geschafft: 50 Münzen, keine Trophäen, keine Runde gezählt');
   await pg.click('#doneGo'); ok(await mode(pg) === p.mode && await pg.isHidden('#tut') && await pg.isHidden('#swapBtn') && await pg.isVisible('#emoBtn'), 'Danach beginnt die erste echte Runde'); await ctx.close();
@@ -50,6 +52,9 @@ const handy = async (dev, name) => {
   await step(pg, 1); ok(await frei(pg, 'S.view.units[1]'), 'Schritt 2: Die Puppe ist frei zu sehen'); await pg.waitForTimeout(500); await shot(2); const R = await ui('aimHome');
   let n = 0; for (; n < 14 && await pg.evaluate(() => __ac.S.tut.i === 1 && __ac.S.tut.wait <= 0); n++) { await tap(R); await pg.waitForTimeout(400); }
   await step(pg, 2); ok(true, 'Puppe mit ' + n + '-mal Tippen besiegt'); await pg.waitForTimeout(500); await shot(3); await tap(await ui('superBtn'));
+  await step(pg, 3); await pg.waitForTimeout(500); await shot('4b'); const K = await pg.evaluate(() => { const b = __ac.ui.trickBtn; return { x: b.x, y: b.y, r: b.r }; }), kasten = await pg.locator('#tut').boundingBox();
+  ok(/türkisen Knopf/.test(await pg.textContent('#tutTxt')) && await frei(pg, 'S.me') && (K.y - K.r > kasten.y + kasten.height || K.x + K.r < kasten.x || K.x - K.r > kasten.x + kasten.width), 'Schritt 4: Der türkise Knopf ist frei zu sehen');
+  await tap({ x: Math.round(K.x), y: Math.round(K.y) }); await pg.waitForTimeout(150); ok(await pg.evaluate(() => __ac.S.me.trN === 1 && __ac.S.me.ammo === 3), 'Antippen löst den Trick aus');
   await pg.waitForSelector('#done.on', { timeout: 25000 }); await pg.waitForTimeout(400); await shot(5); ok(await pg.evaluate(() => { const b = document.querySelector('#done .box'); return b.scrollHeight <= b.clientHeight + 1; }), 'Schluss-Fenster passt ohne Scrollen');
   await pg.tap('#doneStay'); ok(await mode(pg) === 'training' && await pg.isVisible('#swapBtn'), 'WEITER ÜBEN bleibt auf dem Trainingsplatz'); await pg.waitForTimeout(500); await shot(6);
   await pg.tap('#swapBtn'); await pg.waitForSelector('#swap.on'); await pg.waitForTimeout(150); await shot(7); ok(await pg.evaluate(() => { const b = document.querySelector('#swap .box'); return b.scrollHeight <= b.clientHeight + 1; }), 'Alle 16 Brawler passen ohne Scrollen ins Fenster');

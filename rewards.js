@@ -91,7 +91,8 @@ const GEN=[
   {id:'play', n:4,    text:'Spiele 4 Runden',                        got:()=>1},
   {id:'dmg',  n:40000,text:'Mach 40.000 Schaden',                    got:m=>m.me.dmg||0},
   {id:'heal', n:3,    text:'Sammle 3 Heilpilze',                     got:m=>m.me.heal||0},
-  {id:'best', n:1,    text:'Werde einmal bester Spieler der Runde',  got:m=>m.best?1:0}
+  {id:'best', n:1,    text:'Werde einmal bester Spieler der Runde',  got:m=>m.best?1:0},
+  {id:'trick',n:12,   text:'Setz 12-mal deinen Trick ein',           got:m=>m.me.trk||0}
 ];
 const MOD=[
   {id:'m_gems',    mode:'gems',    n:20,text:'Edelsteinjagd: Sammle 20 Edelsteine',       got:m=>m.me.gem||0},
@@ -106,8 +107,9 @@ AC.TASK_POOL=[...GEN,...MOD,...WHO];
 /* Laufende Nummer des Tages in der Zeitzone des Spielers */
 AC.dayOf=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
 AC.dailyTasks=function(day){
-  const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD;   // den Bosskampf gibt es als Aufgabe erst ab dem 25.12.2026, damit sich am Tag des Updates nichts ändert
-  const a=GEN[day*3%GEN.length],b=mod[day%mod.length],c=day%2?WHO[(day>>1)%WHO.length]:GEN[(day*3+1+day%3)%GEN.length];
+  // Neue Aufgaben gibt es erst ab einem späteren Tag, damit sich am Tag des Updates nichts ändert: den Bosskampf ab dem 25.12.2026, den Trick ab dem 26.12.2026
+  const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD,gen=day<20813?GEN.filter(t=>t.id!=='trick'):GEN;
+  const a=gen[day*3%gen.length],b=mod[day%mod.length],c=day%2?WHO[(day>>1)%WHO.length]:gen[(day*3+1+day%3)%gen.length];
   return[a,b,c];
 };
 /* Stand der heutigen Aufgaben. P.day = {d: Tag, p: Fortschritt je Aufgabe, all: Extra für alle drei schon bekommen} */

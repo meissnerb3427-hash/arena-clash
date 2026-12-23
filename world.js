@@ -12,7 +12,7 @@ const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
 const LK={};AC.LOB_KINDS.forEach((s,i)=>LK[s]=i);
 const ZK={};AC.ZONE_KINDS.forEach((s,i)=>ZK[s]=i);
 const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE,TRAIN=AC.TRAIN,DUEL=AC.DUEL,BOSS=AC.BOSS,SPX=AC.SPX;
-const PRED_EV={spin:1,blink:1,vanish:1,boom:1};   // zeigt ein Gast bei eigenen Aktionen schon selbst
+const PRED_EV={spin:1,blink:1,vanish:1,boom:1,trick:1,slam:1,swirl:1,rally:1,rewind:1};   // zeigt ein Gast bei eigenen Aktionen schon selbst
 
 class World{
   constructor(mode,players,opts={}){
@@ -68,13 +68,13 @@ class World{
       const clear=(sx,sy,r)=>{for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++){const x=sx+dx,y=sy+dy;if(x>0&&y>0&&x<N-1&&y<N-1)m[y*N+x]=0;}};
       for(const s of this.spawns)clear(Math.floor(s.x/T),Math.floor(s.y/T),2);
       clear(h,h,1);
-      let placed=0,t2=0;const near=this.spawns.map(s=>[Math.min(s.x,N*T-s.x),Math.min(s.y,N*T-s.y)]);   // Kisten werden viermal gespiegelt: Startplätze ins selbe Viertel klappen
-      while(placed<Math.round(4*few)&&t2<400){t2++;const x=ri(3,h-2),y=ri(3,h-2);if(m[y*N+x]!==0)continue;
+      let placed=0,t2=0;const viele=Math.round(4*few),near=this.spawns.map(s=>[Math.min(s.x,N*T-s.x),Math.min(s.y,N*T-s.y)]);   // Kisten werden viermal gespiegelt: Startplätze ins selbe Viertel klappen
+      while(placed<viele&&t2<400){t2++;const x=ri(3,h-2),y=ri(3,h-2);if(m[y*N+x]!==0)continue;
         if(near.some(([a,b])=>dist((x+.5)*T,(y+.5)*T,a,b)<T*4))continue;set(x,y,4);placed++;}
       m[h*N+h]=4;m[(h-1)*N+h-1]=4;
-      if(this.connected(this.spawns.map(s=>[Math.floor(s.x/T),Math.floor(s.y/T)])))break;
+      const ok=placed===viele&&this.connected(this.spawns.map(s=>[Math.floor(s.x/T),Math.floor(s.y/T)]));this.openUp();
+      if(ok&&m.filter(v=>v===4).length===4*viele+2)break;   // sonst eine neue Karte würfeln: Startplätze getrennt, oder eine Kiste stand in einer zugemauerten Ecke
     }
-    this.openUp();
     this.boxHp=new Map();for(let i=0;i<this.map.length;i++)if(this.map[i]===4)this.boxHp.set(i,3200);
   }
 
@@ -128,7 +128,7 @@ class World{
   /* Andere Figur an derselben Stelle ausprobieren, gleich mit vollem Super */
   swap(u,type,skin=0){
     if(!u.alive)this.respawn(u);
-    u.type=type;u.skin=skin;u.hp=u.maxHp=BR[type].hp;u.ammo=u.maxAmmo=3;u.sup=1;u.dash=u.burn=null;u.stunUntil=u.slowUntil=u.shieldUntil=u.invisUntil=u.hasteUntil=u.guardUntil=0;u.lastAtk=u.lastHit=-9;
+    u.type=type;u.skin=skin;u.hp=u.maxHp=BR[type].hp;u.ammo=u.maxAmmo=3;u.sup=1;u.dash=u.burn=null;u.stunUntil=u.slowUntil=u.shieldUntil=u.invisUntil=u.hasteUntil=u.guardUntil=u.trT=0;this.trickReset(u);u.lastAtk=u.lastHit=-9;
     this.sched=this.sched.filter(s=>s.u!==u);this.bullets=[];this.lobs=[];this.zones=[];this.turrets=[];this.hits=[];this.bestDps=0;this.pushed(u);this.ev('respawn',{id:u.id});
   }
 
@@ -160,11 +160,11 @@ class World{
      Vom Bereich aus wird der Weg mit den wenigsten Mauern nach draußen freigeräumt, winzige Löcher werden zugemauert. Alles spiegelgleich. */
   openUp(){
     const MW=this.MW,MH=this.MH,m=this.map,s0=this.spawns.flat()[0],home=Math.floor(s0.y/T)*MW+Math.floor(s0.x/T),wall=v=>v===1||v===3;
-    const put=(i,v)=>{const x=i%MW,y=(i/MW)|0;for(const j of[i,y*MW+MW-1-x,(MH-1-y)*MW+x,(MH-1-y)*MW+MW-1-x])m[j]=v;};
+    const put=(i,v,nur)=>{const x=i%MW,y=(i/MW)|0;for(const j of[i,y*MW+MW-1-x,(MH-1-y)*MW+x,(MH-1-y)*MW+MW-1-x])if(!nur||!nur[j])m[j]=v;};
     for(let k=0;k<60;k++){
       const seen=this.reach(home),i0=m.findIndex((v,i)=>!wall(v)&&!seen[i]);if(i0<0)return;
       const own=this.reach(i0),room=[];for(let i=0;i<m.length;i++)if(own[i])room.push(i);
-      if(room.length<3){for(const i of room)put(i,1);continue;}
+      if(room.length<3){for(const i of room)put(i,1,seen);continue;}   // nur Ecken zumauern, in die wirklich keiner kommt: Bei drei oder fünf Spielern ist die Karte an den Startplätzen nicht spiegelgleich
       const from=new Map([[room[Math.floor(R()*room.length)],-1]]),q=[[...from.keys()]];let end=-1;   // q[n] = mit n Mauern erreichbar
       for(let n=0;n<q.length&&end<0;n++)for(let h=0;h<q[n].length&&end<0;h++){const i=q[n][h],x=i%MW,y=(i/MW)|0,a=Math.floor(R()*4);
         for(let d=0;d<4;d++){const[dx,dy]=DIRS8[(d+a)%4],nx=x+dx,ny=y+dy,j=ny*MW+nx;if(nx<1||ny<1||nx>MW-2||ny>MH-2||from.has(j))continue;
@@ -195,6 +195,7 @@ class World{
       x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
+      trT:p.isBot?2+R()*6:0,trN:0,rubUntil:0,iceUntil:0,trailUntil:0,rub:false,ice:false,trail:false,hist:null,   // Trick (trick.js)
       kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,rev:0,revN:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
@@ -287,7 +288,7 @@ class World{
   }
   die(u,src){
     if(u.wait){u.sq=u.wait[u.wait.length-1].n|0;u.wait=null;}
-    u.alive=false;u.hp=0;u.deaths++;u.dash=null;u.air=false;u.burn=null;u.invisUntil=u.hasteUntil=u.guardUntil=0;u.invis=u.haste=u.guard=false;
+    u.alive=false;u.hp=0;u.deaths++;u.dash=null;u.air=false;u.burn=null;u.invisUntil=u.hasteUntil=u.guardUntil=0;u.invis=u.haste=u.guard=false;this.trickReset(u);
     if(this.ball&&this.ball.carrier===u)this.dropBall(u,150);
     this.ev('die',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),t:u.type});
     this.ev('kill',{a:src&&src!==u?src.id:0,b:u.id});
@@ -311,7 +312,7 @@ class World{
   }
   respawn(u,x=u.spawn.x,y=u.spawn.y){
     u.alive=true;u.hp=u.maxHp;u.x=x;u.y=y;this.tread(u);u.ammo=u.maxAmmo||3;this.pushed(u);u.shieldUntil=u.dummy?0:this.time+2.5;
-    u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.air=u.spLock=false;u.spT=0;u.respawnAt=0;u.lastHit=-9;u.invisUntil=u.hasteUntil=u.guardUntil=0;
+    u.burn=null;u.stunUntil=0;u.slowUntil=0;u.dash=null;u.air=u.spLock=false;u.spT=0;u.respawnAt=0;u.lastHit=-9;u.invisUntil=u.hasteUntil=u.guardUntil=0;this.trickReset(u);
     u.ang=u.team===0?-Math.PI/2:Math.PI/2;
     this.ev('respawn',{id:u.id});
   }
@@ -382,7 +383,7 @@ class World{
   pushed(u){u.ep++;u.fe=(u.fe||0)+1;}
   /* Rückstoß/Ziehen (Bollwerk, Tornado) */
   knock(u,dx,dy,d,keepBall){
-    if(u.npc===2||u.dash)return;   // der Boss steht wie ein Fels, und wer springt oder sprintet, ist nicht aufzuhalten
+    if(u.npc===2||u.dash||u.ice)return;   // der Boss steht wie ein Fels, ein Eisblock ist festgefroren, und wer springt oder sprintet, ist nicht aufzuhalten
     if(!keepBall&&this.ball&&this.ball.carrier===u)this.dropBall(u,200);
     this.shove(u,dx*d,dy*d);this.pushed(u);
   }
@@ -829,7 +830,7 @@ class World{
       if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-ux-uy*ai.strafe*.5;my=-uy+ux*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95),keg=this.kegs&&ai.react<=0&&b.ammo>=1?this.kegShot(b,tg,rng):null;
       if(keg&&R()<bs.trick){this.attack(b,Math.atan2(keg.y-b.y,keg.x-b.x),keg.x,keg.y);ai.react=bs.react+R()*bs.reactR;}   // Wüste: Fass neben dem Gegner
-      else if(d<rng&&b.ammo>=1&&ai.react<=0&&clear&&!(b.invis&&d>200)){
+      else if(d<rng&&b.ammo>=1&&ai.react<=0&&clear&&!(b.invis&&d>200)&&!(tg.rub&&(b.id*7919+Math.round(tg.rubUntil*10)*3571)%997/997<bs.trick)){
         const tt=b.type==='brocken'?.5+d/1600:d/br.bulletSpeed,lead=bs.lead;
         const px=tg.x+(tg.vx||0)*tt*lead,py=tg.y+(tg.vy||0)*tt*lead;
         this.attack(b,Math.atan2(py-b.y,px-b.x)+(R()-.5)*bs.spread,px,py);
@@ -869,7 +870,7 @@ class World{
     // Gefahren meiden: gegnerische Lava- und Sturmfelder sowie einschlagende Bomben
     {let ax=0,ay=0;
       const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
-      for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal')push(z.x,z.y,z.r+b.r+25,1);
+      for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal'&&(z.kind!=='frog'||(z.id*7919+b.id*3571)%997/997<bs.trick*.7))push(z.x,z.y,z.r+b.r+25,1);   // Knallfrösche übersehen sie manchmal
       for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.t>bs.lobSee&&(l.id*7919+b.id*3571)%997/997<bs.lobDodge)push(l.x1,l.y1,l.rad+b.r+15,1.3);
       if(this.kegs)for(const[i,f]of this.kegs)if(f.team!==b.team&&(i*7919+b.id*3571)%997/997<bs.lobDodge)push((i%this.MW)*T+T/2,Math.floor(i/this.MW)*T+T/2,SPX.keg.r+b.r+12,1.5);   // brennende Lunte
       if(this.boss)this.bossDodge(b,push,(x,y,w)=>{ax+=x*w;ay+=y*w;});
@@ -878,6 +879,7 @@ class World{
       const s=this.safeHalf(),c=this.MW*T/2;
       if(Math.abs(b.x-c)>s-110||Math.abs(b.y-c)>s-110){const[sx,sy]=this.steer(b,c,c);mx=sx*1.3+mx*.25;my=sy*1.3+my*.25;}
     }
+    if(R()<bs.useTrick*dt){this.botTrick(b,tg,mx,my);if(b.dash||b.stunUntil>this.time)return;}
     if(ai.stuckT>0){ai.stuckT-=dt;mx=Math.cos(ai.dir);my=Math.sin(ai.dir);}
     const ox=b.x,oy=b.y;this.moveUnit(b,mx,my,dt);
     const exp=Math.min(1,Math.hypot(mx,my))*br.speed*dt;
@@ -907,18 +909,18 @@ class World{
     u.ox=(u.ox||0)+ox-u.x;u.oy=(u.oy||0)+oy-u.y;
     u.ctrl.mx=clamp(mx,-1,1);u.ctrl.my=clamp(my,-1,1);
   }
-  /* Aktion eines Gastes: Schuss (f), Super (S), Sprungpilz oder Mondtor (J). Sie trägt eine Nummer (n), die der Schnappschuss mit unit.sq bestätigt.
+  /* Aktion eines Gastes: Schuss (f), Super (S), Trick (K), Sprungpilz oder Mondtor (J). Sie trägt eine Nummer (n), die der Schnappschuss mit unit.sq bestätigt.
      d: Vorsprung für die Kugeln, damit der Gast trotz Leitung dort trifft, wo er hinzielt (höchstens 160 ms).
      Springt oder sprintet die Figur hier noch das letzte Stück, ist der Gast schon gelandet: Dann wartet die Aktion so lange (update) */
   remoteAct(u,m){
     if(u.dash&&u.alive){(u.wait=u.wait||[]).push(m);return;}
-    const n=m.n|0,a=+m.a||0,x=+m.x||0,y=+m.y||0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<(m.t==='S'&&m.fe!==undefined?130:70),net=n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};
+    const n=m.n|0,a=+m.a||0,x=+m.x||0,y=+m.y||0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<((m.t==='S'||m.t==='K')&&m.fe!==undefined?130:70),net=n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};
     const ep=u.ep;if(m.q>(u.lq||0))u.lq=m.q|0;   // Bewegungen, die der Gast davor geschickt hat, sind damit überholt, auch wenn sie erst noch ankommen
-    if(m.t==='f')this.attack(u,a,x,y,net);else if(m.t==='S')this.superAtk(u,a,x,y,net);else this.remoteSpot(u,m.k|0);
+    if(m.t==='f')this.attack(u,a,x,y,net);else if(m.t==='S')this.superAtk(u,a,x,y,net);else if(m.t==='K')this.trick(u,a,x,y,net);else this.remoteSpot(u,m.k|0);
     u.sq=n;if(m.t==='f'||m.fe===undefined)return;
     /* Hat der Sprung (oder Super) die Figur hier und beim Gast versetzt? Dann enden beide am selben Ort, und ein Rückstoß kurz davor spielt keine Rolle mehr. Nur auf einer Seite: Es gilt, was hier passiert ist */
-    const hier=u.ep!==ep,dort=m.t==='J'||!!m.mv;
-    if(hier&&dort&&(m.t==='J'||ok))u.fe=m.fe|0;else if(hier||dort)this.pushed(u);
+    const hier=u.ep!==ep,dort=m.t==='J'||!!m.mv,ziel=m.t!=='K'||!AC.TRICKS[u.type].min||dist(u.air?u.dash.x1:u.x,u.air?u.dash.y1:u.y,x,y)<30;   // Volt und Mira: Hat der Gastgeber einen anderen Platz genommen?
+    if(hier&&dort&&ziel&&(m.t==='J'||ok))u.fe=m.fe|0;else if(hier||dort)this.pushed(u);
   }
   /* Ein Geschoss dt Sekunden weiterfliegen lassen (kleine Schritte, damit nichts durch Wände geht). Nutzt auch der Gast (client.js), dort ohne Wirkung. */
   stepBullet(b,dt,out){
@@ -942,6 +944,7 @@ class World{
         if(!u.alive||u.air||u.team===b.team||u===b.skip)continue;
         if(b.pierce&&b.hit.has(u))continue;
         if(dist(b.x,b.y,u.x,u.y)<u.r+b.r){
+          if(u.rub){this.turnBack(b,u);continue;}   // Gummihaut
           if(b.splash){b.dead=true;this.bulletEnd(b,out);break;}
           this.damage(u,b.dmg,b.owner,b.ch);
           if(b.slow&&u.alive)u.slowUntil=Math.max(u.slowUntil,this.time+b.slow);
@@ -967,6 +970,7 @@ class World{
     if(this.over)return;
     this.time+=dt;const t=this.time;
     for(let i=this.sched.length-1;i>=0;i--){const s=this.sched[i];if(t>=s.at){this.sched.splice(i,1);if(s.u.alive&&t>=s.u.stunUntil){this.ctx=s.c||null;this.ch=s.ch;s.fn();this.ctx=null;this.ch=1;}}}
+    this.trickUpdate();
     const sh=this.safeHalf(),cx=this.MW*T/2,cy=this.MH*T/2;
     for(const u of this.units){
       if(!u.alive){if(this.teams&&u.respawnAt>0&&t>=u.respawnAt)this.respawn(u);continue;}
@@ -977,11 +981,11 @@ class World{
       if(u.air){if(AC.flyStep(u.dash,u,dt)){u.dash=null;u.air=false;u.vx=u.vy=0;u.ep++;this.tread(u);this.collide(u);this.ev('land',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});}}   // Sprungpilz
       else if(u.dash){
         const d=u.dash;this.shove(u,d.vx*dt,d.vy*dt);d.t-=dt;u.walk+=dt*30;
-        for(const o of this.units)if(o!==u&&o.alive&&!o.air&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
-          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2||o.dash)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;this.shove(o,(o.x-u.x)/dd*55,(o.y-u.y)/dd*55);this.pushed(o);}
+        if(!d.soft){for(const o of this.units)if(o!==u&&o.alive&&!o.air&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
+          d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2||o.dash||o.ice)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;this.shove(o,(o.x-u.x)/dd*55,(o.y-u.y)/dd*55);this.pushed(o);}
         for(const tr of this.turrets.slice())if(tr.team!==u.team&&!d.hit.has(tr)&&dist(u.x,u.y,tr.x,tr.y)<u.r+24){d.hit.add(tr);this.damageTurret(tr,d.dmg);}
         const fx=u.x+Math.cos(u.ang)*28,fy=u.y+Math.sin(u.ang)*28,tx=Math.floor(fx/T),ty=Math.floor(fy/T);
-        if(crate(this.tile(tx,ty))&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u,d.ch);}
+        if(crate(this.tile(tx,ty))&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u,d.ch);}}
         if(d.t<=0){u.dash=null;u.ep++;}
       }else if(!u.stun){
         if(u.remote&&!u.away&&t-(u.lastRemote??t)>3.5){u.away=true;u.ai.tgt=u.ai.goal=null;u.ai.think=0;}   // Handy gesperrt oder Verbindung weg: der Bot übernimmt so lange
@@ -1038,15 +1042,16 @@ class World{
     for(const l of this.lobs){l.t+=dt+(l.ff||0);l.ff=0;l.k=Math.min(1,l.t/l.dur);if(l.t>=l.dur){l.dead=true;this.land(l);}}
     this.lobs=this.lobs.filter(l=>!l.dead);
     for(const z of this.zones){
-      z.f=Math.max(0,(z.until-t)/z.dur);z.tick-=dt;
+      z.f=Math.max(0,(z.until-t)/z.dur);if(z.kind==='frog'){this.frogStep(z);continue;}z.tick-=dt;
       if(z.vx||z.vy){const nx=z.x+z.vx*dt,ny=z.y+z.vy*dt;
         if(!solidMove(this.tileAt(nx,z.y)))z.x=nx;else z.vx=0;
         if(!solidMove(this.tileAt(z.x,ny)))z.y=ny;else z.vy=0;}
       if(z.tick<=0){z.tick=.25;
         for(const u of this.units){if(!u.alive||u.air||dist(u.x,u.y,z.x,z.y)>z.r+u.r*.5)continue;
           if(z.kind==='heal'){if(u.team===z.team)this.heal(u,z.dps*.25,z.owner,z.ch);}
-          else if(u.team!==z.team){this.damage(u,z.dps*.25,z.owner,z.ch);
-            if((z.kind==='storm'||z.kind==='tornado')&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.6);
+          else if(u.team!==z.team){if(z.kind==='trail'){if(t<(u.trHit||0))continue;u.trHit=t+.24;}   // die Flammen der Feuerspur liegen übereinander, brennen aber nur einmal
+            this.damage(u,z.dps*.25,z.owner,z.ch);
+            if((z.kind==='storm'||z.kind==='tornado'||z.kind==='thorns')&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.6);
             if(z.kind==='smoke'&&u.alive)u.slowUntil=Math.max(u.slowUntil,t+.4);
             if(z.kind==='tornado'&&u.alive&&z.pull){const d=dist(u.x,u.y,z.x,z.y);if(d>10)this.knock(u,z.x-u.x,z.y-u.y,Math.min(z.pull,d-8)/d,true);}
             if(z.kind==='lava'&&u.alive)u.burn={until:t+1.5,dps:200,src:z.owner,ch:z.ch};}}
@@ -1105,7 +1110,7 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
-    res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,heal:u.healN,gem:u.gemN,rev:u.revN}));
+    res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,trk:u.trN,heal:u.healN,gem:u.gemN,rev:u.revN}));
     if(this.boss){const b=this.boss.u;res.boss={lvl:this.lvl,hp:Math.ceil(b.hp/b.maxHp*100),sec:Math.max(0,Math.round(this.time-BOSS.intro))};}
     if(res.winTeam===undefined)res.winTeam=-1;res.sec=Math.round(this.time);   // Dauer der Runde für die Statistik
     this.result=res;this.ev('over',{});
@@ -1119,8 +1124,8 @@ class World{
     return{
       tm:+this.time.toFixed(3),
       u:this.units.filter(u=>u.npc!==1||u.alive).map(u=>[u.id,r(u.x+(u.ox||0)),r(u.y+(u.oy||0)),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
-        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0),
-        u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0,u.remote?u.fe||0:0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist, fe: siehe pushed()
+        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0)|(u.rub?16384:0)|(u.ice?32768:0)|(u.trail?65536:0),
+        u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0,u.remote?u.fe||0:0,u.remote?Math.max(0,Math.ceil((u.trT-this.time)*10)):0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist, fe: siehe pushed(), zuletzt: Pause bis zum nächsten Trick
       b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.dist),r(b.max)];if(b.tag)a.push(b.owner.id,b.tag);return a;}),
       l:this.lobs.map(l=>{const a=[l.id,r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.t*100),r(l.dur*100),LK[l.kind],l.rad,l.team];if(l.tag)a.push(l.owner.id,l.tag);return a;}),
       p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:p.kind==='heal'?2:0]),

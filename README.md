@@ -1,11 +1,12 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
+Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten) mit Super und Trick, 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
 - Android-App als Datei: [ArenaClash.apk](https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk) (wird bei jeder Änderung automatisch gebaut und auf einem Android ausprobiert)
 - Neue Versionen holt sich das Spiel selbst, auch die Android-App. Unter *Einstellungen* › **Was ist neu?** steht, was dazugekommen ist.
+- Hast du die Android-App vor Version 3.11 installiert? Dann hol dir einmal die neue Datei und installiere sie über die alte (nicht vorher löschen, sonst ist dein Fortschritt weg). Danach geht es von selbst. Deine Version steht auf dem Startbildschirm unten rechts und unten in den Einstellungen.
 
 ## Mit Freunden spielen
 *Mit Freunden* › *Raum erstellen* › **Freunde einladen**: Der Link geht per WhatsApp & Co. raus. Wer ihn öffnet, ist sofort im Raum, auch mitten in einer Runde. Reißt die Verbindung ab, verbindet sich das Spiel von selbst neu und du bekommst deine Figur zurück.
@@ -15,6 +16,28 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 
 ## Zufall
 Wähle bei den Spielmodi **Zufall**, dann kommt nach jeder Runde ein anderer Modus. Welcher als Nächstes dran ist, steht vorher da, und du kannst dir den passenden Brawler aussuchen. Das geht auch im Raum mit Freunden.
+
+## Tricks
+Jeder Brawler hat neben Angriff und Super einen **Trick**. Ein Tipp genügt (Handy: türkiser Knopf, PC: Taste Q), danach braucht er eine kurze Pause. Du musst nichts freischalten.
+
+| Brawler | Trick | Was er macht |
+|---|---|---|
+| Funke | **Volle Ladung** | Lädt sofort alle Schüsse nach |
+| Nova | **Sternschnuppe** | Saust blitzschnell ein Stück in Laufrichtung |
+| Brocken | **Erdstoß** | Stampft auf, Gegner ringsum fliegen weg und nehmen 600 Schaden |
+| Junkie | **Rappel** | Dreht durch und rennt 3 Sekunden lang viel schneller |
+| Flora | **Frischer Pilz** | Pflanzt einen Heilpilz, aber auch Gegner dürfen ihn essen |
+| Volt | **Zurückspulen** | Springt dorthin zurück, wo er vor 2 Sekunden war |
+| Gummi | **Gummihaut** | Lässt 2 Sekunden lang Schüsse abprallen, sie fliegen mit halber Kraft zurück |
+| Glut | **Feuerspur** | Zieht 3 Sekunden lang eine Spur aus Feuer, 600 Schaden pro Sekunde |
+| Mira | **Besenritt** | Fliegt ein Stück über alles hinweg, auch über Mauern und Wasser |
+| Frost | **Eisblock** | Friert sich 2 Sekunden lang ein, ist so lange unverwundbar und heilt 1200 |
+| Wirbel | **Strudel** | Zieht alle Gegner in der Nähe zu sich heran |
+| Rex | **Reparatur** | Heilt 1200 Leben und macht seinen Geschützturm wieder ganz |
+| Schatten | **Sternenkreis** | Wirft 8 Wurfsterne rundherum, je 450 Schaden |
+| Bumm | **Knallfrosch** | Legt einen Knallfrosch, 1200 Schaden für den Gegner, der darauf tritt |
+| Bollwerk | **Vorwärts!** | Macht sich und sein Team in der Nähe 3 Sekunden lang schneller |
+| Stachel | **Dornenteppich** | Streut Dornen, 500 Schaden pro Sekunde, Gegner werden darin langsamer |
 
 ## Bosskampf
 Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone. Allein mit zwei Bots oder mit bis zu fünf Freunden.
@@ -51,11 +74,11 @@ Auf der Seite *Spielmodus* suchst du oben die Welt aus, oder du lässt jedes Mal
 Im selben Fenster schaltest du die *Extras* aus, wenn du lieber ohne spielst.
 
 ## Trainingsplatz
-Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Auswahl probierst du jeden Brawler aus, auch gesperrte. Dort stehen Puppen, die stillhalten, laufen, sich verstecken oder werfen, und oben siehst du deinen Schaden pro Sekunde. Wer zum ersten Mal spielt, lernt dort in drei kurzen Schritten die Steuerung.
+Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Auswahl probierst du jeden Brawler aus, auch gesperrte. Dort stehen Puppen, die stillhalten, laufen, sich verstecken oder werfen, und oben siehst du deinen Schaden pro Sekunde. Wer zum ersten Mal spielt, lernt dort in vier kurzen Schritten die Steuerung.
 
 ## Steuerung
-- PC: WASD laufen, Maus zielen, Klick schießen (gedrückt halten = Dauerfeuer), Leertaste oder Rechtsklick Super, Escape Pause
-- Handy: linker Daumen laufen, rechter Daumen ziehen und loslassen zum Schießen (antippen = automatisch zielen), Stern-Knopf für den Super
+- PC: WASD laufen, Maus zielen, Klick schießen (gedrückt halten = Dauerfeuer), Leertaste oder Rechtsklick Super, Q Trick, Escape Pause
+- Handy: linker Daumen laufen, rechter Daumen ziehen und loslassen zum Schießen (antippen = automatisch zielen), Stern-Knopf für den Super, türkiser Knopf für den Trick
 - Emotes: Sprechblasen-Knopf neben der Pause (PC: Tasten 1 bis 8 oder E). „Angriff!“ und „Hilfe!“ verstehen auch die Bots in deinem Team.
 - Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss. Steht es nach zwei Minuten gleich, gewinnt in der Verlängerung das nächste Tor.
 - Trainingsplatz: Taste B oder der Knopf *BRAWLER* wechselt die Figur.

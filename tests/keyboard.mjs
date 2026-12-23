@@ -95,6 +95,14 @@ await pg.mouse.up();
 let drops = 0; let prev = aStart; for (const a of ammoTrace) { if (a < prev - .5) drops++; prev = a; }
 ok(drops >= 3 && ammoTrace[0] > aStart - 1.5, `Gehaltene Maustaste: 1 Schuss sofort, dann Dauerfeuer (${drops} Schüsse in 1,2 s, Munition ${aStart.toFixed(2)} → ${ammoTrace.join(' ')})`);
 
+// 6a) Trick: Q löst ihn genau einmal aus, auch wenn die Taste gehalten wird. In der Pause danach steht da, wie lange noch, und die mittlere Maustaste geht auch
+{ const tr = () => pg.evaluate(() => ({ n: __ac.S.me.trN, t: __ac.S.me.trT - __ac.S.view.time })), frei = () => pg.evaluate(() => { const m = __ac.S.me; m.alive = true; m.hp = m.maxHp; m.dash = null; m.air = false; m.stunUntil = 0; m.trT = 0; });
+  const cd = await pg.evaluate(() => AC.TRICKS[__ac.S.me.type].cd); await frei(); const n0 = (await tr()).n; await pg.keyboard.down('KeyQ'); await pg.waitForTimeout(60); for (let i = 0; i < 4; i++) { await pg.keyboard.down('KeyQ'); await pg.waitForTimeout(30); } await pg.keyboard.up('KeyQ'); let t = await tr();
+  ok(t.n === n0 + 1 && t.t > cd - 1.5 && t.t <= cd, `Q löst den Trick genau einmal aus, danach ${cd} s Pause (${t.t.toFixed(1)})`);
+  await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(40); t = await tr(); ok(t.n === n0 + 1, 'In der Pause passiert nichts');
+  await frei(); await pg.mouse.down({ button: 'middle' }); await pg.mouse.up({ button: 'middle' }); await pg.waitForTimeout(60); t = await tr(); ok(t.n === n0 + 2, 'Die mittlere Maustaste löst ihn auch aus');
+  await frei(); await pg.keyboard.press('Escape'); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(60); t = await tr(); ok(t.n === n0 + 2 && await on('pause'), 'In der Pause (Escape) geht er nicht'); await pg.keyboard.press('Escape'); }
+
 // 6b) Emotes: Ziffer = sofort, E = Auswahl auf/zu, Escape schließt nur die Auswahl
 await pg.evaluate(() => { const m = window.__ac.S.me; m.alive = true; m.hp = m.maxHp; m.shieldUntil = window.__ac.S.view.time + 20; });
 await pg.keyboard.press('Digit3'); await pg.waitForTimeout(120);
