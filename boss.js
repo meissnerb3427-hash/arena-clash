@@ -222,8 +222,8 @@ Object.assign(AC.World.prototype,{
       if(d.rev>=1)this.revive(d,h);}
   },
   revive(d,by){
-    const x=d.x,y=d.y;this.respawn(d);d.x=x;d.y=y;d.hp=Math.round(d.maxHp*BOSS.revHp);d.shieldUntil=this.time+1.5;d.rev=0;
-    for(const u of by)u.revN++;this.ev('revive',{id:d.id,s:by[0].id,x:Math.round(x),y:Math.round(y)});
+    this.respawn(d,d.x,d.y);d.hp=Math.round(d.maxHp*BOSS.revHp);d.shieldUntil=this.time+1.5;d.rev=0;
+    for(const u of by)u.revN++;this.ev('revive',{id:d.id,s:by[0].id,x:Math.round(d.x),y:Math.round(d.y)});
     this.botSay(d,4,.6,.7);
   },
   /* Bots: einem besiegten Mitspieler helfen, wenn man am nächsten dran ist und noch rechtzeitig kommt */

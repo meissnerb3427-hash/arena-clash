@@ -47,6 +47,12 @@ const S={
   shot_bollwerk:v=>{tone('sine',120,60,.18,.35*v);tone('square',620,300,.12,.06*v);noise(.1,.2*v,'lowpass',1200,300);},
   shot_stachel:v=>{tone('triangle',520,180,.12,.15*v);noise(.06,.15*v,'highpass',4000);},
   puff:v=>{noise(.6,.35*v,'lowpass',500,120);},
+  // Besonderheiten der Welten
+  hop:v=>{tone('sine',190,620,.2,.3*v);tone('triangle',95,310,.16,.16*v);noise(.09,.12*v,'bandpass',900,2400);},
+  land:v=>{tone('sine',150,52,.14,.34*v);noise(.1,.22*v,'lowpass',900,180);},
+  gate:v=>{[440,587,880,1175].forEach((f,i)=>tone('sine',f,f*1.5,.26,.1*v,i*.045));noise(.35,.12*v,'bandpass',600,3600);},
+  fuse:v=>{noise(.4,.22*v,'highpass',4200,7000);tone('square',1500,2300,.07,.05*v);tone('square',1500,2300,.07,.05*v,.16);},
+  quake:v=>{noise(1.5,.5*v,'lowpass',260,70);tone('sine',46,34,1.4,.4*v);for(let i=0;i<4;i++)noise(.16,.26*v,'lowpass',420,120,.15+i*.3);},
   // Bosskampf
   roar:v=>{tone('sawtooth',130,52,.9,.2*v);tone('square',92,40,1,.13*v,.03);noise(.95,.42*v,'lowpass',850,180);tone('sawtooth',196,70,.6,.09*v,.1);},
   stomp:v=>{tone('sine',120,28,.5,.6*v);noise(.45,.6*v,'lowpass',700,60);noise(.2,.2*v,'bandpass',1800,400,.03);},

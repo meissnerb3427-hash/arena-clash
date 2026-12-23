@@ -1,7 +1,7 @@
 // Spieltest wie ein Mensch am PC: Menü per Klick, dann eine ganze Runde mit echter Tastatur (WASD) und Maus (zielen, klicken).
 // Ein „Gehirn“ liest nur den Spielzustand (so wie ein Mensch den Bildschirm) und entscheidet, wohin gelaufen und geschossen wird.
 // Aufruf: node tests/playtest.mjs <modus> <brawler> <breite> <höhe> <botstufe> <name>   z. B.  node tests/playtest.mjs gems mira 1024 600 5 laptop
-// Optionen (Umgebungsvariablen): VIDEO=1 (Video aufnehmen), HOLD=1 (Maustaste halten = Dauerfeuer), SUPKEY=right (Super per Rechtsklick)
+// Optionen (Umgebungsvariablen): VIDEO=1 (Video aufnehmen), HOLD=1 (Maustaste halten = Dauerfeuer), SUPKEY=right (Super per Rechtsklick), WELT=night (Welt festlegen: meadow, desert, snow, autumn, night, volcano)
 // Ergebnis: test-output/playtest/<name>-<modus>-<brawler>/ mit log.txt, Bildern (Start, Spiel, besiegt, Ergebnis) und ggf. stuck-N.png
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -35,7 +35,7 @@ async function alsGast() {
   await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
 }
 await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
-await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(() => { window.__ac.P.seen.tut = 1; });   // ohne Einführung gleich in die Runde
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(w => { window.__ac.P.seen.tut = 1; if (w) window.__ac.setP({ world: w }); }, process.env.WELT || '');   // ohne Einführung gleich in die Runde
 await pg.waitForTimeout(400);
 await pg.screenshot({ path: OUT + '01-start.png' });
 

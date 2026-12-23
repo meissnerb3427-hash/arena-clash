@@ -493,15 +493,15 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .gb button{position:relative;padding:0;border:3px solid #120a33;border-radius:12px;overflow:hidden;background:#2f2170;color:#fff;display:flex;flex-direction:column;align-items:center}
 .gb canvas{width:100%;aspect-ratio:5/3;object-fit:cover}#suModes button{padding:6px 2px 0}#suModes canvas{width:44px;height:44px;aspect-ratio:auto}
 .gb span{font:800 13px/22px system-ui;white-space:nowrap}.gb button.on{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}.gb button.on span{color:var(--y)}.gb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#suNote:empty{display:none}#suNote{margin-top:-6px}.lrow{display:flex;flex-direction:column;gap:10px}#setup .lvls{margin:0}
-@media (min-width:561px){#setup.room #suWorlds{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media (min-width:561px) and (max-height:700px){#suWorlds{grid-template-columns:repeat(7,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
+#suNote:empty{display:none}#suNote,#suSpec{margin-top:-6px}#suSpec{text-align:center}.gb button.ext{border-style:dashed;border-color:#7fd0ff}.gb button.ext.off{border-color:#8d86ad}.gb button.ext span{color:#bfe8ff;letter-spacing:-.5px}.gb button.ext.off span{color:#cfc9e6;transform:scaleX(.93)}.lrow{display:flex;flex-direction:column;gap:10px}#setup .lvls{margin:0}
+@media (min-width:561px){#setup.room #suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (min-width:561px) and (max-height:700px){#suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
 @media (max-width:560px){#suModes{grid-template-columns:repeat(3,minmax(0,1fr))}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
-@media (max-width:560px) and (max-height:700px){#setup .box{gap:8px}#setup h2{font-size:23px}#suNote{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}}
+@media (max-width:560px) and (max-height:700px){#setup .box{gap:8px}#setup h2{font-size:23px}#suNote,#setup.room #suSpec{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}}
 @media (max-width:359px){#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
 @media (max-height:500px){#setup .box{gap:7px;padding:10px 14px;width:min(740px,100%)}#setup h2{font-size:22px}.gb span{font-size:11px;line-height:17px}#suModes canvas{width:28px;height:28px}#suModes button{padding-top:3px}#suModes span{letter-spacing:-.3px}#suWorlds canvas{aspect-ratio:2/1}
   .lrow{flex-direction:row;align-items:center}.lrow .tog{flex:none;min-height:0;gap:6px;font-size:16px}#suLvl{font-size:14px}.lrow .lvls{flex:1}.lrow .lvls button{min-height:36px}#suFree{min-height:0;font-size:16px;gap:10px;justify-content:flex-start}#suFill button{min-height:38px;padding:3px 12px}}
-@media (max-height:500px) and (min-width:521px){#setup.room h2,#suNote{display:none}#setup.room .box{display:grid;grid-template-columns:auto minmax(0,1fr)}#suModes,#suWorlds,.lrow{grid-column:1/-1}#setup.room .mfoot{position:static;margin:0;padding:0}}
+@media (max-height:500px) and (min-width:521px){#setup.room h2,#suNote,#setup.room #suSpec{display:none}#setup.room .box{display:grid;grid-template-columns:auto minmax(0,1fr)}#suModes,#suWorlds,.lrow{grid-column:1/-1}#setup.room .mfoot{position:static;margin:0;padding:0}}
 #pauseBtn{position:fixed;top:calc(8px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none}
 /* Emotes: Blasen-Knopf neben der Pause (schmale Bildschirme: darunter) und Auswahl mit 8 Bildern */
 #emoBtn{position:fixed;top:calc(8px + var(--st));left:calc(64px + var(--sl));z-index:5;display:none}
@@ -561,6 +561,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <h2 id="suTitle">Welt aussuchen</h2>
   <div class="gb inroom" id="suModes" role="group" aria-label="Modus"></div>
   <div class="gb" id="suWorlds" role="group" aria-label="Welt"></div>
+  <div class="sub" id="suSpec"></div>
   <div class="inroom lrow">
     <div class="tog"><span id="suBoss">Bots</span> <span class="lvlname" id="suLvl"></span></div>
     <div class="lvls" id="suLvls" role="group" aria-label="Bot-Stufe von 1 (sehr leicht) bis 10 (Profi)"></div>
@@ -629,6 +630,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <script src="rewards.js"></script>
 <script src="world.js"></script>
 <script src="boss.js"></script>
+<script src="special.js"></script>
 <script src="audio.js"></script>
 <script src="render.js"></script>
 <script src="client.js"></script>

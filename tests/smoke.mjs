@@ -1,4 +1,4 @@
-// Browser-Test mit Playwright: Menü, alle 6 Modi offline, Multiplayer (Torjagd, Zonenkampf und Bosskampf) mit je zwei Tabs (?local=1).
+// Browser-Test mit Playwright: Menü, alle 6 Modi offline (dabei jede Welt mit ihrer Besonderheit), Multiplayer (Torjagd mit Sprungpilz, Zonenkampf mit Mondtor, Bosskampf) mit je zwei Tabs (?local=1).
 // Einmalig: npm install && npx playwright install chromium
 // Aufruf:  npm run smoke     (Screenshots landen in test-output/)
 import { chromium } from 'playwright';
@@ -17,18 +17,19 @@ try {
   await pg.goto(URL); await pg.waitForTimeout(600);
   await pg.screenshot({ path: 'test-output/menu.png' });
   await pg.evaluate(() => window.__ac.setP({ settings: Object.assign(window.__ac.P.settings, { all: 1 }) }));
-  for (const [mode, br] of [['showdown', 'glut'], ['gems', 'flora'], ['bounty', 'rex'], ['ball', 'volt'], ['zone', 'bollwerk'], ['boss', 'wirbel']]) {
-    await pg.evaluate(([m, b]) => { window.__ac.setP({ mode: m, sel: b }); window.__ac.startOffline(); }, [mode, br]);
+  for (const [mode, br, th, sp] of [['showdown', 'glut', 'desert', 'keg'], ['gems', 'flora', 'night', 'gate'], ['bounty', 'rex', 'volcano', 'fire'], ['ball', 'volt', 'snow', 'ice'], ['zone', 'bollwerk', 'autumn', 'wind'], ['gems', 'junkie', 'meadow', 'jump'], ['boss', 'wirbel', 'desert', undefined]]) {
+    await pg.evaluate(([m, b, t]) => { window.__ac.setP({ mode: m, sel: b, world: t }); window.__ac.startOffline(); }, [mode, br, th]);
+    const k = await pg.evaluate(() => { const v = window.__ac.S.view; if (v.fire) v.fire.t = 6; if (v.kegSpots) v.lightKeg(v.kegSpots[0].i, window.__ac.S.me); return v.sp ? v.sp.k : undefined; }); if (k !== sp) throw new Error(mode + '/' + th + ': falsche Besonderheit ' + k);
     await pg.mouse.move(900, 300);
     await pg.evaluate(() => window.__ac.step(60 * 10));
-    await pg.screenshot({ path: `test-output/${mode}.png` });
-    console.log('Offline', mode, 'ok');
+    await pg.screenshot({ path: `test-output/${mode}${th === 'meadow' ? '-wiese' : ''}.png` });
+    console.log('Offline', mode, th, 'ok');
   }
   const multi = async mode => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 640 } });
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, mode + ' host'); watch(B, mode + ' gast');
   for (const p of [A, B]) { await p.goto(URL + '?local=1'); await p.waitForTimeout(400); }
-  await A.evaluate(m => window.__ac.setP({ mode: m }), mode);
+  await A.evaluate(([m, w]) => window.__ac.setP({ mode: m, world: w }), [mode, { ball: 'meadow', zone: 'night' }[mode] || '']);
   await A.click('#toFriends'); await A.click('#createRoom'); await A.waitForTimeout(400);
   const code = await A.innerText('#lCode');
   await B.click('#toFriends'); await B.fill('#joinCode', code); await B.click('#joinRoom'); await B.waitForTimeout(1000);
@@ -65,6 +66,11 @@ try {
   const emo = [await emoOf(B, true), await emoOf(A, false), await emoOf(A, true), await emoOf(B, false)];
   if (emo.join() !== '5,5,4,4') throw new Error('Emotes kommen nicht an: ' + emo);
   await B.screenshot({ path: `test-output/multiplayer-gast-${mode}.png` });
+  if (mode !== 'boss') {   // Der Gast benutzt einen Sprungpilz (Torjagd, Wiese) oder ein Mondtor (Zonenkampf, Nacht): Danach steht er bei beiden am selben Ziel
+    const to = await A.evaluate(() => { const s = window.__ac.S, w = s.view, g = w.units.find(u => !u.isBot && u !== s.me), p = w.sp.list[0]; for (const u of w.units) { u.shieldUntil = 1e9; if (u.isBot) u.stunUntil = 1e9; } window.__n = 0; const f = w.useSpot; w.useSpot = function (u, k) { if (u === g) window.__n++; return f.call(this, u, k); }; if (!g.alive) w.respawn(g); g.dash = null; g.air = false; g.spT = 0; g.x = p.x; g.y = p.y; g.ep++; return [p.lx, p.ly]; });
+    const da = async (p, me) => p.waitForFunction(([x, y, me]) => { const s = window.__ac.S, u = s.view.units.find(u => !u.isBot && (u.id === s.me.id) === me); return u && !u.air && Math.hypot(u.x - x, u.y - y) < 45; }, [...to, me], { timeout: 6000 });
+    await da(B, true); await da(A, false); await B.screenshot({ path: `test-output/besonders-gast-${mode}.png` }); const n = await A.evaluate(() => window.__n); if (n !== 1) throw new Error('Sprung kam ' + n + '-mal beim Gastgeber an');
+  }
   if (mode === 'boss') {   // Sieg: beide sehen das Ergebnis ohne Boss in der Tabelle
     await A.evaluate(() => { const w = window.__ac.S.view, B = w.boss, u = B.u; B.rage = false; B.ph = 2; u.shieldUntil = 0; u.hp = 1; w.damage(u, 50, window.__ac.S.me); });
     for (const [p, wer] of [[A, 'Gastgeber'], [B, 'Gast']]) { await p.waitForFunction(() => document.getElementById('result').classList.contains('on'), null, { timeout: 9000 }); const r = await p.evaluate(() => [document.getElementById('rTitle').textContent, document.getElementById('result').textContent]); if (r[0] !== 'BOSS BESIEGT!' || /Kiesel|Groll \(Bot\)/.test(r[1]) || !/Gerettet/.test(r[1])) throw new Error(wer + ': Ergebnis falsch: ' + r.join(' | ').slice(0, 300)); }

@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);
 const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY = Jahr des letzten Geschenks */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',world:'',games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,
   settings:{sound:1,music:1,vib:1,lvl:3,all:0,shake:1,cb:0},seen:{}};}
 try{P=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){P=null;}
 const oldSet=(P&&P.settings)||{};
@@ -18,7 +18,7 @@ P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P
 // Alte Profile hatten Leicht/Normal/Schwer (0/1/2): in Bot-Stufe 2/4/7 umrechnen
 if(oldSet.lvl==null&&oldSet.diff!=null)P.settings.lvl=AC.levelOfDiff(oldSet.diff);
 P.settings.lvl=clamp(Math.round(P.settings.lvl)||3,1,10);delete P.settings.diff;
-if(!BR[P.sel])P.sel='funke';if(!MODES[P.mode])P.mode='showdown';if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall
+if(!BR[P.sel])P.sel='funke';if(!MODES[P.mode])P.mode='showdown';if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0)
 P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.skin={};if(!Array.isArray(P.gifts))P.gifts=[];
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
 {const m=/[?&]season=(\w+)/.exec(location.search);if(m)AC.forceSeason=m[1]==='none'?'':m[1];}   // zum Ausprobieren: ?season=xmas oder ?season=none
@@ -346,9 +346,15 @@ function chooser(box,l,cur,pick){
 }
 function openSetup(){
   const host=!!(L&&L.net.isHost);$('setup').classList.toggle('room',host);$('suTitle').textContent=host?'Runde einstellen':'Welt aussuchen';
-  chooser($('suModes'),AC.MODE_KEYS.map(k=>[k,MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L?L.mode:P.mode,k=>{L.mode=k;reteam();broadcastLobby();setupBots();});
-  chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>P.world,k=>{P.world=k;save();if(L)broadcastLobby();});
-  setupBots();$('setup').classList.add('on');
+  chooser($('suModes'),AC.MODE_KEYS.map(k=>[k,MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L?L.mode:P.mode,k=>{L.mode=k;reteam();broadcastLobby();setupBots();setupSpec();});
+  chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>P.world,k=>{P.world=k;save();setupSpec();if(L)broadcastLobby();});
+  const x=elm('button','ext'),c=elm('canvas');c.width=T*5;c.height=T*3;x.append(c,elm('span'));x.id='suSpBtn';x.onclick=()=>{P.special=P.special?0:1;save();setupSpec();if(L)broadcastLobby();};$('suWorlds').append(x);
+  setupSpec();setupBots();$('setup').classList.add('on');
+}
+/* Extras der Welten (Sprungpilze, Mondtore …): Schalter neben den Welten und ein Satz, was es in der gewählten gibt */
+function setupSpec(){
+  const on=!!P.special,x=$('suSpBtn'),s=AC.SPECIALS[P.world];AC.drawExtras(x.firstChild,on);x.lastChild.textContent=on?'Extras an':'Extras aus';x.classList.toggle('off',!on);x.setAttribute('aria-pressed',on);
+  $('suSpec').textContent=L&&MODES[L.mode].coop?'Im Bosskampf gibt es keine Extras.':!on?'Ohne Extras spielen sich alle Welten gleich.':s?s.tip:'Jede Welt hat etwas Eigenes, zum Beispiel Sprungpilze oder Mondtore.';
 }
 /* Bot-Stufe und „Freie Plätze: Bots / leer“ (nur im Raum) */
 function setupBots(){
@@ -495,6 +501,7 @@ function beginGame(view,me,kind,extra={}){
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
+  if(view.sp){const k='w_'+view.theme,n=P.seen[k]||0,t=AC.SPECIALS[view.theme].tip;P.seen[k]=n+1;if(n<3)fx.tip={text:t,life:5,max:5};}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
   ui.tut=false;ui.glow=null;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=null;keys.clear();mouse.down=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -504,6 +511,12 @@ function beginGame(view,me,kind,extra={}){
 }
 const small=()=>Math.min(W,H)<500;
 const endWait=r=>r.boss&&r.winTeam===0?2900:1600;   // den Zusammenbruch des Bosses darf man auskosten
+/* Freier Platz im Bild (in Bildpunkten): Hier soll die eigene Figur bleiben, damit sie am Kartenrand nicht unter der Anzeige oben, den Daumen oder dem Super-Knopf verschwindet */
+function freeBox(){
+  const s=cam.scale,t=inset.t+60+66*s;   // 66: so hoch reichen Name und Leben über die Figur
+  if(!touchMode)return{l:130,r:W-150,t,b:H-34*s-20};
+  return W>H?{l:inset.l+(W-inset.l-inset.r)*.25,r:W-inset.r-(W-inset.l-inset.r)*.27,t,b:H-inset.b-34*s-8}:{l:W*.17,r:W*.83,t,b:H-inset.b-195};
+}
 function camTarget(){
   const v=S.view,me=S.me;
   if(me.alive||v.teams){ui.spectating=false;return me;}
@@ -557,6 +570,7 @@ function stepGame(dt){
     const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(dy*1.05+250,540,700);
     S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705?2.4:1.2));}
   if(S.tut)ly=ly*.4-ui.tutH/2/cam.scale;   // Einführung: der Kasten oben verdeckt sonst die Puppen
+  if(fx.gateJump){if(t===me){cam.x+=fx.gateJump[0];cam.y+=fx.gateJump[1];}fx.gateJump=null;}   // Mondtor: Die Kamera springt mit, statt über die ganze Karte zu sausen
   cam.x+=(t.x+lx-cam.x)*k;cam.y+=(t.y+ly-cam.y)*k;
   // Zoom: die lange Seite zeigt etwa 1000 (Team) bzw. 1150 (Showdown) Pixel der Welt. Auf sehr breiten Handys quer
   // wäre der Blick nach oben/unten sonst zu kurz, deshalb zeigt die kurze Seite immer mindestens 480 bzw. 520 Pixel (10–11 Kacheln)
@@ -565,6 +579,10 @@ function stepGame(dt){
   // In der Torjagd darf die Kamera weiter über den Rand, damit die Tore nicht unter der Anzeige oben verschwinden
   const hw=W/2/cam.scale,hh=H/2/cam.scale,mw=v.MW*T,mh=v.MH*T,pad=T*.5,padY=v.mode==='ball'?T*2.2:pad;
   cam.x=mw+2*pad<=2*hw?mw/2:clamp(cam.x,hw-pad,mw-hw+pad);cam.y=mh+2*padY<=2*hh?mh/2:clamp(cam.y,hh-padY,mh-hh+padY);
+  // Am Rand der Karte schaut die Kamera so weit darüber hinaus, dass die Figur im freien Bereich bleibt. Im Hochformat macht sie auch einen Bogen um den Super-Knopf
+  {const f=freeBox(),s=cam.scale;cam.y=clamp(cam.y,t.y-(f.b-H/2)/s,t.y-(f.t-H/2)/s);
+    if(touchMode&&W<=H){const y=(t.y-cam.y)*s+H/2;f.r+=(superBtn.x-superBtn.r-26*s-6-f.r)*clamp((y-superBtn.y+140)/80,0,1);f.l+=(inset.l+68+30*s-f.l)*clamp((inset.t+175-y)/60,0,1);}   // oben links stehen Pause und Emotes
+    cam.x=clamp(cam.x,t.x-(f.r-W/2)/s,t.x-(f.l-W/2)/s);}
   if(S.endAt&&performance.now()>=S.endAt){const r=S.result;S.endAt=null;showResult(r);}
 }
 function drawGame(time){
@@ -601,7 +619,7 @@ function startOffline(opt={}){
   if(MODES[mode].coop)players=[me,...botPlayers(2,0,taken,usedB)];   // Bosskampf: alle in einem Team
   else if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
   else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
-  const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme||pickTheme()});
+  const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:opt.theme||pickTheme(),special:!!P.special});
   beginGame(w,w.units.find(u=>u.pid==='me'),'offline',localActs(w));
 }
 const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},emote(i){w.emote(this.me,i);}});
@@ -763,7 +781,7 @@ function renderLobby(){
   const list=$('plist');list.textContent='';list.classList.toggle('teams',!!MODES[m].teams&&!MODES[m].coop);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
-  $('lModeShort').textContent=[teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?P.settings.lvl:L.lvl||'?':''),th?worldName(th):''].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
+  $('lModeShort').textContent=[teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?P.settings.lvl:L.lvl||'?':''),th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
   const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
   for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
     if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
@@ -776,7 +794,7 @@ function renderLobby(){
   $('lStatus').textContent=why||(host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':fill?'Freie Plätze bekommen Bots.':'Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
 }
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:P.settings.lvl,th:P.world,fill:L.fill,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:P.settings.lvl,th:P.world,sp:P.special?1:0,fill:L.fill,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
 function autoTeam(){if(MODES[L.mode].coop)return 0;const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 function reteam(){const c=[0,0];for(const p of L.players){if(!MODES[L.mode].teams||MODES[L.mode].coop){p.team=0;continue;}if(c[p.team]>=3||p.team===undefined)p.team=c[0]<=c[1]?0:1;c[p.team]++;}
@@ -895,11 +913,8 @@ function hostMsg(pid,m){
   }
   if(!S||S.kind!=='host')return;
   const u=S.uOf[pid];if(!u)return;const w=S.view;
-  // Schüsse und Supers tragen eine Nummer (n). ff: Vorsprung für die Kugeln, damit der Gast trotz Leitung dort trifft, wo er hinzielt (höchstens 160 ms)
-  const net=()=>{const n=m.n|0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<70;return n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};};
   if(m.t==='i'){if((m.q|0)<=(u.lq||0))return;u.lq=m.q|0;w.applyRemote(u,+m.x||0,+m.y||0,(+m.a||0)/100,m.ep|0,+m.mx||0,+m.my||0);}
-  else if(m.t==='f'){w.attack(u,+m.a||0,+m.x||0,+m.y||0,net());u.sq=m.n|0;}
-  else if(m.t==='S'){w.superAtk(u,+m.a||0,+m.x||0,+m.y||0,net());u.sq=m.n|0;}
+  else if(m.t==='f'||m.t==='S'||m.t==='J')w.remoteAct(u,m);   // Schuss, Super, Sprungpilz oder Mondtor
   else if(m.t==='e')w.emote(u,m.i|0);
 }
 function hostLeave(pid,silent){
@@ -911,7 +926,7 @@ function hostLeave(pid,silent){
 }
 const tellWho=u=>{if(L)L.net.broadcast({t:'who',id:u.id,name:u.name,isBot:u.isBot,rk:u.rk});};   // Namensschild bei allen ändern
 function startMsg(w,u,how){
-  return{t:'start',how,you:u.id,mode:w.mode,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
+  return{t:'start',how,you:u.id,mode:w.mode,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),sp:w.spNet(),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
     roster:w.units.map(x=>({id:x.id,name:x.name,type:x.type,skin:x.skin,rk:x.rk,team:x.team,pid:x.pid,isBot:x.isBot,x:Math.round(x.x),y:Math.round(x.y)}))};
 }
 /* Jemand kommt mitten in der Runde: Er bekommt seine Figur zurück oder übernimmt einen Bot (im Team mit weniger echten Spielern) */
@@ -934,7 +949,7 @@ function hostStart(){
   else if(teams){const c=[0,0];humans.forEach(h=>c[h.team]++);
     players=[...humans,...bots(3-c[0],0,taken,usedB),...bots(3-c[1],1,taken,usedB)];}
   else{players=[...humans,...bots(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
-  const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:pickTheme()});
+  const w=new AC.World(mode,players,{lvl:P.settings.lvl,theme:pickTheme(),special:!!P.special});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host'){uOf[u.pid]=u;u.tok=(L.players.find(p=>p.pid===u.pid)||{}).tok;u.lastRemote=4;}
   for(const pid in uOf)L.net.send(pid,startMsg(w,uOf[pid]));
   beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,pendEv:[],pendTC:[],
@@ -970,7 +985,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){toast(OLD_VER,6000);$('fStatus').textContent=OLD_VER;closeRoom();return;}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.fill=m.fill===0?0:1;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
@@ -1018,6 +1033,8 @@ function clientStep(dt){
     const aim=currentAim();if(aim)me.ang=aim.a;else if(Math.hypot(mx,my)>.1)me.ang=Math.atan2(my,mx);
     if(mouse.down&&!touchMode&&me.ammo>=1&&!carrying()&&now-(S.lastAuto||0)>340){S.lastAuto=now;doFire(mouseAim());}}
   else if(!me.dash)me.ctrl.mx=me.ctrl.my=0;
+  const spot=v.spotOf(me);if(spot>=0)L.net.send('host',{t:'J',n:v.goSpot(spot),k:spot});   // auf einen Sprungpilz oder in ein Mondtor gelaufen
+  if(v.out.length)fx.process(v.out.splice(0),v,me,Audio);
   S.sendT-=dt;if(S.sendT<=.004){S.sendT=Math.max(-.02,S.sendT)+1/30;L.net.fast('host',{t:'i',q:++S.q,x:Math.round(me.x),y:Math.round(me.y),a:Math.round(me.ang*100),ep:me.ep,mx:+me.ctrl.mx.toFixed(2),my:+me.ctrl.my.toFixed(2)});}
   S.pingT-=dt;if(S.pingT<=0){S.pingT=.6;L.net.fast('host',{t:'p',c:now});}
   S.noteT=(S.noteT||0)-dt;if(S.noteT<=0){S.noteT=5;roomNote({code:L.code,t:Date.now()});}

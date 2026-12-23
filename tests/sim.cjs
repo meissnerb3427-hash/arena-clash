@@ -1,6 +1,6 @@
 // Headless-Test der Spiellogik: simuliert Bot-Matches in allen Modi.
 // Aufruf: node tests/sim.cjs
-require('../data.js'); require('../world.js'); require('../boss.js');
+require('../data.js'); require('../world.js'); require('../boss.js'); require('../special.js');
 const AC = globalThis.AC;
 let fail = 0;
 for (const mode of AC.MODE_KEYS) {

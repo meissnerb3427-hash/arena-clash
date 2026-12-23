@@ -1,27 +1,31 @@
 // Mehrspieler ohne Browser: ein Gastgeber (World) und ein Gast (ClientView) an einer nachgestellten, schlechten Leitung. Läuft mit eigener Uhr, also schneller als in Echtzeit.
 // Prüft, dass sich der Gast flüssig und direkt anfühlt. Aufruf: node tests/lag.cjs [alt]   („alt“: Kugeln ohne Vorsprung, zum Vergleich der Trefferquote)
-require('../data.js'); require('../rewards.js'); require('../world.js'); require('../boss.js'); require('../client.js');
+require('../data.js'); require('../rewards.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../client.js');
 const AC = globalThis.AC, BR = AC.BRAWLERS; let fail = 0;
 const noFF = process.argv[2] === 'alt';
 const seedRandom = s => { Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; };
 const bad = (ok, msg) => { if (!ok) { console.error('  FEHLER:', msg); fail++; } };
 
-function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, secs = 40, seed = 5, lvl = 5 }) {
+function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, secs = 40, seed = 5, lvl = 5, theme, spots = false, cactus = false }) {
   seedRandom(seed);
   const ps = [{ name: 'Host', brawler: 'frost', team: 0, pid: 'host' }, { name: 'Gast', brawler, team: 0, pid: 'g', remote: true }];
   for (let i = 0; i < 4; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i * 3 + seed) % 16], team: i < 1 ? 0 : 1, isBot: true });
-  const w = new AC.World(mode, ps, { lvl }), gu = w.units[1]; gu.lastRemote = 4; w.units[0].isBot = true;
+  const w = new AC.World(mode, ps, { lvl, theme }), gu = w.units[1]; gu.lastRemote = 4; w.units[0].isBot = true;
   let T = 0; const q = [];   // Nachrichten unterwegs: [Ankunft, an, Nachricht]
   const due = { h: 0, g: 0 };
   const safe = (to, m) => { const at = Math.max(due[to], T + lag + Math.random() * jit + (Math.random() * 100 < loss ? 120 + lag * 2 : 0)); due[to] = at; q.push([at, to, JSON.parse(JSON.stringify(m))]); };
   const fast = (to, m) => { if (Math.random() * 100 >= loss) q.push([T + lag + Math.random() * jit, to, JSON.parse(JSON.stringify(m))]); };
-  const v = new AC.ClientView({ mode, MW: w.MW, MH: w.MH, map: Array.from(w.map), theme: w.theme, mn: '', gs: w.gasStart, gd: w.gasDur, you: gu.id, tm: 0,
+  const v = new AC.ClientView({ mode, MW: w.MW, MH: w.MH, map: Array.from(w.map), sp: w.spNet(), theme: w.theme, mn: '', gs: w.gasStart, gd: w.gasDur, you: gu.id, tm: 0,
     roster: w.units.map(u => ({ id: u.id, name: u.name, type: u.type, team: u.team, pid: u.pid, isBot: u.isBot, x: Math.round(u.x), y: Math.round(u.y) })) }, () => T);
-  const me = v.me, st = { shots: 0, supers: 0, late: 0, ammoUp: 0, supBack: 0, takes: 0, dmg: 0, jerkG: [0, 0], jerkH: [0, 0], bul: [0, 0, 0], ownJump: 0, step: [], forced: 0 };
+  const me = v.me, st = { shots: 0, supers: 0, late: 0, ammoUp: 0, supBack: 0, takes: 0, dmg: 0, jerkG: [0, 0], jerkH: [0, 0], bul: [0, 0, 0], ownJump: 0, step: [], forced: 0, spots: 0, refused: 0, airOff: 0, ice: 0, grown: 0, beside: 0 };
   // Tatsächliche Übernahmen der Gastgeber-Position zählen (außer nach Tod, Betäubung, Rückstoß)
   const take = v.take.bind(v); v.take = (o, a) => { const d = Math.hypot(o.x - a[1], o.y - a[2]); if (o.alive && wasAlive && !o.stun && d > 6 && T > 1500) { st.takes++; st.step.push(Math.round(d)); if (process.env.LOG) console.log('   zurück', brawler, 't', (T / 1000).toFixed(1), 'd', d.toFixed(0), 'ep', o.ep, '->', a[12], 'flags', a[9], 'offen', JSON.stringify(v.pend), 'moved', o.moved); } take(o, a); };
   let wasAlive = true;
   const trueEp = { n: 0 }; const knock = w.knock.bind(w); w.knock = (u, ...r) => { if (u === gu) trueEp.n++; knock(u, ...r); };
+  { const at = w.attack, sp = w.remoteSpot; w.attack = function (u, ...r) { const ok = at.call(this, u, ...r); if (u === gu && !ok) { rejected++; if (process.env.LOG) console.log('   Schuss abgelehnt', brawler, 'lebt', gu.alive, 'betäubt', w.time < gu.stunUntil, 'Munition', gu.ammo.toFixed(2)); } return ok; };
+    w.remoteSpot = function (u, k) { const ok = sp.call(this, u, k); if (!ok) { st.refused++; if (process.env.LOG) console.log('   Sprung abgelehnt, lebt', gu.alive, 'betäubt', w.time < gu.stunUntil); }
+      if (ok && cactus) { const p = w.sp.list[k], i = Math.floor(p.ly / AC.T) * w.MW + Math.floor(p.lx / AC.T); if (w.map[i] !== 5) { w.tempWalls.push({ i, prev: w.map[i], until: w.time + 7 }); w.setTile(i, 5); st.grown++; } }   // während des Flugs wächst dort eine Kaktuswand
+      return ok; }; }
   let rejected = 0, snapT = 0, sendT = 0, pingT = 0, seq = 0, mvT = 0, dir = [0, 0], fireT = 0, sq = 0; const lastH = {}, lastG = {}, lastB = new Map(); let prevAmmo = 3, pings = [];
   const jerk = (last, id, x, y, dt, acc, skip) => { const l = last[id]; if (l && !skip) { const vx = (x - l.x) / dt, vy = (y - l.y) / dt; if (l.vx !== undefined && Math.hypot(vx, vy) < 700) { acc[0] += (vx - l.vx) ** 2 + (vy - l.vy) ** 2; acc[1]++; } last[id] = { x, y, vx, vy }; } else last[id] = { x, y }; };
   const dt = 1 / 60; let nextH = 0, nextG = 7;
@@ -31,7 +35,7 @@ function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, s
       if (to === 'h') {
         if (m.t === 'i') { if (m.q > sq) { sq = m.q; w.applyRemote(gu, m.x, m.y, m.a / 100, m.ep, m.mx, m.my); } }
         else if (m.t === 'p') fast('g', { t: 'P', c: m.c });
-        else { const net = { n: m.n, id: gu.id, ff: noFF ? 0 : Math.min(160, m.d) / 1000, x: m.px, y: m.py }; if (m.t === 'f') { if (!w.attack(gu, m.a, m.x, m.y, net)) { rejected++; if (process.env.LOG) console.log('   abgelehnt', brawler, 'lebt', gu.alive, 'betäubt', w.time < gu.stunUntil, 'Sprung', !!gu.dash, 'Munition', gu.ammo.toFixed(2)); } } else w.superAtk(gu, m.a, m.x, m.y, net); gu.sq = m.n; }
+        else { if (noFF) m.d = 0; w.remoteAct(gu, m); }
       } else if (m.t === 's') { wasAlive = me.alive; v.apply(m); if (v.pend.some(p => p.sup) && me.sup > 0) st.supBack++; }
       else if (m.t === 'v') v.tiles(m.tc); else if (m.t === 'P') { pings.push(T - m.c); if (pings.length > 9) pings.shift(); v.rtt = pings.slice().sort((a, b) => a - b)[pings.length >> 1]; } }
     if (T === nextH) { nextH += 1000 / 60; w.update(dt); const ev = w.events.splice(0), tc = w.tileChanges.splice(0); for (const e of ev) if (e.k === 'dmg' && e.s === gu.id) st.dmg += e.v;
@@ -40,7 +44,14 @@ function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, s
     if (T === nextG) { nextG += 1000 / 60; v.tick(dt);
       // Gast: läuft in wechselnde Richtungen und schießt auf das, was er sieht (mit Vorhalt für die Flugzeit)
       mvT -= dt; if (mvT <= 0) { mvT = .4 + Math.random() * .8; const a = Math.random() * 6.28; dir = Math.random() < .15 ? [0, 0] : [Math.cos(a), Math.sin(a)]; }
-      const free = v.stepMe(dir[0], dir[1], dt);
+      // Welten-Test: läuft immer wieder zum nächsten Sprungpilz oder Mondtor (Weg über die Wegsuche des Gastgebers)
+      if (spots && v.sp.list.length && me.alive && T % 5000 < 4000) { let b = null, bd = 1e9; const C = AC.T, tx = Math.floor(me.x / C), ty = Math.floor(me.y / C);
+        for (const p of v.sp.list) { const f = w.flow(Math.floor(p.x / C), Math.floor(p.y / C))[ty * w.MW + tx], d = f < 0 ? 1e8 : f; if (d < bd && Math.hypot(p.x - me.x, p.y - me.y) > (me.spLock ? 70 : 0)) { bd = d; b = p; } }
+        if (b) { const f = w.flow(Math.floor(b.x / C), Math.floor(b.y / C)); let q = [b.x, b.y]; if (bd > 1) { let m = 1e9; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = f[(ty + dy) * w.MW + tx + dx]; if (n >= 0 && n < m) { m = n; q = [(tx + dx + .5) * C, (ty + dy + .5) * C]; } } } const l = Math.hypot(q[0] - me.x, q[1] - me.y) || 1; dir = [(q[0] - me.x) / l, (q[1] - me.y) / l]; mvT = .3; } }
+      const flew = me.air, free = v.stepMe(dir[0], dir[1], dt), spot = v.spotOf(me);
+      if (flew && !me.air && me.alive && v.sp.k === 'jump' && Math.min(...v.sp.list.map(p => Math.hypot(p.lx - me.x, p.ly - me.y))) > 9) st.beside++;
+      if (spot >= 0) { safe('h', { t: 'J', n: v.goSpot(spot), k: spot }); st.spots++; } v.out.length = 0;
+      if (me.alive && v.tileAt(me.x, me.y) === AC.TILE.ice) st.ice++;
       let tgt = null, bd = BR[brawler].range * .95; for (const u of v.units) if (u.alive && u.team !== me.team && v.visibleTo(u, me)) { const d = Math.hypot(u.x - me.x, u.y - me.y); if (d < bd) { bd = d; tgt = u; } }
       fireT -= dt; const busy = !free || !tgt || fireT > 0;
       if (!busy && me.sup >= 1) { const a = +Math.atan2(tgt.y - me.y, tgt.x - me.x).toFixed(3), n = v.act({ sup: 1 }); safe('h', { t: 'S', n, a, x: tgt.x, y: tgt.y, px: Math.round(me.x), py: Math.round(me.y), d: v.delay }); me.sup = 0; if (v.canPredict()) v.predict(n, a, tgt.x, tgt.y, true); st.supers++; fireT = .5; }
@@ -98,5 +109,18 @@ for (const [name, net] of nets) {
   const s = { hits: 0, unfair: 0, jump: 0, frames: 0, mid: 0, p95: 0 }, N = 5, all = new Set(); for (let i = 0; i < N; i++) { const r = playBoss({ ...net, seed: 21 + i * 13 }); for (const k of ['hits', 'unfair', 'jump', 'frames']) s[k] += r[k]; s.mid += r.mid / N; s.p95 += r.p95 / N; r.states.forEach(x => all.add(x)); }
   console.log(`${name.padEnd(10)} Boss: beim Gast ${s.mid.toFixed(0)} Punkte neben der echten Stelle (95 %: ${s.p95.toFixed(0)}) · ${s.jump} Sprünge in ${s.frames} Bildern · ${s.hits} Treffer, davon unfair ${s.unfair}`);
   bad(s.hits > 15, 'Boss trifft den Gast kaum, Test sagt nichts aus'); bad(s.unfair <= s.hits * .06, 'Boss trifft, obwohl der Gast ausgewichen war'); bad(s.jump / s.frames < .003, 'Boss springt beim Gast'); bad(s.mid < 14, 'Boss steht beim Gast an der falschen Stelle'); for (const x of AC.BOSS.states) bad(all.has(x), 'Gast sieht den Zustand ' + x + ' nie');
+}
+/* Welten mit Besonderheit: Der Gast rutscht über Eis, läuft durch Wind, springt mit Pilzen und geht durch Mondtore. Er darf dabei nicht zurückgesetzt werden */
+for (const [name, net] of nets) {
+  const o = [];
+  for (const theme of AC.THEME_KEYS) { const s = { takes: 0, spots: 0, refused: 0, knocks: 0, ice: 0 }, steps = [];
+    for (let i = 0; i < 3; i++) { const r = play({ ...net, theme, spots: true, brawler: heroes[(i * 2 + AC.THEME_KEYS.indexOf(theme)) % 6], seed: 41 + i * 9, secs: 30 }); for (const k in s) s[k] += r[k]; steps.push(...r.step); }
+    o.push(AC.SPECIALS[theme].name + (s.spots ? ' ' + s.spots + '×' : '') + (s.refused ? ' (' + s.refused + ' abgelehnt)' : '') + ' zurück ' + s.takes);
+    if (AC.SPECIALS[theme].k === 'jump' || AC.SPECIALS[theme].k === 'gate') bad(s.spots >= 4, theme + ': der Gast springt kaum, Test sagt nichts aus');
+    if (theme === 'snow') bad(s.ice > 30, 'Gast ist kaum auf dem Eis'); bad(s.refused <= 1 + s.spots * .15, theme + ': Sprünge werden abgelehnt');
+    bad(s.takes <= s.knocks + 3 + s.refused, theme + ' ' + name + ': Gast ' + s.takes + '× zurückgesetzt (' + steps.join(', ') + ')'); }
+  const k = { grown: 0, beside: 0, takes: 0, knocks: 0, refused: 0 }; for (let i = 0; i < 2; i++) { const r = play({ ...net, theme: 'meadow', spots: true, cactus: true, brawler: heroes[i * 3], seed: 77 + i * 9, secs: 30 }); for (const q in k) k[q] += r[q]; }
+  bad(k.grown >= 4, 'Kaktus wächst kaum auf der Landestelle, Test sagt nichts aus'); bad(!k.beside, name + ': Gast landet ' + k.beside + '× neben der Stelle, weil dort eine Kaktuswand steht'); bad(k.takes <= k.knocks + 2 + k.refused, name + ': Gast nach der Landung auf einem Kaktus ' + k.takes + '× zurückgesetzt');
+  console.log(name.padEnd(10) + ' Welten: ' + o.join(' · ') + ' · Landung auf Kaktus ' + k.grown + '×, daneben ' + k.beside + ', zurück ' + k.takes);
 }
 console.log(fail ? fail + ' Fehler' : 'Mehrspieler-Leitung ok'); process.exit(fail ? 1 : 0);

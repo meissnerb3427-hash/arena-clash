@@ -33,7 +33,18 @@ Alle zusammen gegen **König Groll**, einen wandelnden Felsen mit Kristallkrone.
 - Tippe auf dem Startbildschirm auf deine Trophäen, dann siehst du deine Statistik: Siege je Modus, Rekorde, Spielzeit und alle Ränge.
 
 ## Welten
-Auf der Seite *Spielmodus* suchst du oben die Welt aus: Wiese, Winter, Wüste und so weiter, oder jedes Mal eine andere (Zufall).
+Auf der Seite *Spielmodus* suchst du oben die Welt aus, oder du lässt jedes Mal eine andere kommen (Zufall). Jede Welt hat etwas Eigenes:
+
+| Welt | Das ist besonders |
+|---|---|
+| Wiese | **Sprungpilze** tragen dich über Mauern. Der gestrichelte Kreis zeigt, wo du landest. In der Luft kann dich niemand treffen. |
+| Wüste | **Pulverfässer** explodieren, wenn man sie trifft, und verletzen nur die Gegner des Schützen. Nach einer Weile steht wieder eins da. |
+| Winter | **Glatteis**: Du bist etwas schneller, rutschst aber nach. Auch der Ball gleitet weiter. |
+| Herbst | **Windbahnen** schieben dich in Pfeilrichtung an. Mit dem Wind bist du viel schneller, dagegen langsamer. |
+| Nacht | **Mondtore** bringen dich auf die andere Seite der Karte, zum Tor mit demselben Zeichen (Mond oder Stern). |
+| Vulkan | **Feuerregen**: Ab und zu grollt es, dann fallen glühende Brocken. Die roten Kreise zeigen vorher, wohin. |
+
+Im selben Fenster schaltest du die *Extras* aus, wenn du lieber ohne spielst.
 
 ## Trainingsplatz
 Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Auswahl probierst du jeden Brawler aus, auch gesperrte. Dort stehen Puppen, die stillhalten, laufen, sich verstecken oder werfen, und oben siehst du deinen Schaden pro Sekunde. Wer zum ersten Mal spielt, lernt dort in drei kurzen Schritten die Steuerung.

@@ -40,6 +40,10 @@ export const brain = () => {
       for (const l of v.lobs) if (l.team !== me.team && l.k * l.dur > .3) push(l.x1, l.y1, l.rad + 35);
       const down = v.units.filter(d => d.team === me.team && !d.alive).sort((p, q) => dist(me.x, me.y, p.x, p.y) - dist(me.x, me.y, q.x, q.y))[0];
       if (down && !goal && me.hp > me.maxHp * .3) { goal = { x: down.x, y: down.y }; why = 'retten'; } }
+    // Besonderheiten der Welten: aus den roten Kreisen von Feuerregen und brennenden Fässern herauslaufen (nach kurzer Reaktionszeit)
+    else if (v.sp && !me.air) { const push = (x, y, r) => { const dx = me.x - x, dy = me.y - y, d = Math.hypot(dx, dy) || 1; if (d < r) { ax += dx / d; ay += dy / d; } };
+      for (const l of v.lobs) if (l.kind === 'ember' && l.k * l.dur > .3) push(l.x1, l.y1, l.rad + 28);
+      if (v.kegs instanceof Map) for (const [i, f] of v.kegs) if (f.team !== me.team && f.t - v.time < A.SPX.keg.fuse - .2) push(i % v.MW * T + T / 2, Math.floor(i / v.MW) * T + T / 2, A.SPX.keg.r + 28); }
     if (!goal) { goal = tg ? tg : { x: cx, y: cy }; why = tg ? 'Gegner' : 'Mitte'; }
     // Laufrichtung über das Wegfeld (wie man um Wände herumläuft)
     let mx = goal.x - me.x, my = goal.y - me.y;
@@ -60,7 +64,8 @@ export const brain = () => {
     if (iCarry) { const gy = me.team === 0 ? T * .4 : v.MH * T - T * .4; aimAt = { x: cx, y: gy }; fire = dist(me.x, me.y, cx, gy) < 460; }
     else if (tg && !(goal.box && !fight)) { const d = td, tt = lob ? .55 + d / 1400 : d / (b.bulletSpeed || 1000); aimAt = { x: tg.x + (tg.vx || 0) * tt * .8, y: tg.y + (tg.vy || 0) * tt * .8 };
       const clear = lob || v.los(me.x, me.y, tg.x, tg.y); fire = d < range * .95 && clear && me.ammo >= 1;
-      const sr = A.AIM[me.type] && A.AIM[me.type].s ? (A.AIM[me.type].s.r || range) : range; sup = me.sup >= 1 && d < Math.max(160, sr * .9) && (clear || lob); }
+      const sr = A.AIM[me.type] && A.AIM[me.type].s ? (A.AIM[me.type].s.r || range) : range; sup = me.sup >= 1 && d < Math.max(160, sr * .9) && (clear || lob);
+      const kg = v.sp && v.sp.k === 'keg' && v.kegShot && me.ammo >= 1 && v.kegShot(me, tg, range * .95); if (kg) { aimAt = kg; fire = true; } }   // Gegner neben einem Fass: aufs Fass schießen
     else if (goal.box) { aimAt = goal; fire = dist(me.x, me.y, goal.x, goal.y) < range * .9 && me.ammo >= 1 && (lob || (v.losBox || v.los).call(v, me.x, me.y, goal.x, goal.y)); }
     if (aimAt) { const s = scr(aimAt.x, aimAt.y); o.aim = [Math.round(Math.max(2, Math.min(iw - 2, s.sx))), Math.round(Math.max(2, Math.min(ih - 2, s.sy)))]; }
     o.fire = fire; o.doSup = sup; { const p = scr(me.x, me.y); o.ps = [Math.round(p.sx), Math.round(p.sy)]; } if (aimAt) { o.aimW = [aimAt.x - me.x, aimAt.y - me.y]; } o.close = tg ? td < range * .45 : false; o.tg = tg ? { id: tg.id, d: Math.round(td), type: tg.type } : null;

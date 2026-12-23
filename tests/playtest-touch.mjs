@@ -38,7 +38,7 @@ async function alsGast() {
   await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
 }
 await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
-await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(() => { window.__ac.P.seen.tut = 1; });   // ohne Einführung gleich in die Runde
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(w => { window.__ac.P.seen.tut = 1; if (w) window.__ac.setP({ world: w }); }, process.env.WELT || '');   // ohne Einführung gleich in die Runde
 await pg.waitForTimeout(500);
 await pg.screenshot({ path: OUT + '01-start.png' });
 if (await pg.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none')) { log('Hinweis „Handy drehen“ sichtbar → „Trotzdem spielen“'); await pg.tap('#rotOk'); await pg.waitForTimeout(250); }

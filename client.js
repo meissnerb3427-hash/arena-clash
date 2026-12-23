@@ -60,6 +60,8 @@ class ClientView{
     this.fly=new Map();this.flyL=new Map();        // fremde Geschosse und Würfe nach Kennung
     this.pred=new Map();this.predL=new Map();      // eigene, sofort gezeigte
     this.pend=[];this.actN=0;                      // eigene Aktionen, die der Gastgeber noch nicht bestätigt hat
+    this.sp=AC.spFrom(m.sp);                       // Besonderheit der Welt (special.js)
+    this.out=[];                                   // eigene Ereignisse für die Effekte (Sprungpilz, Mondtor)
     this.sim=makeSim(this);
   }
   unitById(id){return this.byId.get(id)||null;}
@@ -81,6 +83,13 @@ class ClientView{
     if(sup&&me.invis){const p=this.pend.find(q=>q.n===n);if(p)p.vanish=true;}
     s.zones.length=0;this.keep();
     return s.events.splice(0).map(e=>{e.o=0;return e;});
+  }
+  /* Eigener Sprung mit einem Pilz oder Schritt durch ein Mondtor: sofort zeigen. Gibt die Nummer der Aktion für den Gastgeber zurück */
+  ev(k,o){o.k=k;o.own=1;this.out.push(o);}
+  goSpot(k){
+    const me=this.me,n=this.act({move:true});this.useSpot(me,k);me.moved=true;me.ox=me.oy=0;
+    if(me.air){me.ld=me.dash;me.dash=true;}
+    return n;
   }
   predictKick(a,power){
     const me=this.me,B=this.ball,sp=power?AC.BALL.power:AC.BALL.kick;let x=me.x+Math.cos(a)*18,y=me.y+Math.sin(a)*18;if(this.ballSolid(x,y)){x=me.x;y=me.y;}
@@ -124,31 +133,31 @@ class ClientView{
     const hostDash=o.dash;
     if(!o.alive||!was||o.stun){this.take(o,a);return;}
     if(o.ld){o.dash=true;return;}                                          // eigener Sprung läuft noch
-    if((sup&&sup.move)||(o.moved&&hostDash)){o.dash=false;return;}         // Gastgeber hinkt noch hinterher
-    o.moved=false;if(a[12]!==o.ep||hostDash||dist(o.x,o.y,a[1],a[2])>170)this.take(o,a);
+    if(this.pend.some(p=>p.move)||(o.moved&&hostDash)){o.dash=false;return;}   // Gastgeber hinkt noch hinterher
+    o.moved=o.air=false;if(a[12]!==o.ep||hostDash||dist(o.x,o.y,a[1],a[2])>170)this.take(o,a);
   }
   /* Position des Gastgebers übernehmen. ox/oy gleichen kleine Sprünge in der Anzeige aus */
   take(o,a){
-    const dx=o.x-a[1],dy=o.y-a[2];o.ld=null;o.moved=false;o.x=a[1];o.y=a[2];o.ep=a[12];
+    const dx=o.x-a[1],dy=o.y-a[2];o.ld=null;o.moved=false;o.air=o.alive&&!!(a[9]&8192);o.x=a[1];o.y=a[2];o.ep=a[12];if(o.alive&&!o.air)this.tread(o);
     if(o.alive&&Math.hypot(dx,dy)<130){o.ox=(o.ox||0)+dx;o.oy=(o.oy||0)+dy;}else o.ox=o.oy=0;
   }
   applyUnit(o,a,rt,was){
-    const h=o.h,t=this.clock.t,p0=h.length&&was&&o.alive?this.sample(h,t,o.r):null;
+    const h=o.h,t=this.clock.t,p0=h.length&&was&&o.alive?this.sample(h,t,o):null;
     if(!was&&o.alive)h.length=0;
-    h.push([rt,a[1],a[2],a[3]/100]);if(h.length>24)h.shift();
+    h.push([rt,a[1],a[2],a[3]/100,!!(a[9]&8192)]);if(h.length>24)h.shift();   // das fünfte: fliegt gerade mit einem Sprungpilz
     o.ep=a[12];
-    if(p0){const p1=this.sample(h,t,o.r),dx=p0[0]-p1[0],dy=p0[1]-p1[1];if(Math.hypot(dx,dy)<130){o.ex+=dx;o.ey+=dy;}else o.ex=o.ey=0;}   // nach einer Lücke geschätzt und danebengelegen: weich zurück
+    if(p0){const p1=this.sample(h,t,o),dx=p0[0]-p1[0],dy=p0[1]-p1[1];if(Math.hypot(dx,dy)<130){o.ex+=dx;o.ey+=dy;}else o.ex=o.ey=0;}   // nach einer Lücke geschätzt und danebengelegen: weich zurück
     else o.ex=o.ey=0;
   }
-  /* Ort und Blickrichtung zur Zeit t: zwischen zwei Schnappschüssen, bei Lücken höchstens 130 ms weiter geradeaus */
-  sample(h,t,r=20){
+  /* Ort, Blickrichtung und „in der Luft“ zur Zeit t: zwischen zwei Schnappschüssen, bei Lücken höchstens 130 ms weiter geradeaus */
+  sample(h,t,o){
     const n=h.length,l=h[n-1];
-    if(t>=l[0]||n===1){const p=h[n-2],d=Math.min(Math.max(0,t-l[0]),130);if(!p||!d||dist(p[1],p[2],l[1],l[2])>150)return[l[1],l[2],l[3]];
-      const k=d/Math.max(16,l[0]-p[0]),q={x:l[1]+(l[1]-p[1])*k,y:l[2]+(l[2]-p[2])*k,r};this.collide(q);return[q.x,q.y,l[3]];}
+    if(t>=l[0]||n===1){const p=h[n-2],d=Math.min(Math.max(0,t-l[0]),130);if(!p||!d||dist(p[1],p[2],l[1],l[2])>150)return[l[1],l[2],l[3],l[4]];
+      const k=d/Math.max(16,l[0]-p[0]),q={x:l[1]+(l[1]-p[1])*k,y:l[2]+(l[2]-p[2])*k,r:o.r};if(!l[4])this.collide(q);return[q.x,q.y,l[3],l[4]];}
     for(let i=n-1;i>0;i--){const a=h[i-1],b=h[i];if(t<a[0])continue;
-      if(dist(a[1],a[2],b[1],b[2])>150)return[a[1],a[2],a[3]];             // Teleport: nicht dazwischen herumrutschen
-      const k=(t-a[0])/(b[0]-a[0]),da=Math.atan2(Math.sin(b[3]-a[3]),Math.cos(b[3]-a[3]));return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+da*k];}
-    return[h[0][1],h[0][2],h[0][3]];
+      if(dist(a[1],a[2],b[1],b[2])>150)return[a[1],a[2],a[3],a[4]];             // Teleport: nicht dazwischen herumrutschen
+      const k=(t-a[0])/(b[0]-a[0]),da=Math.atan2(Math.sin(b[3]-a[3]),Math.cos(b[3]-a[3]));return[a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,a[3]+da*k,b[4]];}
+    return[h[0][1],h[0][2],h[0][3],h[0][4]];
   }
   setBullets(list,base){
     const me=this.me,s=this.sim,seen=new Set();
@@ -193,7 +202,7 @@ class ClientView{
     this.time+=dt;if(this.timeLeft>0)this.timeLeft-=dt;if(this.countdown)this.countdown.left=Math.max(0,this.countdown.left-dt);if(this.hold)this.hold.left-=dt;
     this.clock.tick(dt,now);const t=this.clock.t,fade=Math.exp(-dt*12);
     for(const o of this.units){o.flash=Math.max(0,o.flash-dt);if(o===me||!o.h.length)continue;
-      const p=this.sample(o.h,t,o.r),ox=o.x,oy=o.y;o.ex*=fade;o.ey*=fade;o.x=p[0]+o.ex;o.y=p[1]+o.ey;o.ang=p[2];
+      const p=this.sample(o.h,t,o),ox=o.x,oy=o.y;o.ex*=fade;o.ey*=fade;o.x=p[0]+o.ex;o.y=p[1]+o.ey;o.ang=p[2];o.air=o.alive&&p[3];
       if(dt>0){o.vx=(o.x-ox)/dt;o.vy=(o.y-oy)/dt;if(Math.hypot(o.vx,o.vy)>40)o.walk+=dt*14;}}
     // eigene Salven (z. B. Flora, Rex) laufen weiter
     s.time+=dt;for(let i=s.sched.length-1;i>=0;i--){const q=s.sched[i];if(s.time<q.at)continue;s.sched.splice(i,1);if(me.alive&&!me.stun){s.ctx=q.c||null;q.fn();s.ctx=null;}}
@@ -258,11 +267,12 @@ class ClientView{
   stepMe(mx,my,dt){
     const me=this.me;if(me.ox||me.oy){const k=Math.exp(-dt*14);me.ox*=k;me.oy*=k;}
     if(!me.alive||me.stun){me.vx=me.vy=0;return false;}
-    if(me.ld){const d=me.ld;me.x+=d.vx*dt;me.y+=d.vy*dt;this.collide(me);me.walk+=dt*30;d.t-=dt;if(d.t<=0){me.ld=null;me.dash=false;me.ep++;}return false;}
+    if(me.ld&&me.ld.fly){if(AC.flyStep(me.ld,me,dt)){me.ld=null;me.dash=me.air=false;me.vx=me.vy=0;me.ep++;this.tread(me);this.collide(me);this.ev('land',{id:me.id,x:me.x,y:me.y});}return false;}
+    if(me.ld){const d=me.ld;this.shove(me,d.vx*dt,d.vy*dt);me.walk+=dt*30;d.t-=dt;if(d.t<=0){me.ld=null;me.dash=false;me.ep++;}return false;}
     if(me.dash)return false;
     me.ctrl.mx=mx;me.ctrl.my=my;this.moveUnit(me,mx,my,dt);me.inBush=this.tileAt(me.x,me.y)===2||this.inSmoke(me);return true;
   }
 }
-for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','moveUnit','ballSolid','rollBall','bossBlock'])ClientView.prototype[k]=W[k];
+for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','tread','shove','moveUnit','ballSolid','rollBall','bossBlock','slide','spotOf','spotOpen','useSpot'])ClientView.prototype[k]=W[k];
 AC.ClientView=ClientView;AC.NetClock=NetClock;
 })();

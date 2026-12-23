@@ -1,4 +1,4 @@
-// Touch-Test: Laufen, Zielen, Schießen, Super und Emotes mit echten Fingern (hoch und quer, zwei Geräte gleichzeitig).
+// Touch-Test: Laufen, Zielen, Schießen, Super und Emotes mit echten Fingern (hoch und quer), und die eigene Figur bleibt am Kartenrand frei zu sehen.
 // Aufruf: npm run touch
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -11,7 +11,7 @@ const run = async dev => {
   const ctx = await browser.newContext({ ...devices[dev], defaultBrowserType: undefined }), pg = await ctx.newPage(), errs = [];
   const ok = (n, c, x = '') => { console.log((c ? 'OK    ' : 'FEHLER'), dev.padEnd(20), n, x); if (!c) fail++; };
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } })));
+  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', special: 0, seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } })));
   await pg.goto(`http://localhost:${PORT}/index.html`); await pg.waitForFunction(() => window.__ac);
   await pg.evaluate(() => { if (getComputedStyle(document.getElementById('rotate')).display !== 'none') document.getElementById('rotOk').click(); });
   await pg.tap('#playBtn'); await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view.time > .3);
@@ -39,8 +39,18 @@ const run = async dev => {
   const emo = await pg.evaluate(() => { const r = document.getElementById('emoBtn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await down(2, emo); await up(2); await pg.waitForTimeout(80); ok('Emote-Tafel beim Laufen öffnen', await pg.evaluate(() => document.getElementById('emoPanel').classList.contains('on')));
   await up(0); await pg.waitForTimeout(120); a = await st(); await pg.waitForTimeout(150); b = await st(); ok('Losgelassen = steht', Math.abs(b.x - a.x) < 2);
+  // Kamera: Auch in den Ecken der Karte liegt die eigene Figur nicht unter Super-Knopf, Pause, Emotes oder Punktestand
+  const eck = await pg.evaluate(() => { const v = __ac.S.view, me = __ac.S.me, u = __ac.ui, c = __ac.cam, w = v.MW * 48, h = v.MH * 48, bad = [], R = ['pauseBtn', 'emoBtn'].map(i => document.getElementById(i).getBoundingClientRect());
+    for (const [n, fx, fy] of [['links oben', 0, 0], ['oben', .5, 0], ['rechts oben', 1, 0], ['links', 0, .5], ['rechts', 1, .5], ['links unten', 0, 1], ['unten', .5, 1], ['rechts unten', 1, 1]]) {
+      me.x = 72 + (w - 144) * fx; me.y = 72 + (h - 144) * fy; __ac.step(80); const s = c.scale, x = (me.x - c.x) * s + innerWidth / 2, y = (me.y - c.y) * s + innerHeight / 2, no = t => bad.push(n + ' ' + t + ' (' + Math.round(x) + ',' + Math.round(y) + ')');
+      if (Math.hypot(x - u.superBtn.x, y - u.superBtn.y) < u.superBtn.r + 20 * s) no('unter dem Super-Knopf');
+      if (R.some(r => x > r.left - 14 * s && x < r.right + 14 * s && y > r.top - 14 * s && y < r.bottom + 20 * s)) no('unter Pause/Emotes');
+      if (y - 50 * s < 50) no('unter dem Punktestand'); if (x < 30 || x > innerWidth - 30 || y > innerHeight - 30) no('außerhalb');
+      for (const k of ['moveHome', 'aimHome']) if (Math.hypot(x - u[k].x, y - u[k].y) < 28) no('unter dem Daumen'); }
+    return bad; });
+  ok('Figur am Kartenrand frei zu sehen', !eck.length, eck.join(' | '));
   ok('Keine Fehler im Browser', !errs.length, errs.join(' | '));
   await ctx.close();
 };
-try { await Promise.all([run('iPhone 13'), run('iPhone SE landscape'), run('Pixel 7 landscape')]); } finally { await browser.close(); srv.close(); }
+try { await Promise.all([run('iPhone 13'), run('iPhone SE'), run('iPhone SE landscape'), run('Pixel 7 landscape')]); } finally { await browser.close(); srv.close(); }
 if (fail) { console.error(fail + ' Fehler'); process.exit(1); } console.log('Alle Touch-Prüfungen ok');
