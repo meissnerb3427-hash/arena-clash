@@ -1,5 +1,6 @@
 package de.meiss.arenaclash;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -15,6 +16,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SpielPlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // Auch neben dem Kameraloch zeichnen statt eines schwarzen Streifens. Das Spiel hält seine Knöpfe davon fern (env(safe-area-inset-…)).
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
         hideBars();
         // Zurück-Taste und Zurück-Wischen: Das Spiel entscheidet (acBack in main.js: Pause, Fenster schließen, im Menü zurück). Auf dem Startbildschirm geht die App in den Hintergrund.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

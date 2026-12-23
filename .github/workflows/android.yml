@@ -57,8 +57,12 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        android: ['34', '36']   # 34: alte WebView (Chrome 113), wie auf Handys ohne Updates
     env:
-      ABBILD: system-images;android-34;google_apis;x86_64
+      ABBILD: system-images;android-${{ matrix.android }};google_apis;x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +75,7 @@ jobs:
           npm install --no-audit --no-fund & python3 -m pip install --quiet --break-system-packages pillow &
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ABBILD" > /dev/null
           wait
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-(3[5-9]|4)[^ ]*google_apis[^ ]*x86_64' | sort -u
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Android starten
         run: |
@@ -89,7 +94,7 @@ jobs:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: Bilder, path: test-output/app/, if-no-files-found: ignore }
+        with: { name: 'Bilder-Android-${{ matrix.android }}', path: test-output/app/, if-no-files-found: ignore }
 
   veroeffentlichen:
     needs: pruefen

@@ -14,7 +14,7 @@ async function speichern(){
 }
 self.addEventListener('install',e=>{e.waitUntil(speichern().then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-const gespeichert=r=>caches.open(VERSION).then(c=>c.match(r,{ignoreSearch:true}));
+const gespeichert=r=>caches.match(r,{ignoreSearch:true,cacheName:VERSION});   // nicht caches.open: Das legte den Speicher einer alten Fassung nach dem Wechsel leer wieder an
 const alt=new Set();   // Seiten, die mit der gespeicherten Fassung laufen: Sie bekommen auch alle weiteren Dateien von dort
 /* Die Seite selbst: Antwortet das Netz 4 Sekunden lang nicht (oder gar nicht), startet die gespeicherte Fassung */
 function seite(e){

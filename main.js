@@ -33,7 +33,7 @@ const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music
 const isUnlocked=k=>!!P.settings.all||P.trophies>=BR[k].unlock;
 const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
 
-let touchMode=matchMedia('(pointer:coarse)').matches,rotDismissed=false;
+let touchMode=!!window.Capacitor||matchMedia('(pointer:coarse)').matches,rotDismissed=false;
 /* ================= UI-Helfer ================= */
 let screen='home';const navStack=[];
 const MENU_SCREENS=['home','brawlers','modes','friends','lobby','stats'];   // hier läuft die Menü-Musik

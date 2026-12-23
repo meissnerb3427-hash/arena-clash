@@ -16,7 +16,8 @@ GAME = ['index.html', 'data.js', 'rewards.js', 'world.js', 'boss.js', 'special.j
         'lilita-one.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
 FOLDERS = ['app/www/', 'app/android/app/src/main/assets/public/']   # dieselben Spieldateien liegen in beiden Ordnern
 MAIN = 'app/android/app/src/main/'
-APP = {'MainActivity.java': MAIN + 'java/de/meiss/arenaclash/', 'SpielPlugin.java': MAIN + 'java/de/meiss/arenaclash/', 'AndroidManifest.xml': MAIN}   # tools/android/: hier ändern, nicht in der ZIP
+APP = {'MainActivity.java': [MAIN + 'java/de/meiss/arenaclash/'], 'SpielPlugin.java': [MAIN + 'java/de/meiss/arenaclash/'], 'AndroidManifest.xml': [MAIN], 'styles.xml': [MAIN + 'res/values/'],
+       'capacitor.config.json': ['app/', MAIN + 'assets/']}        # tools/android/: hier ändern, nicht in der ZIP
 KEEP = {'cordova.js', 'cordova_plugins.js'}                         # gehört zu Capacitor
 
 version_code = lambda v: sum(int(x) * k for x, k in zip(v.split('.'), (10000, 100, 1)))
@@ -28,8 +29,10 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         folder = next((f for f in FOLDERS if n.startswith(f) and n != f), None)
         if folder and n[len(folder):] not in KEEP:
             continue                                                # alte Spieldateien weglassen, neue kommen unten dazu
-        if n in {folder + f for f, folder in APP.items()}:
+        if n in {folder + f for f, folders in APP.items() for folder in folders}:
             continue
+        if re.search(r'/res/drawable[^/]*/(splash\.png)?$', n) and not n.endswith(('/drawable/', '/drawable-v24/')):
+            continue                                                # weißes Startbild aus der Vorlage, siehe styles.xml
         data = old.read(n)
         if n == 'app/android/app/build.gradle':                     # steht am Handy unter „App-Info“, und Android erkennt daran, was neuer ist
             text, k = re.subn(r'versionCode \d+\n(\s*)versionName "[^"]*"', rf'versionCode {version_code(version)}\n\1versionName "{version}"', data.decode('utf-8'), count=1)
@@ -44,7 +47,7 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
             j['version'] = version
             data = (json.dumps(j, indent=2, ensure_ascii=False) + '\n').encode('utf-8')
         new.writestr(it, data)
-    for f, ziele in [(f, FOLDERS) for f in GAME] + [('tools/android/' + f, [z]) for f, z in APP.items()]:
+    for f, ziele in [(f, FOLDERS) for f in GAME] + [('tools/android/' + f, z) for f, z in APP.items()]:
         with open(os.path.join(ROOT, f), 'rb') as h:
             body = h.read()
         for folder in ziele:
