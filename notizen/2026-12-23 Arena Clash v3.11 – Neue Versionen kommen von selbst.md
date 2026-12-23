@@ -29,6 +29,9 @@ Der Wunsch war: jeden Morgen ein Update, und immer die neueste Version haben. Ei
 - Die Zurück-Taste und das Zurück-Wischen machen jetzt Pause, schließen Fenster oder gehen im Menü zurück. Vorher war das ganze Spiel weg.
 - Die App vibriert (die Erlaubnis dafür fehlte), öffnet das Teilen-Menü des Handys und nimmt Einladungslinks direkt an.
 - Einladungen, die aus der App verschickt wurden, führten vorher ins Leere. Behoben.
+- Beim Start erscheint die Spielfigur auf dunklem Violett statt einer weißen Vorlage. Das Spiel füllt den ganzen Bildschirm, auch neben dem Kameraloch, ohne dass etwas darunter verschwindet.
+- Liegt das Spiel im Hintergrund, schläft auch die Tonausgabe. Das spart Akku.
+- Beim allerersten Start zeigt Android einmal seinen eigenen Hinweis zum Vollbild. Einmal bestätigen, dann kommt er nicht wieder.
 
 ### Karten
 - Auf jeder achten Karte war ein Bereich zugemauert, manchmal ein Sechstel der Fläche. Wer mit dem Blitzsprung hineingeriet, saß fest. Jetzt sind alle Bereiche verbunden.
@@ -41,7 +44,7 @@ Der Wunsch war: jeden Morgen ein Update, und immer die neueste Version haben. Ei
 - Ablauf einer Veröffentlichung: Neuigkeiten in `AC.NEWS` eintragen → `python3 tools/release.py <Nummer>` → alle Tests (`npm run all`) → Arbeitszweig → `main`.
 
 ## Wie es geprüft wurde
-- GitHub baut die App jetzt nicht nur, sondern startet sie danach auf einem Android (Emulator) und spielt sie durch: laufen mit dem Finger, Zurück-Taste, Teilen-Menü, Einladungslink, Selbst-Aktualisierung. Erst wenn alles klappt, wird sie veröffentlicht.
+- GitHub baut die App jetzt nicht nur, sondern startet sie danach auf zwei nachgestellten Handys (Android 14 und 17) und spielt sie durch: laufen mit dem Finger, Zurück-Taste, Teilen-Menü, Einladungslink, Selbst-Aktualisierung. Erst wenn alles klappt, wird sie veröffentlicht.
 - Alle Testreihen laufen mit einem Befehl nebeneinander. Neu sind `update.mjs`, `version.cjs` und `app.mjs`.
 
 ## Was ich gelernt habe
@@ -49,6 +52,8 @@ Der Wunsch war: jeden Morgen ein Update, und immer die neueste Version haben. Ei
 - **Ein Selbst-Update braucht einen Rückweg.** Der Teil, der startet, muss winzig sein und darf sich nie auf den Rest verlassen.
 - **Ein Test, der selten scheitert, hat meistens recht.** „Nachtwelt nicht erreichbar“ kam einmal in Hunderten Karten, und dahinter steckte ein echter Fehler, den es seit der ersten Version gab. Nicht noch einmal starten und hoffen, sondern zählen, wie oft es passiert.
 - Umgekehrt war der zweite Fehlschlag ein Fehler im Test: Er verlangte einen Zustand, den es in der Runde zufällig gar nicht gab.
+- **Auch das Messgerät verändert die Messung.** Solange das Testprogramm an der App hängt, gilt sie für Android als sichtbar. Dadurch sah es so aus, als merke das Spiel den Hintergrund nicht. Erst getrennt gemessen stimmt das Ergebnis.
+- **Fünf Fehler, eine Ursache:** Der Hinweis „Vollbild“ von Android lag über dem Spiel und schluckte jede Berührung. Ein Foto vom Bildschirm hat das sofort gezeigt, die Meldungen allein nicht.
 
 ## Ideen für später
 - Spielmodus „Zufall“ (jede Runde ein anderer, auch mit Freunden), zweite Fähigkeit je Brawler (Gadgets), zweiter Boss, Bestenliste
