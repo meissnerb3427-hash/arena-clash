@@ -38,12 +38,12 @@ AC.mvpOf=function(res){
    Punkte gehen nie verloren, und ein Rang macht nicht stärker. Eine Runde bringt auf Stufe 4 im Schnitt etwa 14 Punkte: Bronze nach 2 bis 3 Runden, Gold nach etwa 18, Meister nach gut 100 */
 AC.RANKS=[
   {name:'Neuling', at:0},
-  {name:'Bronze',  at:30,  coins:20},
-  {name:'Silber',  at:100, coins:40},
-  {name:'Gold',    at:250, look:4},
-  {name:'Platin',  at:500, coins:100},
-  {name:'Diamant', at:900, coins:150},
-  {name:'Meister', at:1500,coins:300,look:5}
+  {name:'Bronze',  at:30,  coins:20, chest:'holz'},
+  {name:'Silber',  at:100, coins:40, chest:'silber'},
+  {name:'Gold',    at:250, look:4,   chest:'silber'},
+  {name:'Platin',  at:500, coins:100,chest:'gold'},
+  {name:'Diamant', at:900, coins:150,chest:'gold'},
+  {name:'Meister', at:1500,coins:300,look:5,chest:'kristall'}
 ];
 AC.RANK_PTS={win:12,draw:8,loss:6,place:[12,10,8,6,5,4],boss:4,kill:1,killMax:8,best:3};   // boss: bei einer Niederlage zusätzlich je nach Schaden am Boss
 AC.rankAt=p=>AC.RANKS.reduce((r,x,i)=>p>=x.at?i:r,0);
@@ -200,7 +200,25 @@ AC.SKINS={
     S('Drachenritter',P2,['#3fae5a','#124a22','#b8f0c4'],{'#d62a2a':'#ff8a2f','#7a0e0e':'#a03a00','#eef2f8':'#ffe9a0','#8a94a8':'#c08a1a','#4a5266':'#6a4500','#5b6fa8':'#1f6b3a','#8a9cd6':'#4aa868'})],
   stachel:[
     S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034','rgba(20,80,20,.45)':'rgba(130,30,80,.4)'}),
-    S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})]
+    S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})],
+  hein:[
+    S('Südsee-Hein',P1,['#ff7f5c','#8a2a14','#ffd0bd'],{'#ffcf33':'#f0dca8','#8a5f00':'#8a6a3a','#d99a00':'#c9a86a','#c9d4e2':'#a86a2a','#fbfdff':'#e0a05a','#9fb0c4':'#8a5216','#e8402f':'#2fae9a'}),
+    S('Kapitän Hein',P2,['#33437a','#101a3a','#9aa9dc'],{'#ffcf33':'#f7f9ff','#8a5f00':'#22305e','#d99a00':'#c9a227','#c9d4e2':'#4a3020','#fbfdff':'#8a5a34','#9fb0c4':'#4a2a12','#b57a3c':'#c9a227','#4a2a12':'#4a3208'})],
+  buddel:[
+    S('Goldgräber',P1,['#dba53f','#6b4310','#ffe6a8'],{'#e5432f':'#7a5230','#7a1408':'#3a2410','#fff':'#ffd23a','#cfd8e6':'#ffd97a','#4a5266':'#8a5a00'}),
+    S('Schneemaulwurf',P2,['#eaf1fa','#7f90b0','#ffffff'],{'#e5432f':'#2f7ad6','#7a1408':'#123a7a','#1f1a24':'#1a4a8a','#cfd8e6':'#bdeaff','#4a5266':'#3a8ac0'})],
+  kiwi:[
+    S('Goldkiwi',P1,['#e3b04a','#7a4a10','#fff0c2'],{'#6b4420':'#b07a20','#8fd63f':'#ffd83a','#f3f9d0':'#fffbe0','#8a6230':'#c98a2a','#ffb02e':'#ff6a3a','#3f86ff':'#fff3a0','#1c3f86':'#7a2410'}),
+    S('Papagei',P2,['#ef4a3c','#7a1410','#ffc0b4'],{'#6b4420':'#2f6fe0','#f6e2ae':'#4a5266','#8a6428':'#1a1f2c','#8fd63f':'#3fc8e6','#f3f9d0':'#eafcff','#8a6230':'#ffd23a','#3f2a10':'#8a5a00','#ffb02e':'#4fe07a','#1c3f86':'#0f4a2a'})],
+  buh:[
+    S('Mondschein',P1,['#a6d8ff','#2f5f9a','#f2faff'],{'#6a45d8':'#1f4a9a','#a78bff':'#4a86e0','#2b1f55':'#0f2a55','#35c8ff':'#ffd23a','#eafcff':'#fffbe0','#4a3a63':'#2a3a5a'}),
+    S('Kürbisgeist',P2,['#ff9d3d','#8a3f08','#ffe0b0'],{'#6a45d8':'#3d9a3a','#a78bff':'#7fd65a','#efe8ff':'#e6ffd0','#2b1f55':'#4a1a00','#35c8ff':'#8aff4a','#eafcff':'#f4ffd8','#4a3a63':'#3a2410'})],
+  kasimir:[
+    S('Smaragdzauber',P1,['#2fae6a','#0f4a2a','#c2f5d5'],{'#2a2038':'#12382a','#0d0814':'#061a10','#ff3b5c':'#ffd23a','#2a1836':'#12382a','#0f0816':'#061a10','#e0304f':'#3fdc8a','#ffd23a':'#fff6b0'}),
+    S('Silberzauber',P2,['#b4bfd6','#414c6a','#f6f9ff'],{'#2a2038':'#f2f5fb','#0d0814':'#5a6684','#ff3b5c':'#7a5cf0','#2a1836':'#e2e8f4','#0f0816':'#5a6684','#e0304f':'#7a5cf0','#2a0d18':'#5a6684','#ffd23a':'#7a5cf0','#7a4a00':'#2a1a6a'})],
+  plopp:[
+    S('Schleim-Plopp',P1,['#a4dd3c','#42610a','#eaffb8'],{'#f6f8ff':'#ff9ae0','#8a93c0':'#a03a86','#3a0f55':'#2a3f08','#4fe07a':'#ff5fc8','#7dffa0':'#ffd0f0','#ffb02e':'#8a5cff','#7a4500':'#3a1f8a'}),
+    S('Feuerforscher',P2,['#ff7a3c','#7a2608','#ffd2b0'],{'#f6f8ff':'#ffe14d','#8a93c0':'#c96a08','#3a0f55':'#4a1405','#4fe07a':'#3fc8ff','#7dffa0':'#c8f4ff','#ffb02e':'#4a4a52','#7a4500':'#1a1a20','#ffffff':'#3a3340'})]
 };
 AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;AC.SKIN_PARTY=6;
 for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}},

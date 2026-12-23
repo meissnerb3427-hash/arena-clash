@@ -1,6 +1,6 @@
 // Tricks (trick.js): Tut jeder genau das, was sein Text sagt? Pausen, wann es nicht geht, Ball, Busch, Boss und Bots.
 // Aufruf: node tests/tricks.cjs   (Gast und Gastgeber prüft tests/lag.cjs)
-globalThis.window = globalThis; for (const f of ['data', 'rewards', 'world', 'boss', 'special', 'trick']) require('../' + f + '.js');
+globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick']) require('../' + f + '.js');
 const AC = globalThis.AC, assert = require('assert'), T = AC.T, TR = AC.TRICKS, K = AC.BRAWLER_KEYS, BR = AC.BRAWLERS, DT = 1 / 60, dist = (a, b) => AC.dist(a.x, a.y, b.x, b.y);
 let fail = 0; const ok = (t, s) => console.log('ok  ' + t + (s ? ': ' + s : ''));
 const test = (name, f) => { try { ok(name, f()); } catch (e) { fail++; console.error('FEHLER ' + name + ': ' + (e.stack || e).split('\n').slice(0, 3).join(' | ')); } };
@@ -87,6 +87,31 @@ const EINZELN = {
   },
   stachel() {
     const p = platz('stachel'), { w, u, g, m } = p; assert(p.los()); p.lauf(1); near(g.maxHp - g.hp, TR.stachel.dps, TR.stachel.dps * .26, 'Schaden je Sekunde'); assert(g.slow && !m.slow && !u.slow, 'nur Gegner werden langsamer'); assert.equal(m.hp, m.maxHp); p.lauf(TR.stachel.keep); assert(!w.zones.length);
+  },
+  hein() {
+    const p = platz('hein'), { w, u, g, m } = p, x = g.x; assert(p.los()); assert.equal(g.maxHp - g.hp, TR.hein.dmg); assert.equal(m.hp, m.maxHp, 'Mitspieler'); g.ctrl.mx = 1; m.ctrl.mx = -1; p.lauf(TR.hein.hold - .1); near(g.x, x, 1, 'hängt fest'); assert(m.x < p.X - 150, 'Mitspieler läuft weiter');
+    assert.equal(w.attack(g, Math.PI, u.x, u.y), false, 'kann im Netz nicht schießen'); p.lauf(.5); assert(g.x > x + 30, 'kommt wieder frei'); const q = platz('hein'); stell(q.w, q.g, q.X + 260, q.Y); q.los(); assert.equal(q.g.hp, q.g.maxHp, 'zu weit weg');
+  },
+  buddel() {
+    const p = platz('buddel'), { w, u, g, m } = p, F = () => w.zones.filter(z => z.kind === 'pit'); assert(p.los()); stell(w, u, p.X, p.Y - 200); stell(w, g, p.X, p.Y); p.lauf(TR.buddel.arm - .15); assert.equal(g.hp, g.maxHp, 'erst nach kurzer Zeit scharf'); const ev = p.lauf(.3); assert.equal(g.maxHp - g.hp, TR.buddel.dmg); assert(ev.some(e => e.k === 'snap') && !F().length); assert(g.stun, 'steckt fest'); p.lauf(TR.buddel.hold); assert(!g.stun);
+    stell(w, g, p.X, p.Y + 400); for (let i = 0; i < 4; i++) { u.trT = 0; stell(w, u, p.X + i * 90, p.Y); assert(p.los()); p.lauf(.1); } assert.equal(F().length, TR.buddel.max, 'höchstens zwei'); stell(w, m, F()[0].x, F()[0].y); p.lauf(1.5); assert.equal(F().length, TR.buddel.max, 'das eigene Team fällt nicht hinein'); p.lauf(TR.buddel.keep); assert(!F().length);
+  },
+  kiwi() {
+    const p = platz('kiwi'), { w, u, g, m } = p, x = g.x; w.shoot(g, Math.PI, 'pellet', 700, 400, 600); w.shoot(m, Math.PI, 'pellet', 700, 400, 600); assert(p.los()); assert(g.x - x > 50, 'weggeschoben'); near(m.x, p.X - 100, 1, 'Mitspieler'); p.lauf(.05); assert.deepEqual(w.bullets.map(b => b.team), [0], 'nur Schüsse der Gegner sind weg'); p.lauf(.5); assert.equal(u.hp, u.maxHp); assert.equal(g.hp, g.maxHp);
+  },
+  buh() {
+    const p = platz('buh'), { w, u, g, m } = p; stell(w, m, p.X, p.Y + 300); assert(p.los()); w.damage(u, 900, g); w.shoot(g, Math.PI, 'pellet', 700, 400, 600); p.lauf(.3); assert.equal(u.hp, u.maxHp, 'unverwundbar'); assert(w.bullets.length === 1 && w.bullets[0].x < u.x - 20, 'der Schuss fliegt durch ihn hindurch'); assert.equal(w.attack(u, 0, u.x + 90, u.y), false, 'kann nicht angreifen'); const x = u.x; p.lauf(.5, () => { u.ctrl.mx = 1; }); u.ctrl.mx = 0; assert(u.x > x + 50, 'kann laufen');
+    p.lauf(TR.buh.sec - .7); assert(!u.ghost); w.damage(u, 100, g); assert.equal(u.maxHp - u.hp, 100, 'danach trifft es wieder');
+  },
+  kasimir() {
+    const n = [0, 0, 0, 0]; for (let i = 0; i < 150; i++) { const p = platz('kasimir'), { u } = p; if (i % 3) { u.hp = 1000; u.ammo = 1; } assert(p.los()); const e = p.w.events.find(e => e.k === 'luck'); n[e.i]++; if (!(i % 3)) assert(e.i > 1, 'zieht nichts, was er nicht brauchen kann');
+      if (e.i === 0) assert.equal(u.hp, 1000 + TR.kasimir.heal); else if (e.i === 1) assert.equal(u.ammo, 3); else { p.lauf(.1); assert(e.i === 2 ? u.haste : u.guard); p.lauf(e.i === 2 ? TR.kasimir.fast : TR.kasimir.guard); assert(!u.haste && !u.guard); } }
+    assert(n.every(v => v > 8), 'jede Karte kommt vor: ' + n);
+    const gast = [0, 0, 0, 0]; for (let n = 1; n <= 80; n++) { const { w, u } = platz('kasimir'); u.hp = 1000; u.ammo = 0; w.remoteAct(u, { t: 'K', n, a: 0, x: 0, y: 0, px: u.x, py: u.y, fe: u.fe }); const e = w.events.find(e => e.k === 'luck'); gast[e.i]++; if (n > 40) gast.lang = Math.max(gast.lang || 0, gast.z = e.i === gast.v ? gast.z + 1 : 1); gast.v = e.i; }
+    assert(gast.every(v => v > 8) && gast.lang < 7, 'auch ein Gast zieht gemischte Karten: ' + gast + ', höchstens ' + gast.lang + ' gleiche nacheinander');
+  },
+  plopp() {
+    const p = platz('plopp'), { w, u, g, m } = p; assert(p.los()); p.lauf(.1); assert(g.tiny && !m.tiny); w.damage(u, 1000, g); assert.equal(u.maxHp - u.hp, 500, 'halber Schaden'); u.hp = u.maxHp; p.lauf(TR.plopp.sec); assert(!g.tiny); w.damage(u, 1000, g); assert.equal(u.maxHp - u.hp, 1000); const q = platz('plopp'); stell(q.w, q.g, q.X + 300, q.Y); q.los(); assert(!q.g.tiny, 'zu weit weg');
   }
 };
 for (const k of K) test(BR[k].name + ' – ' + TR[k].name, () => { assert(EINZELN[k], 'Test fehlt'); EINZELN[k](); return BR[k].name + ' ' + TR[k].txt; });
@@ -100,7 +125,7 @@ test('Pause: danach dauert es genau so lange, wie angegeben', () => {
 });
 
 test('Wann es nicht geht: besiegt, betäubt, in der Luft, im Sprint, Runde vorbei', () => {
-  for (const k of K) for (const [was, f] of [['besiegt', (w, u) => w.die(u, null)], ['betäubt', (w, u) => { u.stunUntil = w.time + 1; }], ['in der Luft', (w, u) => { u.air = true; }], ['im Sprint', (w, u) => { u.dash = { vx: 0, vy: 0, t: 1, hit: new Set() }; }], ['vorbei', w => { w.over = true; }]]) {
+  for (const k of K) for (const [was, f] of [['besiegt', (w, u) => w.die(u, null)], ['betäubt', (w, u) => { u.stunUntil = w.time + 1; }], ['in der Luft', (w, u) => { u.air = true; }], ['im Sprint', (w, u) => { u.dash = { vx: 0, vy: 0, t: 1, hit: new Set() }; }], ['als Huhn', (w, u) => w.toHen(u, 1)], ['als Gespenst', (w, u) => { u.ghostUntil = w.time + 1; u.ghost = true; }], ['vorbei', w => { w.over = true; }]]) {
     const p = platz(k); p.u.hist = [[p.w.time - 2, p.u.x - 120, p.u.y]]; f(p.w, p.u); assert.equal(p.los(), false, k + ' ' + was); assert.equal(p.u.trN, 0);
   }
   const p = platz('gummi'); assert(p.los()); p.lauf(.1); p.w.die(p.u, p.g); assert(!p.u.rub); p.w.respawn(p.u); p.lauf(.1); assert(!p.u.rub, 'nach dem Einsteigen ist er weg'); assert(p.u.trT > p.w.time, 'die Pause läuft weiter');
@@ -112,12 +137,12 @@ test('Angriffs-Tricks verraten einen, die anderen nicht', () => {
 
 test('Mit dem Ball: wer springt, verliert ihn', () => {
   for (const k of K) {
-    const p = platz(k, { mode: 'ball' }), { w, u } = p; stell(w, p.g, p.X + 400, p.Y - 300); u.hist = [[w.time - 2, u.x - 120, u.y]]; const B = w.ball; B.x = u.x; B.y = u.y; B.vx = B.vy = 0; B.lock = 0; p.lauf(.2); assert.equal(B.carrier, u, k + ' hat den Ball'); u.hist = [[w.time - 2, u.x - 120, u.y]]; assert(p.los(), k); assert.equal(B.carrier === u, !TR[k].go, k);
+    const p = platz(k, { mode: 'ball' }), { w, u } = p; stell(w, p.g, p.X + 400, p.Y - 300); u.hist = [[w.time - 2, u.x - 120, u.y]]; const B = w.ball; B.x = u.x; B.y = u.y; B.vx = B.vy = 0; B.lock = 0; p.lauf(.2); assert.equal(B.carrier, u, k + ' hat den Ball'); u.hist = [[w.time - 2, u.x - 120, u.y]]; assert(p.los(), k); assert.equal(B.carrier === u, !TR[k].go && !TR[k].drop, k);
   }
 });
 
 test('Boss: lässt sich nicht verschieben, Schaden zählt, Eis hält alles ab', () => {
-  const kampf = k => { const w = new AC.World('boss', [k, 'rex', 'flora'].map((b, i) => ({ name: 'P' + i, brawler: b, team: 0 })), { lvl: 5 }); for (let i = 0; i < 60 * (AC.BOSS.intro + 1); i++) w.update(DT); const u = w.units[0], G = w.boss.u; u.shieldUntil = 0; u.hp = u.maxHp; w.events.length = 0; return { w, u, G, s: n => { for (let i = 0; i < n * 60; i++) w.update(DT); } }; };
+  const kampf = k => { const w = new AC.World('boss', [k, 'rex', 'flora'].map((b, i) => ({ name: 'P' + i, brawler: b, team: 0 })), { lvl: 5 }); for (let i = 0; i < 60 * (AC.BOSS.intro + 1); i++) w.update(DT); const u = w.units[0], G = w.boss.u; w.bossBot = () => {}; G.dash = null; u.shieldUntil = 0; u.hp = u.maxHp; w.events.length = 0; return { w, u, G, s: n => { for (let i = 0; i < n * 60; i++) w.update(DT); } }; };
   for (const k of ['brocken', 'wirbel']) { const { w, u, G } = kampf(k), hp = G.hp; stell(w, u, G.x, G.y + G.r + 60); const x = G.x, y = G.y; assert(w.trick(u, 0)); assert(G.x === x && G.y === y, k + ' verschiebt ihn'); if (k === 'brocken') assert(G.hp < hp); }
   { const { w, u, G, s } = kampf('bumm'), hp = G.hp; stell(w, u, G.x, G.y); assert(w.trick(u, 0)); stell(w, u, 80, w.MH * T - 90); s(1.2); assert(G.hp < hp, 'Knallfrosch'); }
   { const { w, u, s } = kampf('frost'); stell(w, u, w.MW * T / 2, w.MH * T - 200); assert(w.trick(u, 0)); w.damage(u, 5000, w.boss.u); assert.equal(u.hp, u.maxHp); }
@@ -127,12 +152,12 @@ test('Boss: lässt sich nicht verschieben, Schaden zählt, Eis hält alles ab', 
 test('Bots setzen jeden Trick ein, aber nicht ins Leere; Stufe 1 gar nicht', () => {
   const n = {}, zeit = {}, gut = {}, neben = {}; let s = 77; const alt = Math.random; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
   try {
-    for (let r = 0; r < 40; r++) {
-      const w = new AC.World(['bounty', 'gems', 'ball', 'zone', 'showdown'][r % 5], [...Array(6)].map((_, i) => ({ name: 'B' + i, brawler: K[(r * 6 + i) % 16], team: r % 5 === 4 ? i : i % 2, isBot: true })), { lvl: 7 });
-      const wirkt = { funke: () => 1, nova: () => 1, junkie: () => 1, mira: () => 1, bumm: () => 1, bollwerk: () => 1 };
+    for (let r = 0; r < 55; r++) {
+      const w = new AC.World(['bounty', 'gems', 'ball', 'zone', 'showdown'][r % 5], [...Array(6)].map((_, i) => ({ name: 'B' + i, brawler: K[(r * 6 + i) % K.length], team: r % 5 === 4 ? i : i % 2, isBot: true })), { lvl: 7 });
+      const wirkt = { funke: 1, nova: 1, junkie: 1, mira: 1, bumm: 1, bollwerk: 1, buddel: 1, kasimir: 1 };
       while (!w.over && w.time < 75) { w.update(DT);
-        for (const e of w.events) if (e.k === 'trick') { const u = w.units.find(o => o.id === e.id), da = r => w.units.some(o => o.alive && o.team !== u.team && dist(o, u) < r + 30); n[e.t] = (n[e.t] || 0) + 1;
-          const g = wirkt[e.t] ? 1 : e.t === 'volt' ? u.hp < u.maxHp : e.t === 'gummi' ? w.bullets.some(b => b.team !== u.team && dist(b, u) < 330) : e.t === 'frost' || e.t === 'rex' || e.t === 'flora' ? w.units.some(o => o.team === u.team && o.hp < o.maxHp) : da({ brocken: 165 + TR.brocken.push, glut: 340, wirbel: 270, schatten: 200, stachel: 215 }[e.t]); if (g) gut[e.t] = (gut[e.t] || 0) + 1; else neben[e.t] = (neben[e.t] || 0) + 1; }
+        for (const e of w.events) if (e.k === 'trick') { const u = w.units.find(o => o.id === e.id), da = r => w.units.some(o => (o.alive || w.events.some(q => q.k === 'die' && q.id === o.id)) && o.team !== u.team && dist(o, u) < r + 30); n[e.t] = (n[e.t] || 0) + 1;
+          const g = wirkt[e.t] ? 1 : e.t === 'volt' || e.t === 'buh' ? u.hp < u.maxHp : e.t === 'gummi' || e.t === 'kiwi' && w.events.some(q => q.k === 'spark') ? e.t === 'kiwi' || w.bullets.some(b => b.team !== u.team && dist(b, u) < 330) : e.t === 'frost' || e.t === 'rex' || e.t === 'flora' ? w.units.some(o => o.team === u.team && o.hp < o.maxHp) : da({ brocken: 165 + TR.brocken.push, glut: 340, wirbel: 270, schatten: 200, stachel: 215, hein: 175, kiwi: 310, plopp: 205 }[e.t]); if (g) gut[e.t] = (gut[e.t] || 0) + 1; else neben[e.t] = (neben[e.t] || 0) + 1; }
         w.events.length = 0; w.tileChanges.length = 0; }
       for (const u of w.units) zeit[u.type] = (zeit[u.type] || 0) + w.time;
     }

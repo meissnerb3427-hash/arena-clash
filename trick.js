@@ -10,7 +10,7 @@ const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC;
 const TR=AC.TRICKS,BR=AC.BRAWLERS,dist=AC.dist,R=Math.random,rd=Math.round,TAU=Math.PI*2;
 
 Object.assign(AC.World.prototype,{
-  trickReady(u){return !!TR[u.type]&&u.alive&&!u.air&&!u.dash&&!u.stun&&!(this.time<u.stunUntil)&&!this.over&&this.time>=(u.trT||0);},
+  trickReady(u){return !!TR[u.type]&&u.alive&&!u.air&&!u.dash&&!u.stun&&!u.hen&&!u.ghost&&!(this.time<u.henUntil)&&!(this.time<u.stunUntil)&&!this.over&&this.time>=(u.trT||0);},
   /* Richtung für Tricks, die einen wegbringen: wohin man gerade läuft. Wer steht, saust nach hinten weg (Nova) oder fliegt nach vorn (Mira) */
   trickDir(u){const c=u.ctrl;return Math.hypot(c.mx,c.my)>.15?Math.atan2(c.my,c.mx):u.type==='nova'?u.ang+Math.PI:u.ang;},
   /* Wohin bringt er einen? Mira: der weiteste freie Platz in dieser Richtung, wenn es sein muss etwas schräg. Volt: wo er vor ein paar Sekunden stand. null = geht gerade nicht */
@@ -38,8 +38,8 @@ Object.assign(AC.World.prototype,{
     if(K.go){
       const h=u.hist&&u.hist[0],frei=x!==undefined&&(u.type==='mira'?this.freeSpot(x,y,u.r)&&dist(u.x,u.y,x,y)<=K.max+50:u.type==='volt'&&!!h&&this.freeSpot(x,y,u.r-1)&&dist(h[1],h[2],x,y)<150);
       g=frei?{x,y}:this.trickGoal(u,a);if(!g)return false;   // Der Platz, den ein Gast ausgesucht hat, gilt, wenn er hier auch stimmt
-      if(this.ball&&this.ball.carrier===u)this.dropBall(u,60);   // mit dem Ball geht das nicht, sonst käme man an jeder Abwehr vorbei
     }
+    if((K.go||K.drop)&&this.ball&&this.ball.carrier===u)this.dropBall(u,60);   // mit dem Ball geht das nicht, sonst käme man an jeder Abwehr vorbei
     const X=rd(u.x),Y=rd(u.y);this.ev('trick',{id:u.id,t:u.type,x:X,y:Y});
     const near=(r,fn)=>{for(const o of this.enemiesOf(u)){const d=dist(o.x,o.y,u.x,u.y);if(d<r+o.r)fn(o,d,(o.x-u.x)/(d||1),(o.y-u.y)/(d||1));}};
     const zone=(kind,r,dur,o)=>this.zones.push(Object.assign({id:this.bid++,kind,x:u.x,y:u.y,r,until:t+dur,dur,team:u.team,owner:u,ch,dps:0,tick:0,f:1},o));
@@ -66,6 +66,16 @@ Object.assign(AC.World.prototype,{
       case 'bollwerk':this.ev('rally',{id:u.id,x:X,y:Y,r:K.r});
         for(const o of this.units)if(o.alive&&o.team===u.team&&(!this.self||o===u)&&dist(o.x,o.y,u.x,u.y)<K.r){o.hasteUntil=Math.max(o.hasteUntil||0,t+K.sec);o.haste=true;}break;
       case 'stachel':zone('thorns',K.r,K.keep,{dps:K.dps*m});break;
+      case 'hein':this.ev('net',{id:u.id,x:X,y:Y,r:K.r});near(K.r,o=>{this.damage(o,K.dmg*m,u,ch);if(o.alive&&o.npc!==2&&t>=(o.shieldUntil||0)){this.loseBall(o);o.stunUntil=Math.max(o.stunUntil||0,t+K.hold);}});this.hitTurretsIn(u.x,u.y,K.r,K.dmg*m,u);break;
+      case 'buddel':{const old=this.zones.filter(z=>z.kind==='pit'&&z.owner===u&&z.until>t);if(old.length>=K.max)old[0].until=t;
+        zone('pit',K.r,K.keep,{dmg:K.dmg*m,arm:t+K.arm});break;}
+      case 'kiwi':this.ev('gust',{id:u.id,x:X,y:Y,r:K.r});near(K.r,(o,d,dx,dy)=>this.knock(o,dx,dy,K.push*(1.2-.6*d/K.r)));
+        if(!this.self)for(const b of this.bullets)if(b.team!==u.team&&dist(b.x,b.y,u.x,u.y)<K.r){b.dead=true;this.ev('spark',{x:rd(b.x),y:rd(b.y)});}break;
+      case 'buh':u.ghostUntil=t+K.sec;u.ghost=true;u.burn=null;break;
+      case 'kasimir':{   // gezogen wird nur, was er gerade brauchen kann
+        const l=[];if(u.hp<u.maxHp*.93)l.push(0);if(u.ammo<(u.maxAmmo||3)-.9)l.push(1);l.push(2,3);const i=l[Math.floor(this.rnd()*l.length)];this.ev('luck',{id:u.id,x:X,y:Y,i});
+        if(i===0)this.heal(u,K.heal*m,null);else if(i===1)u.ammo=u.maxAmmo||3;else if(i===2){u.hasteUntil=Math.max(u.hasteUntil||0,t+K.fast);u.haste=true;}else{u.guardUntil=Math.max(u.guardUntil||0,t+K.guard);u.guard=true;}break;}
+      case 'plopp':this.ev('shrink',{id:u.id,x:X,y:Y,r:K.r});near(K.r,o=>{if(o.npc!==2&&t>=(o.shieldUntil||0)&&!this.self){o.tinyUntil=t+K.sec;o.tiny=true;o.bigUntil=0;o.big=false;}});break;
     }
   },
   /* Jedes Bild, bevor sich die Figuren bewegen */
@@ -85,16 +95,17 @@ Object.assign(AC.World.prototype,{
     const h=u.hist||(u.hist=[]),t=this.time;if(!h.length||t-h[h.length-1][0]>=.1)h.push([t,u.x,u.y]);
     while(h.length>1&&t-h[1][0]>=TR.volt.sec)h.shift();
   },
-  trickReset(u){u.rubUntil=u.iceUntil=u.trailUntil=0;u.rub=u.ice=u.trail=false;u.hist=null;},
+  trickReset(u){u.rubUntil=u.iceUntil=u.trailUntil=u.ghostUntil=u.henUntil=u.bigUntil=u.tinyUntil=0;u.rub=u.ice=u.trail=u.ghost=u.hen=u.big=u.tiny=u.scared=u.dig=false;u.hist=null;},
   /* Gummihaut: Das Geschoss dreht um und gehört jetzt ihm. Ohne tag erkennt ein Gast seine eigene Kugel nicht wieder, er bekommt sie als fremde neu */
   turnBack(b,u){
-    b.vx=-b.vx;b.vy=-b.vy;b.team=u.team;b.owner=u;b.ch=AC.SUPER_BACK;b.dmg*=TR.gummi.back;b.dist=0;b.skip=null;b.tag=undefined;if(b.hit)b.hit.clear();if(b.wob){b.bx=b.x;b.by=b.y;}
+    b.vx=-b.vx;b.vy=-b.vy;b.team=u.team;b.owner=u;b.ch=AC.SUPER_BACK;b.dmg*=TR.gummi.back;b.dist=0;b.skip=null;b.tag=undefined;b.back=0;b.ret=false;if(b.hit)b.hit.clear();if(b.wob){b.bx=b.x;b.by=b.y;}
     this.ev('boing',{id:u.id,x:rd(b.x),y:rd(b.y)});
   },
-  /* Knallfrosch: nach arm Sekunden scharf, knallt, sobald ein Gegner darauf tritt */
+  /* Fallen, nach arm Sekunden scharf: Der Knallfrosch knallt, sobald ein Gegner darauf tritt, in Buddels Grube fällt er hinein */
   frogStep(z){
     if(this.time<z.arm)return;
-    for(const u of this.units)if(u.alive&&!u.air&&u.team!==z.team&&dist(u.x,u.y,z.x,z.y)<z.r+u.r*.6){z.until=0;this.blast(z.x,z.y,TR.bumm.blast,z.dmg,z.owner,z.team,10,z.ch);return;}
+    for(const u of this.units)if(u.alive&&!u.air&&!u.ghost&&(u.npc!==2||z.kind!=='pit')&&u.team!==z.team&&dist(u.x,u.y,z.x,z.y)<z.r+u.r*(z.kind==='pit'?.1:.6)){z.until=0;
+      if(z.kind==='pit'){const K=TR.buddel;this.ev('snap',{id:u.id,x:rd(z.x),y:rd(z.y)});this.loseBall(u);this.damage(u,z.dmg,z.owner,z.ch);if(u.alive&&this.time>=u.shieldUntil&&!u.ice){this.knock(u,z.x-u.x,z.y-u.y,1);u.stunUntil=Math.max(u.stunUntil,this.time+K.hold);}return;}this.blast(z.x,z.y,TR.bumm.blast,z.dmg,z.owner,z.team,10,z.ch);return;}
   },
   /* Bots: Lohnt sich der Trick gerade? tg = Gegner oder null, mx,my = wohin der Bot läuft. Je nach Stufe wird das selten oder oft gefragt (useTrick in AC.BOT_ANCHORS) */
   botTrick(b,tg,mx,my){
@@ -119,6 +130,12 @@ Object.assign(AC.World.prototype,{
       case 'bumm':ok=d<340||!!this.hold&&dist(b.x,b.y,this.hold.x,this.hold.y)<this.hold.r*.7;break;
       case 'bollwerk':ok=d>rng&&d<rng*2.2||hp<.35&&d<rng*1.6||mates(K.r,o=>this.ball&&this.ball.carrier===o);break;
       case 'stachel':ok=near(200);break;
+      case 'hein':ok=near(K.r*.85);break;
+      case 'buddel':ok=d<300||!!this.hold&&dist(b.x,b.y,this.hold.x,this.hold.y)<this.hold.r*.7;break;
+      case 'kiwi':ok=d<150||this.bullets.filter(q=>q.team!==b.team&&dist(q.x,q.y,b.x,b.y)<K.r*.9).length>=2;break;
+      case 'buh':ok=!ball&&hp<.5&&hurt;break;
+      case 'kasimir':ok=d<rng*1.2&&(hp<.7||b.ammo<1)||hp<.45;break;
+      case 'plopp':ok=near(K.r*.9);break;
     }
     if(ok)this.trick(b,a);
   }

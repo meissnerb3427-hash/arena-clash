@@ -11,8 +11,8 @@ const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
 const LK={};AC.LOB_KINDS.forEach((s,i)=>LK[s]=i);
 const ZK={};AC.ZONE_KINDS.forEach((s,i)=>ZK[s]=i);
-const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE,TRAIN=AC.TRAIN,DUEL=AC.DUEL,BOSS=AC.BOSS,SPX=AC.SPX;
-const PRED_EV={spin:1,blink:1,vanish:1,boom:1,trick:1,slam:1,swirl:1,rally:1,rewind:1};   // zeigt ein Gast bei eigenen Aktionen schon selbst
+const BALL=AC.BALL,BR_=BALL.r,ZONE=AC.ZONE,TRAIN=AC.TRAIN,DUEL=AC.DUEL,BOSS=AC.BOSS,SPX=AC.SPX,MORPH=AC.MORPH;
+const PRED_EV={spin:1,blink:1,vanish:1,boom:1,trick:1,slam:1,swirl:1,rally:1,rewind:1,swipe:1,dig:1,boo:1,giant:1,net:1,gust:1,luck:1,shrink:1};   // zeigt ein Gast bei eigenen Aktionen schon selbst
 
 class World{
   constructor(mode,players,opts={}){
@@ -126,9 +126,9 @@ class World{
   /* Schaden pro Sekunde, gemittelt über die letzten 3 Sekunden */
   dps(){const h=this.hits;while(h.length&&this.time-h[0][0]>3)h.shift();let s=0;for(const x of h)s+=x[1];return Math.round(s/3);}
   /* Andere Figur an derselben Stelle ausprobieren, gleich mit vollem Super */
-  swap(u,type,skin=0){
+  swap(u,type,skin=0,lv=1){
     if(!u.alive)this.respawn(u);
-    u.type=type;u.skin=skin;u.hp=u.maxHp=BR[type].hp;u.ammo=u.maxAmmo=3;u.sup=1;u.dash=u.burn=null;u.stunUntil=u.slowUntil=u.shieldUntil=u.invisUntil=u.hasteUntil=u.guardUntil=u.trT=0;this.trickReset(u);u.lastAtk=u.lastHit=-9;
+    u.type=type;u.skin=skin;u.lv=AC.validLevel(lv);u.pw=AC.power(u.lv);u.cubes=0;u.air=false;u.hp=u.maxHp=Math.round(BR[type].hp*u.pw);u.ammo=u.maxAmmo=3;u.sup=1;u.dash=u.burn=null;u.stunUntil=u.slowUntil=u.shieldUntil=u.invisUntil=u.hasteUntil=u.guardUntil=u.trT=0;this.trickReset(u);u.lastAtk=u.lastHit=-9;
     this.sched=this.sched.filter(s=>s.u!==u);this.bullets=[];this.lobs=[];this.zones=[];this.turrets=[];this.hits=[];this.bestDps=0;this.pushed(u);this.ev('respawn',{id:u.id});
   }
 
@@ -190,18 +190,19 @@ class World{
 
   /* ---------- Einheiten ---------- */
   mkUnit(p,x,y){
-    const b=BR[p.brawler];
-    return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,rk:p.rk||0,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
-      x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp:b.hp,maxHp:b.hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
+    const b=BR[p.brawler],lv=AC.validLevel(p.lv||1),pw=AC.power(lv),hp=Math.round(b.hp*pw);   // pw: so viel mal Leben und Schaden bringt sein Level (progress.js)
+    return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,rk:p.rk||0,lv,pw,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
+      x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp,maxHp:hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
       trT:p.isBot?2+R()*6:0,trN:0,rubUntil:0,iceUntil:0,trailUntil:0,rub:false,ice:false,trail:false,hist:null,   // Trick (trick.js)
+      ghostUntil:0,henUntil:0,bigUntil:0,tinyUntil:0,ghost:false,hen:false,big:false,tiny:false,scared:false,dig:false,   // unverwundbares Gespenst, Huhn, Riese, geschrumpft, rennt erschrocken davon, gräbt sich durch
       kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,rev:0,revN:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
       ai:{tgt:null,goal:null,think:0,strafe:R()<.5?1:-1,stuckT:0,dir:0,react:this.bs.react0+R()*Math.min(1.5,this.bs.react0*.75),slowT:0,dodgeT:0,dodge:0,wander:null}};
   }
   unitById(id){for(const u of this.units)if(u.id===id)return u;return null;}
-  mult(u){return 1+.1*u.cubes;}
+  mult(u){return(1+.1*u.cubes)*u.pw;}
   ev(k,o){o.k=k;if(this.ctx&&PRED_EV[k])o.o=this.ctx.id;this.events.push(o);}
 
   collide(u){
@@ -219,7 +220,7 @@ class World{
   shove(u,dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/12));for(let i=0;i<n;i++){u.x+=dx/n;u.y+=dy/n;this.collide(u);}}
   moveUnit(u,mx,my,dt){
     const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
-    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.isBot&&this.bs?this.bs.speed:1);
+    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.hen?MORPH.hen.speed:1)*(u.isBot&&this.bs?this.bs.speed:1);
     if(this.sp&&this.sp.floor)this.slide(u,mx*sp,my*sp,dt);   // Glatteis und Wind (special.js)
     else{u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;if(this.boss)this.bossBlock(u);this.collide(u);}
     if(l>.1)u.walk+=dt*14;
@@ -268,7 +269,8 @@ class World{
   /* ---------- Kampf ---------- */
   // ch = Anteil, mit dem der Treffer den Super auflädt: 1 normaler Angriff, AC.SUPER_BACK bei Treffern aus einem Super, 0 Geschützturm
   damage(u,dmg,src,ch=1){
-    if(!u.alive||u.air||this.time<u.shieldUntil||this.over)return;   // air: fliegt gerade mit einem Sprungpilz
+    if(!u.alive||u.air||u.ghost||this.time<u.shieldUntil||this.over)return;   // air: fliegt oder gräbt gerade, ghost: Geisterform von Buh
+    if(src){if(src.big)dmg*=MORPH.big.dmg;if(src.tiny)dmg*=MORPH.tiny.dmg;}if(u.big)dmg*=MORPH.big.take;   // Riesentrank und Schrumpfpulver von Plopp
     // Bots treffen echte Spieler schwächer (je nach Bot-Stufe 25 % bis 100 %)
     if(src&&src.isBot&&!src.npc&&!u.isBot)dmg*=this.bs.dmg;
     else if(src&&src.isBot&&this.mode==='showdown')dmg*=DUEL;   // Bots untereinander: Duelle dauern länger, die Runde bleibt spannend
@@ -276,7 +278,7 @@ class World{
     if(u.npc===2){dmg=this.bossHurt(u,dmg);if(dmg<=0)return;}
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
-    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost*ch*(u.npc===2?BOSS.superCharge:1));src.dmgDone+=dmg;}
+    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*ch*(u.npc===2?BOSS.superCharge:1));src.dmgDone+=dmg;}
     if(this.hits&&src&&!src.isBot&&src!==u)this.hits.push([this.time,dmg]);
     if(u.hp<=0)this.die(u,src);
   }
@@ -284,7 +286,7 @@ class World{
     if(!u.alive||u.hp>=u.maxHp)return;
     const a=Math.min(amt,u.maxHp-u.hp);u.hp+=a;
     this.ev('heal',{id:u.id,v:Math.round(a)});
-    if(src&&src!==u)src.sup=Math.min(1,src.sup+a/BR[src.type].superCost*.6*ch);
+    if(src&&src!==u)src.sup=Math.min(1,src.sup+a/(BR[src.type].superCost*src.pw)*.6*ch);
   }
   die(u,src){
     if(u.wait){u.sq=u.wait[u.wait.length-1].n|0;u.wait=null;}
@@ -340,20 +342,22 @@ class World{
     if(this.map[i]===7){this.lightKeg(i,src);return;}   // Pulverfass (special.js)
     if(!this.boxHp.has(i))return;
     const hp=this.boxHp.get(i)-dmg,x=(i%this.MW)*T+T/2,y=Math.floor(i/this.MW)*T+T/2;
-    if(src&&src.sup!==undefined)src.sup=Math.min(1,src.sup+dmg/BR[src.type].superCost*.3*ch);
+    if(src&&src.sup!==undefined)src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*.3*ch);
     if(hp<=0){this.boxHp.delete(i);this.setTile(i,0);this.toss('cube',x,y,R()*6.28,40);this.ev('box',{x,y});}
     else{this.boxHp.set(i,hp);this.ev('boxhit',{x,y});}
   }
   damageTurret(t,dmg){t.hp-=dmg;this.ev('spark',{x:Math.round(t.x),y:Math.round(t.y)});
     if(t.hp<=0){this.turrets=this.turrets.filter(o=>o!==t);this.ev('boom',{x:Math.round(t.x),y:Math.round(t.y),r:60,c:0});}}
   hitTurretsIn(x,y,r,dmg,src){for(const t of this.turrets.slice())if(t.team!==src.team&&dist(t.x,t.y,x,y)<r+18)this.damageTurret(t,dmg);}
-  enemiesOf(u){return this.units.filter(o=>o.alive&&!o.air&&o.team!==u.team);}
+  enemiesOf(u){return this.units.filter(o=>o.alive&&!o.air&&!o.ghost&&o.team!==u.team);}
+  /* Kann die Figur gerade nicht angreifen? Betäubt, als Huhn, in Geisterform, oder sie springt, sprintet, wird gezogen oder rennt erschrocken davon */
+  busy(u){const t=this.time;return !!u.dash||t<u.stunUntil||t<u.henUntil||t<u.ghostUntil;}
 
   /* Aktionen von Gästen: Der Gast zeigt seinen Schuss sofort selbst (client.js) und rechnet ihn mit genau diesem Code. Damit beide Seiten dieselben
      Kugeln bekommen, hängen Zufall und Kennung (tag) an der Nummer n der Aktion. ff = Vorsprung in Sekunden, den der Gastgeber den Kugeln gibt,
      damit der Gast nicht wegen der Leitung vorhalten muss. x,y = Stelle, an der der Gast beim Schuss stand. */
   withShot(net,fn){
-    if(net){let s=(net.n*7919+13)%2147483647;this.ctx={n:net.n,id:net.id,k:0,ff:net.ff||0,x:net.x,y:net.y,r:()=>(s=s*16807%2147483647)/2147483647};}
+    if(net){let s=Math.imul(net.n+7,0x9E3779B1);s^=s>>>15;s=Math.imul(s,0x85EBCA6B);s=((s^s>>>13)>>>0)%2147483646+1;this.ctx={n:net.n,id:net.id,k:0,ff:net.ff||0,x:net.x,y:net.y,r:()=>(s=s*16807%2147483647)/2147483647};}
     try{fn();}finally{this.ctx=null;}
   }
   rnd(){return this.ctx?this.ctx.r():R();}
@@ -387,10 +391,20 @@ class World{
     if(!keepBall&&this.ball&&this.ball.carrier===u)this.dropBall(u,200);
     this.shove(u,dx*d,dy*d);this.pushed(u);
   }
+  /* Zu sich heranziehen (Heins Angelhaken), davonrennen lassen (Buh) und in ein Huhn verwandeln (Kasimir). Der Boss lässt sich davon nicht beeindrucken.
+     by am Sprint heißt: Er kommt von außen, ein Gast übernimmt so lange die Position des Gastgebers */
+  loseBall(o){if(this.ball&&this.ball.carrier===o)this.dropBall(o,150);}
+  reel(o,by){
+    if(o.npc===2||o.dash||o.ice||!by||!by.alive)return;
+    const dx=by.x-o.x,dy=by.y-o.y,d=Math.hypot(dx,dy)||1,v=880,s=Math.max(0,d-by.r-o.r-12)/v;this.loseBall(o);
+    o.stunUntil=Math.max(o.stunUntil,this.time+s+.35);o.dash={vx:dx/d*v,vy:dy/d*v,t:s,soft:1,by:1};this.ev('reel',{a:by.id,b:o.id,t:Math.round(s*100)});
+  }
+  scare(o,x,y,sec){if(o.npc===2||o.dash||o.ice)return;this.loseBall(o);o.dash={run:1,x,y,t:sec,soft:1,by:1};o.scared=true;this.pushed(o);}
+  toHen(o,sec){if(o.npc===2||o.ice||this.time<o.shieldUntil)return;this.loseBall(o);o.henUntil=this.time+sec;o.hen=true;o.bigUntil=0;o.big=false;this.sched=this.sched.filter(s=>s.u!==o);this.ev('hen',{id:o.id,x:Math.round(o.x),y:Math.round(o.y)});}
   /* Zielsuchende Geschosse (Mira): drehen sich langsam zum nächsten sichtbaren Gegner vor ihnen */
   homing(b,dt){
     const sp=Math.hypot(b.vx,b.vy)||1,ca=Math.atan2(b.vy,b.vx);let best=null,bd=380;
-    for(const o of this.units){if(!o.alive||o.air||o.team===b.team||!this.visibleTo(o,b.owner))continue;
+    for(const o of this.units){if(!o.alive||o.air||o.ghost||o.team===b.team||!this.visibleTo(o,b.owner))continue;
       const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy);if(d<bd&&(dx*b.vx+dy*b.vy)/(d*sp+1e-6)>.15){bd=d;best=o;}}
     if(!best)return;
     const ta=Math.atan2(best.y-b.y,best.x-b.x),mx=b.home*dt;let da=Math.atan2(Math.sin(ta-ca),Math.cos(ta-ca));da=clamp(da,-mx,mx);
@@ -439,7 +453,7 @@ class World{
   }
 
   attack(u,a,tx,ty,net){
-    if(!u.alive||u.dash||this.time<u.stunUntil||this.over)return false;
+    if(!u.alive||this.busy(u)||this.over)return false;
     if(this.ball&&this.ball.carrier===u)return this.kick(u,a,false);
     if(u.ammo<1)return false;
     u.ammo-=1;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;u.invisUntil=0;
@@ -454,24 +468,34 @@ class World{
       case 'nova':this.shoot(u,a,'snipe',1250,650,1150*m,{r:7});break;
       case 'brocken':{const d=clamp(dist(u.x,u.y,tx,ty),60,420);this.lob(u,a,d,'bomb',1150*m,85,.5+d/1600);break;}
       case 'flora':for(let i=0;i<3;i++){const q=(this.rnd()-.5)*.07;this.later(i*.09,u,()=>this.shoot(u,a+q,'thorn',950,520,450*m,{r:7}));}break;
-      case 'volt':this.shoot(u,a,'volt',1500,470,800*m,{r:8,chain:2});break;
+      case 'volt':this.shoot(u,a,'volt',1500,470,850*m,{r:8,chain:2});break;
       case 'glut':for(let i=0;i<7;i++)this.shoot(u,a+(this.rnd()-.5)*.6,'flame',600+this.rnd()*120,225+this.rnd()*40,140*m,{r:13,pierce:true,hit:new Set(),burn:170*m});break;
       case 'frost':this.shoot(u,a,'ice',1000,560,850*m,{r:8,slow:1.6});break;
-      case 'rex':for(let i=0;i<8;i++){const q=(this.rnd()-.5)*.16;this.later(i*.07,u,()=>this.shoot(u,u.ang+q,'mini',1100,500,215*m,{r:6}));}break;
+      case 'rex':for(let i=0;i<8;i++){const q=(this.rnd()-.5)*.16;this.later(i*.07,u,()=>this.shoot(u,u.ang+q,'mini',1100,500,200*m,{r:6}));}break;
       case 'junkie':for(const k of[-1,0,1])this.shoot(u,a+k*.12,'smoke',760,460,420*m,{r:9,grow:9,wob:k?13:7,ph:k*2+this.rnd()});break;
       case 'schatten':for(const k of[-1,0,1])this.shoot(u,a+k*.16,'shuriken',1150,430,520*m,{r:8});break;
       case 'bumm':this.shoot(u,a,'rocket',900,540,950*m,{r:9,splash:82});break;
       case 'mira':for(const o of[-.07,.07])this.shoot(u,a+o,'wisp',620,520,540*m,{r:10,home:3.4});break;
       case 'gummi':for(const o of[-.06,.06])this.shoot(u,a+o,'gum',1000,620,540*m,{r:8,bounce:2});break;
       case 'wirbel':{const RR=125;this.ev('spin',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:RR});
-        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<RR+o.r)this.damage(o,1250*m,u);
-        this.hitTurretsIn(u.x,u.y,RR,1250*m,u);this.hitBoxesIn(u.x,u.y,RR,800*m,u);break;}
+        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<RR+o.r)this.damage(o,1200*m,u);
+        this.hitTurretsIn(u.x,u.y,RR,1200*m,u);this.hitBoxesIn(u.x,u.y,RR,800*m,u);break;}
       case 'bollwerk':this.shoot(u,a,'shieldwave',800,300,780*m,{r:24,pierce:true,hit:new Set(),knock:34});break;
       case 'stachel':this.shoot(u,a,'cball',950,500,860*m,{r:9,split:6});break;
+      case 'hein':this.shoot(u,a,'puffer',760,470,1400*m,{r:9,grow:13,swell:.5});break;   // swell: so viel Anteil Schaden kommt erst mit der Strecke dazu
+      case 'buddel':{const RR=128;this.ev('swipe',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),a:Math.round(a*100),r:RR});
+        const da=(x,y,r)=>{const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);return d<RR+r&&(d<34||Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a)))<1.08);};
+        for(const o of this.enemiesOf(u))if(da(o.x,o.y,o.r)){this.damage(o,1300*m,u);const d=dist(u.x,u.y,o.x,o.y)||1;if(o.alive)this.knock(o,(o.x-u.x)/d,(o.y-u.y)/d,26);}
+        for(const o of this.turrets.slice())if(o.team!==u.team&&da(o.x,o.y,18))this.damageTurret(o,1300*m);
+        this.hitBoxesIn(u.x+Math.cos(a)*66,u.y+Math.sin(a)*66,64,900*m,u);break;}
+      case 'kiwi':this.shoot(u,a,'boomer',820,1500,700*m,{r:13,pierce:true,hit:new Set(),back:430});break;   // back: so weit fliegt er, dann kehrt er um
+      case 'buh':for(const k of[-1,1])this.shoot(u,a+k*.07,'spook',640,430,580*m,{r:12,wall:true,hit:new Set(),wob:13,ph:k*1.6});break;
+      case 'kasimir':{const D=clamp(dist(u.x,u.y,tx,ty),170,480);for(const k of[-1,0,1])this.shoot(u,a,'card',900,500,520*m,{r:9,wob:k*D*.2,arc:D});break;}   // arc: nach so viel Strecke treffen sich die Bahnen
+      case 'plopp':for(const k of[-1,0,1]){const v=560*(.92+this.rnd()*.16);this.shoot(u,a+k*.17+(this.rnd()-.5)*.06,'bubble',v,440,480*m,{r:14,brake:v});}break;
     }
   }
   superAtk(u,a,tx,ty,net){
-    if(!u.alive||u.sup<1||u.dash||this.time<u.stunUntil||this.over)return false;
+    if(!u.alive||u.sup<1||this.busy(u)||this.over)return false;
     u.supN++;
     if(this.ball&&this.ball.carrier===u){u.sup=0;this.ev('super',{id:u.id,t:u.type,x:Math.round(u.x),y:Math.round(u.y)});return this.kick(u,a,true);}
     u.sup=0;u.lastAtk=this.time;u.ang=a;u.shieldUntil=0;u.invisUntil=0;
@@ -514,15 +538,32 @@ class World{
       case 'bollwerk':for(const o of this.units)if(o.alive&&o.team===u.team&&dist(o.x,o.y,u.x,u.y)<280){o.guardUntil=this.time+3;o.guard=true;this.heal(o,600*m,u,this.ch);}
         this.ev('guard',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:280});break;
       case 'stachel':this.lob(u,a,clamp(d,60,480),'cactus',800*m,110,.6);break;
+      case 'hein':this.shoot(u,a,'hook',1150,620,700*m,{r:11,pull:1});break;
+      case 'buddel':{   // unter der Erde trifft ihn nichts. Am Ziel (der letzte freie Platz auf dem Weg dorthin) bricht er hervor: emerge
+        this.startAt(u);let L=clamp(dist(u.x,u.y,tx,ty),70,430),x=u.x,y=u.y;for(;L>0;L-=10){const X=u.x+Math.cos(a)*L,Y=u.y+Math.sin(a)*L;if(this.freeSpot(X,Y,u.r)){x=X;y=Y;break;}}
+        this.ev('dig',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});u.dash={fly:1,dig:1,x0:u.x,y0:u.y,x1:x,y1:y,t:0,dur:.35+dist(u.x,u.y,x,y)/700,dmg:1400*m,ch:this.ch};u.air=u.dig=true;u.ep++;break;}
+      case 'kiwi':this.zones=this.zones.filter(z=>z.kind!=='orbit'||z.owner!==u);
+        this.zones.push({id:this.bid++,kind:'orbit',x:u.x,y:u.y,r:125,until:this.time+4,dur:4,team:u.team,owner:u,own:u.id,ch:this.ch,dps:1000*m,tick:0,f:1});break;
+      case 'buh':this.ev('boo',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:260});
+        for(const o of this.enemiesOf(u))if(dist(o.x,o.y,u.x,u.y)<260+o.r){this.damage(o,500*m,u,this.ch);if(o.alive&&this.time>=o.shieldUntil)this.scare(o,u.x,u.y,1.5);}
+        this.hitTurretsIn(u.x,u.y,260,500*m,u);break;
+      case 'kasimir':this.lob(u,a,clamp(d,60,480),'hat',600*m,120,.6);break;
+      case 'plopp':u.bigUntil=this.time+6;u.big=true;u.tinyUntil=0;u.tiny=false;this.heal(u,800*m,null);this.ev('giant',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});break;
     }
+  }
+  /* Buddel bricht aus der Erde hervor */
+  emerge(u,d){
+    this.ev('emerge',{id:u.id,x:Math.round(u.x),y:Math.round(u.y),r:120});
+    for(const o of this.enemiesOf(u)){const q=dist(o.x,o.y,u.x,u.y);if(q<120+o.r){this.damage(o,d.dmg,u,d.ch);if(o.alive)this.knock(o,(o.x-u.x)/(q||1),(o.y-u.y)/(q||1),46);}}
+    this.hitTurretsIn(u.x,u.y,120,d.dmg,u);this.hitBoxesIn(u.x,u.y,120,d.dmg,u,d.ch);
   }
   land(l){
     const{x1:x,y1:y,rad}=l;
     if(l.kind==='seed'){this.zones.push({id:this.bid++,kind:'heal',x,y,r:rad,until:this.time+4.5,dur:4.5,team:l.team,owner:l.owner,ch:l.ch,dps:900*l.m,tick:0,f:1});this.ev('bloom',{x:Math.round(x),y:Math.round(y)});return;}
     if(l.kind==='smokebomb'){this.zones.push({id:this.bid++,kind:'smoke',x,y,r:rad,until:this.time+5.5,dur:5.5,team:l.team,owner:l.owner,ch:l.ch,dps:360*l.m,tick:0,f:1});this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:4});return;}
     if(l.kind==='lava')this.zones.push({id:this.bid++,kind:'lava',x,y,r:rad,until:this.time+4,dur:4,team:l.team,owner:l.owner,ch:l.ch,dps:750*l.m,tick:0,f:1});
-    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:l.kind==='cactus'?5:l.kind==='rocket'?6:l.kind==='rock'?7:l.kind==='ember'?9:0});
-    for(const u of this.units)if(u.alive&&u.team!==l.team&&dist(u.x,u.y,x,y)<rad+u.r){this.damage(u,l.dmg,l.owner,l.ch);if(l.kind==='ember'&&u.alive&&!u.air&&!u.shield)u.burn={until:this.time+SPX.fire.burn,dps:200,src:null,ch:0};}
+    this.ev('boom',{x:Math.round(x),y:Math.round(y),r:rad,c:l.kind==='mega'?1:l.kind==='lava'?3:l.kind==='cactus'?5:l.kind==='rocket'?6:l.kind==='rock'?7:l.kind==='ember'?9:l.kind==='hat'?11:0});
+    for(const u of this.units)if(u.alive&&u.team!==l.team&&dist(u.x,u.y,x,y)<rad+u.r){this.damage(u,l.dmg,l.owner,l.ch);if(l.kind==='ember'&&u.alive&&!u.air&&!u.ghost&&!u.shield)u.burn={until:this.time+SPX.fire.burn,dps:200,src:null,ch:0};if(l.kind==='hat'&&u.alive&&!u.air&&!u.ghost)this.toHen(u,2);}
     this.hitTurretsIn(x,y,rad,l.dmg,{team:l.team});
     const tr=Math.ceil(rad/T)+1,cx=Math.floor(x/T),cy=Math.floor(y/T);
     for(let dx=-tr;dx<=tr;dx++)for(let dy=-tr;dy<=tr;dy++){
@@ -538,7 +579,7 @@ class World{
     let cur=first;const hit=new Set([first]);
     for(let c=0;c<b.chain;c++){
       let n=null,nd=230;
-      for(const o of this.units){if(!o.alive||o.air||o.team===b.team||hit.has(o))continue;const d=dist(cur.x,cur.y,o.x,o.y);if(d<nd){nd=d;n=o;}}
+      for(const o of this.units){if(!o.alive||o.air||o.ghost||o.team===b.team||hit.has(o))continue;const d=dist(cur.x,cur.y,o.x,o.y);if(d<nd){nd=d;n=o;}}
       if(!n)break;
       this.ev('zap',{x1:Math.round(cur.x),y1:Math.round(cur.y),x2:Math.round(n.x),y2:Math.round(n.y)});
       this.damage(n,b.dmg*.4,b.owner,b.ch*.4);hit.add(n);cur=n;
@@ -587,14 +628,14 @@ class World{
   ballUpdate(dt){
     const B=this.ball,t=this.time;
     if(B.carrier){const c=B.carrier;
-      if(!c.alive||t<c.stunUntil)this.dropBall(c,140);
+      if(!c.alive||t<c.stunUntil||c.hen)this.dropBall(c,140);
       else{B.x=c.x+Math.cos(c.ang)*18;B.y=c.y+Math.sin(c.ang)*18;B.vx=c.vx;B.vy=c.vy;if(this.ballSolid(B.x,B.y)){B.x=c.x;B.y=c.y;}}
     }
     if(!B.carrier){
       const sp=Math.hypot(B.vx,B.vy);
       if(this.rollBall(B,dt)&&sp>260)this.ev('bounce',{x:Math.round(B.x),y:Math.round(B.y)});
       if(t>=B.lockUntil){let best=null,bd=1e9;
-        for(const u of this.units){if(!u.alive||u.air||t<u.stunUntil||(B.noPick===u&&t<B.noPickUntil))continue;
+        for(const u of this.units){if(!u.alive||u.air||u.hen||u.ghost||u.scared||t<u.stunUntil||(B.noPick===u&&t<B.noPickUntil))continue;
           const d=dist(u.x,u.y,B.x,B.y);if(d<u.r+BR_+6&&d<bd){bd=d;best=u;}}
         if(best){B.carrier=best;B.last=best;B.vx=B.vy=0;this.ev('ballpick',{id:best.id});}
       }
@@ -750,7 +791,7 @@ class World{
     if(this.mode==='showdown'){
       if(pk)return{x:pk.x,y:pk.y,stop:4};
       const bx=b.cubes<this.bs.boxMax&&this.nearestBox(b,750);
-      if(bx)return{x:bx.x,y:bx.y,box:true,stop:b.type==='brocken'||this.losBox(b.x,b.y,bx.x,bx.y)?br.range*.55:30};   // verdeckt: weiter um die Ecke laufen
+      if(bx)return{x:bx.x,y:bx.y,box:true,stop:br.over||this.losBox(b.x,b.y,bx.x,bx.y)?br.range*.55:30};   // verdeckt: weiter um die Ecke laufen
       const s=this.safeHalf(),c=this.MW*T/2;
       if(!ai.wander||R()<.03||Math.abs(ai.wander.x-c)>s-150||Math.abs(ai.wander.y-c)>s-150)
         ai.wander={x:c+(R()-.5)*Math.max(200,s*1.2),y:c+(R()-.5)*Math.max(200,s*1.2)};
@@ -773,12 +814,12 @@ class World{
       ai.think=.15+R()*.15;
       let best=null,bsc=1e9;const call=this.callOf(b),sd=this.mode==='showdown';
       for(const u of this.units){
-        if(!u.alive||u.air||u.team===b.team||!this.visibleTo(u,b))continue;
+        if(!u.alive||u.air||u.ghost||u.team===b.team||!this.visibleTo(u,b))continue;
         const d=dist(b.x,b.y,u.x,u.y);
         // Showdown: erst sammeln, dann kämpfen; Stärkeren gehen sie aus dem Weg (wer getroffen wird, wehrt sich aber)
         const maxD=this.boss?2000:!sd?900:this.time-b.lastHit<2?650:this.time<bs.farm?220:u.hp*this.mult(u)>b.hp*this.mult(b)*1.15?320:560;
         if(d>maxD)continue;
-        let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;
+        let s=d*(u.hp<u.maxHp*.35?.7:1);if(!u.isBot)s*=bs.humanAvoid;if(u.gems>0)s*=.75;if(this.time<u.shieldUntil)s*=2.5;if(u.hen)s*=.7;
         if(this.ball&&this.ball.carrier===u)s*=.4;
         if(u.npc===2)s=Math.max(20,s-40);else if(u.npc&&d<300)s*=.6;   // Kiesel, die nah sind, zuerst
         if(call){if(call.kind==='help')s=dist(call.u.x,call.u.y,u.x,u.y)+s*.35;else s*=.8;}
@@ -819,15 +860,15 @@ class World{
     if(ai.goal&&ai.goal.revive)grab=ai.goal;   // besiegtem Mitspieler helfen
     if(carry){[mx,my]=carry;}
     else if(grab){[mx,my]=grab.revive&&dist(b.x,b.y,grab.x,grab.y)<grab.stop?[0,0]:this.steer(b,grab.x,grab.y);if(mx||my)b.ang=Math.atan2(my,mx);
-      if(tg&&b.ammo>=1&&ai.react<=0&&dist(b.x,b.y,tg.x,tg.y)<BR[b.type].range*.9&&(b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y))){
+      if(tg&&b.ammo>=1&&ai.react<=0&&dist(b.x,b.y,tg.x,tg.y)<BR[b.type].range*.9&&(br.over||this.los(b.x,b.y,tg.x,tg.y))){
         this.attack(b,Math.atan2(tg.y-b.y,tg.x-b.x)+(R()-.5)*.3,tg.x,tg.y);ai.react=.6+R()*.5;}
     }else if(tg){
       const dx=tg.x-b.x,dy=tg.y-b.y,dc=Math.hypot(dx,dy)||1,ux=dx/dc,uy=dy/dc,d=Math.max(1,dc-((tg.r||20)-20));   // d: bis zum Rand gerechnet, der Boss ist groß
-      const clear=b.type==='brocken'||this.los(b.x,b.y,tg.x,tg.y);
+      const clear=!!br.over||this.los(b.x,b.y,tg.x,tg.y);
       const want=br.range*br.want*(ai.call&&ai.call.kind==='attack'?.75:1);
       if(!clear||d>br.range*1.05){[mx,my]=this.steer(b,tg.x,tg.y);if(clear&&d<br.range*1.05){mx*=.6;my*=.6;}}
       else{const f=d>want?1:(d<want*.6?-1:0);mx=ux*f-uy*ai.strafe*.75;my=uy*f+ux*ai.strafe*.75;}
-      if((b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-ux-uy*ai.strafe*.5;my=-uy+ux*ai.strafe*.5;}
+      if(b.hen||b.ghost&&b.hp<b.maxHp*.5||(b.hp<b.maxHp*.3||(b.gems>=4&&b.hp<b.maxHp*.55))&&(tg.hp===undefined||tg.hp>b.hp*.8)&&d<br.range*1.3){mx=-ux-uy*ai.strafe*.5;my=-uy+ux*ai.strafe*.5;}
       const rng=br.range*(b.type==='brocken'?1:.95),keg=this.kegs&&ai.react<=0&&b.ammo>=1?this.kegShot(b,tg,rng):null;
       if(keg&&R()<bs.trick){this.attack(b,Math.atan2(keg.y-b.y,keg.x-b.x),keg.x,keg.y);ai.react=bs.react+R()*bs.reactR;}   // Wüste: Fass neben dem Gegner
       else if(d<rng&&b.ammo>=1&&ai.react<=0&&clear&&!(b.invis&&d>200)&&!(tg.rub&&(b.id*7919+Math.round(tg.rubUntil*10)*3571)%997/997<bs.trick)){
@@ -846,7 +887,9 @@ class World{
         else if(t==='junkie')ok=d<440||b.hp<b.maxHp*.35;else if(t==='schatten')ok=d<650&&d>160;else if(t==='bumm')ok=d<540&&d>110;
         else if(t==='mira')ok=d<400;else if(t==='gummi')ok=d<700&&clear;else if(t==='wirbel')ok=d<480&&clear;
         else if(t==='bollwerk')ok=d<420||b.hp<b.maxHp*.5;else if(t==='stachel')ok=d<480;
-        const self=t==='flora'||t==='bollwerk'||(t==='junkie'&&b.hp<b.maxHp*.35);
+        else if(t==='hein')ok=d<540&&d>130&&this.los(b.x,b.y,tg.x,tg.y);else if(t==='buddel')ok=d<390&&d>90;else if(t==='kiwi')ok=d<210;
+        else if(t==='buh')ok=d<220;else if(t==='kasimir')ok=d<460;else if(t==='plopp')ok=d<380||b.hp<b.maxHp*.45;
+        const self=t==='flora'||t==='bollwerk'||t==='kiwi'||t==='buh'||t==='plopp'||(t==='junkie'&&b.hp<b.maxHp*.35);
         if(ok){if(self)this.superAtk(b,0,b.x,b.y);else this.superAtk(b,Math.atan2(dy,dx),tg.x,tg.y);}
       }
       b.ang=Math.atan2(dy,dx);
@@ -854,10 +897,10 @@ class World{
       const g=ai.goal,d=dist(b.x,b.y,g.x,g.y);
       if(d>(g.stop||40))[mx,my]=this.steer(b,g.x,g.y);
       if(mx||my)b.ang=Math.atan2(my,mx);
-      if(g.hunt&&bs.bushShot&&d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.los(b.x,b.y,g.x,g.y))){
+      if(g.hunt&&bs.bushShot&&d<br.range*.85&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(br.over||this.los(b.x,b.y,g.x,g.y))){
         b.ang=Math.atan2(g.y-b.y,g.x-b.x);this.attack(b,b.ang+(R()-.5)*.2,g.x,g.y);ai.react=.7+R()*.5;}
       if(g.box){b.ang=Math.atan2(g.y-b.y,g.x-b.x);
-        if(d<Math.max(br.range*.85,T+b.r+8)&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(b.type==='brocken'||this.losBox(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
+        if(d<Math.max(br.range*.85,T+b.r+8)&&b.ammo>=Math.min(1.5,b.maxAmmo||3)&&ai.react<=0&&(br.over||this.losBox(b.x,b.y,g.x,g.y))){this.attack(b,b.ang,g.x,g.y);ai.react=.4+R()*.4;}}
     }
     // Zonenkampf: auch im Gefecht in den Kreis hinein bzw. darin bleiben
     if(tg&&!grab&&ai.goal&&ai.goal.zone&&!ai.goal.front){const g=ai.goal,h=this.hold,dz=dist(b.x,b.y,g.x,g.y);
@@ -870,7 +913,7 @@ class World{
     // Gefahren meiden: gegnerische Lava- und Sturmfelder sowie einschlagende Bomben
     {let ax=0,ay=0;
       const push=(x,y,r,w)=>{let dx=b.x-x,dy=b.y-y,d=Math.hypot(dx,dy);if(d>=r)return;if(d<4){dx=Math.cos(ai.strafe+b.id);dy=Math.sin(ai.strafe+b.id);d=1;}const k=w*(.5+(r-d)/r);ax+=dx/d*k;ay+=dy/d*k;};
-      for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal'&&(z.kind!=='frog'||(z.id*7919+b.id*3571)%997/997<bs.trick*.7))push(z.x,z.y,z.r+b.r+25,1);   // Knallfrösche übersehen sie manchmal
+      for(const z of this.zones)if(z.team!==b.team&&z.kind!=='heal'&&(z.kind!=='frog'&&z.kind!=='pit'||(z.id*7919+b.id*3571)%997/997<bs.trick*.7))push(z.x,z.y,z.r+b.r+25,1);   // Knallfrösche übersehen sie manchmal
       for(const l of this.lobs)if(l.team!==b.team&&l.kind!=='seed'&&l.t>bs.lobSee&&(l.id*7919+b.id*3571)%997/997<bs.lobDodge)push(l.x1,l.y1,l.rad+b.r+15,1.3);
       if(this.kegs)for(const[i,f]of this.kegs)if(f.team!==b.team&&(i*7919+b.id*3571)%997/997<bs.lobDodge)push((i%this.MW)*T+T/2,Math.floor(i/this.MW)*T+T/2,SPX.keg.r+b.r+12,1.5);   // brennende Lunte
       if(this.boss)this.bossDodge(b,push,(x,y,w)=>{ax+=x*w;ay+=y*w;});
@@ -925,28 +968,33 @@ class World{
   /* Ein Geschoss dt Sekunden weiterfliegen lassen (kleine Schritte, damit nichts durch Wände geht). Nutzt auch der Gast (client.js), dort ohne Wirkung. */
   stepBullet(b,dt,out){
     if(b.home)this.homing(b,dt);
+    if(b.brake){const k=b.brake*Math.max(.09,1-b.dist/b.max)/(Math.hypot(b.vx,b.vy)||1);b.vx*=k;b.vy*=k;}   // Blubberblasen werden immer langsamer
+    if(b.ret){const o=b.owner,d=dist(b.x,b.y,o.x,o.y);if(!o.alive||d<24){b.dead=true;return;}b.vx=(o.x-b.x)/d*820;b.vy=(o.y-b.y)/d*820;}   // Bumerang auf dem Rückweg
     const sp=Math.hypot(b.vx,b.vy)||1,step=sp*dt,n=Math.ceil(step/12);
     for(let i=0;i<n&&!b.dead;i++){
       const px=b.x,py=b.y;
-      if(b.wob){b.bx+=b.vx*dt/n;b.by+=b.vy*dt/n;const off=Math.sin(b.dist*.024+b.ph)*b.wob*Math.min(1,b.dist/140);b.x=b.bx-b.vy/sp*off;b.y=b.by+b.vx/sp*off;}
+      if(b.wob){b.bx+=b.vx*dt/n;b.by+=b.vy*dt/n;const off=b.arc?Math.sin(Math.PI*b.dist/b.arc)*b.wob:Math.sin(b.dist*.024+b.ph)*b.wob*Math.min(1,b.dist/140);b.x=b.bx-b.vy/sp*off;b.y=b.by+b.vx/sp*off;}
       else{b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;}
       b.dist+=step/n;
       if(b.grow)b.r=b.r0+b.grow*Math.min(1,b.dist/b.max);
       if(b.dist>b.max){b.dead=true;this.bulletEnd(b,out);break;}
+      if(b.back&&!b.ret&&b.dist>=b.back){this.turnRound(b);break;}
       const tx=Math.floor(b.x/T),ty=Math.floor(b.y/T),tv=this.tile(tx,ty),ti=ty*this.MW+tx;
       if(solidShot(tv)){
         if(b.bounce>0){if(crate(tv))this.hitBox(ti,b.dmg*.5,b.owner,b.ch);this.reflect(b,px,py);continue;}
+        if(b.back&&!b.ret){if(crate(tv))this.hitBox(ti,b.dmg,b.owner,b.ch);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});b.x=px;b.y=py;this.turnRound(b);break;}
         if(b.wall&&!this.isBorder(tx,ty)){if(crate(tv)&&!b.hit.has('b'+ti)){b.hit.add('b'+ti);this.hitBox(ti,b.dmg,b.owner,b.ch);}}
         else{if(!b.splash){if(crate(tv))this.hitBox(ti,b.dmg,b.owner,b.ch);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});}
           b.x=px;b.y=py;b.dead=true;this.bulletEnd(b,out);break;}
       }
       for(const u of this.units){
-        if(!u.alive||u.air||u.team===b.team||u===b.skip)continue;
+        if(!u.alive||u.air||u.ghost||u.team===b.team||u===b.skip)continue;
         if(b.pierce&&b.hit.has(u))continue;
-        if(dist(b.x,b.y,u.x,u.y)<u.r+b.r){
+        if(dist(b.x,b.y,u.x,u.y)<(u.big?u.r*1.35:u.tiny?u.r*.75:u.r)+b.r){
           if(u.rub){this.turnBack(b,u);continue;}   // Gummihaut
           if(b.splash){b.dead=true;this.bulletEnd(b,out);break;}
-          this.damage(u,b.dmg,b.owner,b.ch);
+          this.damage(u,b.swell?b.dmg*(1-b.swell+b.swell*Math.min(1,b.dist/b.max)):b.dmg,b.owner,b.ch);
+          if(b.pull&&u.alive&&this.time>=u.shieldUntil)this.reel(u,b.owner);
           if(b.slow&&u.alive)u.slowUntil=Math.max(u.slowUntil,this.time+b.slow);
           if(b.burn&&u.alive)u.burn={until:this.time+2.5,dps:b.burn,src:b.owner,ch:b.ch};
           if(b.knock&&u.alive)this.knock(u,b.vx/sp,b.vy/sp,b.knock);
@@ -965,11 +1013,14 @@ class World{
     }
   }
 
+  /* Kiwis Bumerang dreht um: Jetzt kann er alle noch einmal treffen, und Mauern halten ihn nicht mehr auf */
+  turnRound(b){b.ret=true;b.wall=true;b.hit.clear();b.vx=-b.vx;b.vy=-b.vy;}
+
   /* ---------- Hauptschleife ---------- */
   update(dt){
     if(this.over)return;
     this.time+=dt;const t=this.time;
-    for(let i=this.sched.length-1;i>=0;i--){const s=this.sched[i];if(t>=s.at){this.sched.splice(i,1);if(s.u.alive&&t>=s.u.stunUntil){this.ctx=s.c||null;this.ch=s.ch;s.fn();this.ctx=null;this.ch=1;}}}
+    for(let i=this.sched.length-1;i>=0;i--){const s=this.sched[i];if(t>=s.at){this.sched.splice(i,1);if(s.u.alive&&t>=s.u.stunUntil&&t>=s.u.henUntil&&t>=s.u.ghostUntil){this.ctx=s.c||null;this.ch=s.ch;s.fn();this.ctx=null;this.ch=1;}}}
     this.trickUpdate();
     const sh=this.safeHalf(),cx=this.MW*T/2,cy=this.MH*T/2;
     for(const u of this.units){
@@ -977,16 +1028,19 @@ class World{
       u.flash=Math.max(0,u.flash-dt);if(u.ox||u.oy){const k=u.epO!==u.ep?0:Math.exp(-dt*14);u.ox*=k;u.oy*=k;u.epO=u.ep;}
       if(u.npc===2)u.stunUntil=0;   // betäuben kann ihn nur eine Mauer (boss.js)
       u.stun=t<u.stunUntil;u.slow=t<u.slowUntil;u.shield=t<u.shieldUntil;u.invis=t<u.invisUntil;u.haste=t<u.hasteUntil;u.guard=t<u.guardUntil;
+      u.ghost=t<u.ghostUntil;u.hen=t<u.henUntil;u.big=t<u.bigUntil;u.tiny=t<u.tinyUntil;u.scared=!!(u.dash&&u.dash.run);
       if(u.wait&&!(u.dash&&u.alive)){const q=u.wait;u.wait=null;for(const m of q)this.remoteAct(u,m);}
-      if(u.air){if(AC.flyStep(u.dash,u,dt)){u.dash=null;u.air=false;u.vx=u.vy=0;u.ep++;this.tread(u);this.collide(u);this.ev('land',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});}}   // Sprungpilz
+      if(u.air){const d=u.dash;if(AC.flyStep(d,u,dt)){u.dash=null;u.air=u.dig=false;u.vx=u.vy=0;u.ep++;this.tread(u);this.collide(u);if(d.dig)this.emerge(u,d);else this.ev('land',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});}}   // Sprungpilz, Besenritt, Tunnel
       else if(u.dash){
-        const d=u.dash;this.shove(u,d.vx*dt,d.vy*dt);d.t-=dt;u.walk+=dt*30;
-        if(!d.soft){for(const o of this.units)if(o!==u&&o.alive&&!o.air&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
+        const d=u.dash;d.t-=dt;
+        if(d.run){const a=Math.atan2(u.y-d.y,u.x-d.x);u.ang=a;this.moveUnit(u,Math.cos(a),Math.sin(a),dt);}   // erschrocken: weg von hier
+        else{this.shove(u,d.vx*dt,d.vy*dt);u.walk+=dt*(d.by?0:30);}
+        if(!d.soft){for(const o of this.units)if(o!==u&&o.alive&&!o.air&&!o.ghost&&o.team!==u.team&&!d.hit.has(o)&&dist(u.x,u.y,o.x,o.y)<u.r+o.r+6){
           d.hit.add(o);if(this.ball&&this.ball.carrier===o)this.dropBall(o,260);this.damage(o,d.dmg,u,d.ch);if(o.npc===2||o.dash||o.ice)continue;const dd=dist(u.x,u.y,o.x,o.y)||1;this.shove(o,(o.x-u.x)/dd*55,(o.y-u.y)/dd*55);this.pushed(o);}
         for(const tr of this.turrets.slice())if(tr.team!==u.team&&!d.hit.has(tr)&&dist(u.x,u.y,tr.x,tr.y)<u.r+24){d.hit.add(tr);this.damageTurret(tr,d.dmg);}
         const fx=u.x+Math.cos(u.ang)*28,fy=u.y+Math.sin(u.ang)*28,tx=Math.floor(fx/T),ty=Math.floor(fy/T);
         if(crate(this.tile(tx,ty))&&!d.hit.has('b'+tx+','+ty)){d.hit.add('b'+tx+','+ty);this.hitBox(ty*this.MW+tx,d.dmg*.6,u,d.ch);}}
-        if(d.t<=0){u.dash=null;u.ep++;}
+        if(d.t<=0){u.dash=null;u.scared=false;if(d.by)this.pushed(u);else u.ep++;}
       }else if(!u.stun){
         if(u.remote&&!u.away&&t-(u.lastRemote??t)>3.5){u.away=true;u.ai.tgt=u.ai.goal=null;u.ai.think=0;}   // Handy gesperrt oder Verbindung weg: der Bot übernimmt so lange
         if(u.npc)this.npcBot(u,dt);
@@ -1010,7 +1064,7 @@ class World{
         if(p.taken||p.t<.35||dist(u.x,u.y,p.x,p.y)>u.r+18)continue;
         if(p.kind==='heal'&&u.hp>=u.maxHp)continue;   // volle Lebenspunkte: Pilz bleibt für andere stehen
         p.taken=true;
-        if(p.kind==='cube'){u.cubes++;u.maxHp+=BR[u.type].hp*.1;u.hp+=BR[u.type].hp*.1;}
+        if(p.kind==='cube'){const h=BR[u.type].hp*.1*u.pw;u.cubes++;u.maxHp+=h;u.hp+=h;}
         else if(p.kind==='heal'){u.healN++;this.heal(u,u.maxHp*AC.HEAL_ITEM.amount,null);if(p.spot){p.spot.item=null;p.spot.next=t+AC.HEAL_ITEM.every;}}
         else{u.gems++;u.gemN++;}
         this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:p.kind==='heal'?2:0});
@@ -1029,7 +1083,7 @@ class World{
     for(const tr of this.turrets.slice()){
       if(t>tr.until||!tr.owner){this.turrets=this.turrets.filter(o=>o!==tr);this.ev('boom',{x:Math.round(tr.x),y:Math.round(tr.y),r:50,c:0});continue;}
       tr.cd-=dt;let best=null,bd=520;
-      for(const o of this.units){if(!o.alive||o.air||o.team===tr.team||!this.visibleTo(o,tr.owner))continue;const d=dist(tr.x,tr.y,o.x,o.y);
+      for(const o of this.units){if(!o.alive||o.air||o.ghost||o.team===tr.team||!this.visibleTo(o,tr.owner))continue;const d=dist(tr.x,tr.y,o.x,o.y);
         if(d<bd&&this.los(tr.x,tr.y,o.x,o.y)){bd=d;best=o;}}
       if(best){tr.ang=Math.atan2(best.y-tr.y,best.x-tr.x);
         if(tr.cd<=0){tr.cd=.5;this.shoot(tr.owner,tr.ang,'turret',1000,520,tr.dmg,{r:6,ch:0},tr.x,tr.y);this.ev('shot',{id:0,t:'turret',x:Math.round(tr.x),y:Math.round(tr.y)});}}
@@ -1042,12 +1096,13 @@ class World{
     for(const l of this.lobs){l.t+=dt+(l.ff||0);l.ff=0;l.k=Math.min(1,l.t/l.dur);if(l.t>=l.dur){l.dead=true;this.land(l);}}
     this.lobs=this.lobs.filter(l=>!l.dead);
     for(const z of this.zones){
-      z.f=Math.max(0,(z.until-t)/z.dur);if(z.kind==='frog'){this.frogStep(z);continue;}z.tick-=dt;
+      z.f=Math.max(0,(z.until-t)/z.dur);if(z.kind==='frog'||z.kind==='pit'){this.frogStep(z);continue;}z.tick-=dt;
+      if(z.own){z.x=z.owner.x;z.y=z.owner.y;if(!z.owner.alive)z.until=0;}   // Bumerang-Kreis: läuft mit
       if(z.vx||z.vy){const nx=z.x+z.vx*dt,ny=z.y+z.vy*dt;
         if(!solidMove(this.tileAt(nx,z.y)))z.x=nx;else z.vx=0;
         if(!solidMove(this.tileAt(z.x,ny)))z.y=ny;else z.vy=0;}
       if(z.tick<=0){z.tick=.25;
-        for(const u of this.units){if(!u.alive||u.air||dist(u.x,u.y,z.x,z.y)>z.r+u.r*.5)continue;
+        for(const u of this.units){if(!u.alive||u.air||u.ghost&&u.team!==z.team||dist(u.x,u.y,z.x,z.y)>z.r+u.r*.5)continue;
           if(z.kind==='heal'){if(u.team===z.team)this.heal(u,z.dps*.25,z.owner,z.ch);}
           else if(u.team!==z.team){if(z.kind==='trail'){if(t<(u.trHit||0))continue;u.trHit=t+.24;}   // die Flammen der Feuerspur liegen übereinander, brennen aber nur einmal
             this.damage(u,z.dps*.25,z.owner,z.ch);
@@ -1110,7 +1165,7 @@ class World{
   finish(res){
     if(this.over)return;this.over=true;
     res.mode=this.mode;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
-    res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,trk:u.trN,heal:u.healN,gem:u.gemN,rev:u.revN}));
+    res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,lv:u.lv,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,trk:u.trN,heal:u.healN,gem:u.gemN,rev:u.revN}));
     if(this.boss){const b=this.boss.u;res.boss={lvl:this.lvl,hp:Math.ceil(b.hp/b.maxHp*100),sec:Math.max(0,Math.round(this.time-BOSS.intro))};}
     if(res.winTeam===undefined)res.winTeam=-1;res.sec=Math.round(this.time);   // Dauer der Runde für die Statistik
     this.result=res;this.ev('over',{});
@@ -1124,12 +1179,13 @@ class World{
     return{
       tm:+this.time.toFixed(3),
       u:this.units.filter(u=>u.npc!==1||u.alive).map(u=>[u.id,r(u.x+(u.ox||0)),r(u.y+(u.oy||0)),r(u.ang*100),Math.ceil(u.hp),r(u.maxHp),Math.floor(u.ammo*20),Math.floor(u.sup*100),u.cubes,
-        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0)|(u.rub?16384:0)|(u.ice?32768:0)|(u.trail?65536:0),
+        (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0)|(u.rub?16384:0)|(u.ice?32768:0)|(u.trail?65536:0)
+          |(u.ghost?131072:0)|(u.scared?262144:0)|(u.hen?524288:0)|(u.big?1048576:0)|(u.tiny?2097152:0)|(u.dig?4194304:0),
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0,u.remote?u.fe||0:0,u.remote?Math.max(0,Math.ceil((u.trT-this.time)*10)):0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist, fe: siehe pushed(), zuletzt: Pause bis zum nächsten Trick
-      b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.dist),r(b.max)];if(b.tag)a.push(b.owner.id,b.tag);return a;}),
+      b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.ret?-b.dist:b.dist),r(b.max)];if(b.tag||b.back||b.pull)a.push(b.owner.id,b.tag||0);return a;}),   // Strecke unter 0: Bumerang auf dem Rückweg zu dem, der danach steht
       l:this.lobs.map(l=>{const a=[l.id,r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.t*100),r(l.dur*100),LK[l.kind],l.rad,l.team];if(l.tag)a.push(l.owner.id,l.tag);return a;}),
       p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:p.kind==='heal'?2:0]),
-      z:this.zones.map(z=>[z.id,r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team,r(z.vx||0),r(z.vy||0)]),
+      z:this.zones.map(z=>[z.id,r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team,r(z.vx||0),r(z.vy||0),z.own||0]),
       tr:this.turrets.map(t=>[t.id,r(t.x),r(t.y),r(t.ang*100),r(t.hp),r(t.maxHp),t.team]),
       bl:this.ball?[r(this.ball.x),r(this.ball.y),this.ballCarrierId(),r(this.ball.vx),r(this.ball.vy)]:null,
       hd:this.hold?[r(this.hold.x),r(this.hold.y),this.hold.own,this.hold.cont?1:0,this.hold.next?1:0,r(this.hold.nx),r(this.hold.ny),r(this.hold.left*10),r(this.hold.p[0]*10),r(this.hold.p[1]*10)]:null,

@@ -6,7 +6,7 @@
 const { fork } = require('child_process'), os = require('os'), root = __dirname + '/../', E = process.env;
 if (process.argv[2] === 'kind') {
   const lvl = +process.argv[3], N = +process.argv[4], HUM = +(E.HUM || 1), ALL = Math.max(3, HUM);
-  require(root + 'data.js'); require(root + 'world.js'); require(root + 'boss.js'); require(root + 'special.js'); require(root + 'trick.js'); const AC = globalThis.AC, K = AC.BRAWLER_KEYS; if (E.SET) eval(E.SET);
+  require(root + 'data.js'); require(root + 'rewards.js'); require(root + 'progress.js'); require(root + 'world.js'); require(root + 'boss.js'); require(root + 'special.js'); require(root + 'trick.js'); const AC = globalThis.AC, K = AC.BRAWLER_KEYS; if (E.SET) eval(E.SET);
   let s = lvl * 991 + 7; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
   const by = {}, dauer = []; let rest = 0, tode = 0, rev = 0;
   for (let m = 0; m < N; m++) {

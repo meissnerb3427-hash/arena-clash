@@ -1,6 +1,6 @@
 /* Belohnungen (rewards.js) in Node prüfen: Münzen, Tagesaufgaben, Skins und Jahreszeit. */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), assert = require('assert');
-globalThis.window = globalThis; for (const f of ['data', 'rewards', 'world', 'boss', 'special', 'trick']) require(path.join(R, f + '.js'));
+globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick']) require(path.join(R, f + '.js'));
 const AC = globalThis.AC, ok = m => console.log('ok  ' + m);
 
 /* ----- Skins: für jeden Brawler vollständig, Farben gültig, und jede ausgetauschte Farbe kommt in render.js auch vor (sonst bliebe ein Tippfehler unbemerkt) */

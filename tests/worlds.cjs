@@ -1,6 +1,6 @@
 // Besonderheiten der Welten (special.js): Verteilung, Fairness, jede einzeln und ganze Runden in allen Modi.
 // Aufruf: node tests/worlds.cjs
-globalThis.window = globalThis; for (const f of ['data', 'rewards', 'world', 'boss', 'special', 'trick']) require('../' + f + '.js');
+globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick']) require('../' + f + '.js');
 const AC = globalThis.AC, assert = require('assert'), T = AC.T, X = AC.SPX, TI = AC.TILE, K = AC.BRAWLER_KEYS, DT = 1 / 60;
 const MODES = ['showdown', 'gems', 'bounty', 'ball', 'zone'], WORLDS = AC.THEME_KEYS;
 let fail = 0; const ok = (t, s) => console.log('ok  ' + t + (s ? ': ' + s : ''));

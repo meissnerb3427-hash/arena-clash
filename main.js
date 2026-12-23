@@ -8,20 +8,21 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;   // im Gerät
 /* ================= Profil ================= */
 const KEY='arenaclash2_profile';
 let P;
-/* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde) */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,
-  settings:{sound:1,music:1,vib:1,lvl:3,all:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
+/* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
+   Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
+  settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
 try{P=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){P=null;}
 const oldSet=(P&&P.settings)||{};
 // Wer schon vor den Münzen (v3.4) gespielt hat, bekommt sie für seine bisherigen Runden nachträglich
 if(P&&P.coins==null)P.coins=AC.COINS.start+Math.min(400,(P.wins||0)*15+(P.games||0)*5);
 P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P.settings||{});
-// Alte Profile hatten Leicht/Normal/Schwer (0/1/2): in Bot-Stufe 2/4/7 umrechnen
-if(oldSet.lvl==null&&oldSet.diff!=null)P.settings.lvl=AC.levelOfDiff(oldSet.diff);
-P.settings.lvl=clamp(Math.round(P.settings.lvl)||3,1,10);delete P.settings.diff;
+P.settings.lvl=clamp(Math.round(P.settings.lvl)||0,0,10);delete P.settings.diff;
 if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0)
 P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.skin={};if(!Array.isArray(P.gifts))P.gifts=[];
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
+if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen (v4.0): Alte Spielstände behalten ihre Brawler, und die Bots passen sich ab jetzt von selbst an
+if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);
 {const m=/[?&]season=(\w+)/.exec(location.search);if(m){AC.forceNewYear=m[1]==='silvester';AC.forceSeason=m[1]==='none'?'':AC.forceNewYear?'xmas':m[1];}}   // zum Ausprobieren: ?season=xmas, ?season=silvester oder ?season=none
 const SEASON=AC.season();
 let YEAR=AC.newYear();   // Silvester: das neue Jahr, sonst 0 (newYearTick hält es aktuell)
@@ -31,7 +32,7 @@ const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-
 const COIN='<svg class="ci" aria-hidden="true"><use href="#ic-coin"/></svg>';   // Münz-Zeichen für Texte
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;};applySettings();
-const isUnlocked=k=>!!P.settings.all||P.trophies>=BR[k].unlock;
+const isUnlocked=k=>AC.owns(P,k);
 const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
 
 let touchMode=!!window.Capacitor||matchMedia('(pointer:coarse)').matches,rotDismissed=false;
@@ -537,14 +538,14 @@ function touchEnd(e){if(e.cancelable)e.preventDefault();
   for(const t of e.changedTouches){const id=t.identifier;
     if(sticks.move&&sticks.move.id===id)sticks.move=null;
     if(sticks.aim&&sticks.aim.id===id){const s=sticks.aim;sticks.aim=null;if(S&&S.me){const a=stickAim(s,BR[S.me.type].range);if(a.l>20)doFire(a);else if(s.star)noSuper();else doFire(autoAim(false));}}
-    if(superTouch&&superTouch.id===id){const s=superTouch;superTouch=null;if(S&&S.me){const a=stickAim(s,AC.AIM[S.me.type].s.r);doSuper(a.l>20?a:autoAim(true));}}
+    if(superTouch&&superTouch.id===id){const s=superTouch;superTouch=null;if(S&&S.me){const a=stickAim(s,AC.AIM[S.me.type].s.r||100);doSuper(a.l>20?a:autoAim(true));}}
     if(trickTouch&&trickTouch.id===id){trickTouch=null;if(e.type==='touchend')doTrick();}
   }}
 cv.addEventListener('touchend',touchEnd,{passive:false});cv.addEventListener('touchcancel',touchEnd,{passive:false});
 function currentAim(){
   if(!S||!S.me)return null;
   if(sticks.aim){const a=stickAim(sticks.aim,BR[S.me.type].range);if(a.l>20)return{a:a.a,d:a.d,sup:false};}
-  if(superTouch){const a=stickAim(superTouch,AC.AIM[S.me.type].s.r);if(a.l>20)return{a:a.a,d:a.d,sup:true};}
+  if(superTouch){const a=stickAim(superTouch,AC.AIM[S.me.type].s.r||100);if(a.l>20)return{a:a.a,d:a.d,sup:true};}
   if(!touchMode&&mouse.seen){const m=mouseAim();return m&&{a:m.a,d:m.d,sup:false};}
   return null;
 }
@@ -1152,12 +1153,12 @@ function clientStart(m){
   for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,
-    fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||me.stun||me.dash||(!carry&&me.ammo<1))return;
+    fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
       a=+a.toFixed(3);me.ang=a;me._kickT=performance.now()/1000;const n=v.act(carry?{kick:1}:{ammo:1});send('f',n,a,x,y);
       if(carry){v.predictKick(a,false);Audio.play('kick',1);return;}
-      me.ammo-=1;Audio.play('shot_'+me.type,1);if(me.type!=='brocken'&&me.type!=='wirbel')fx.flashes.push({x:me.x+Math.cos(a)*30,y:me.y+Math.sin(a)*30,life:.07,r:12});
+      me.ammo-=1;Audio.play('shot_'+me.type,1);if(!AC.NOFLASH.has(me.type))fx.flashes.push({x:me.x+Math.cos(a)*30,y:me.y+Math.sin(a)*30,life:.07,r:12});
       fx.process(v.predict(n,a,Math.round(x),Math.round(y),false),v,me,Audio);},
-    sup(a,x,y){if(me.sup<1||!me.alive||me.stun||me.dash)return;const carry=v.ballCarrierId()===me.id;
+    sup(a,x,y){if(me.sup<1||!me.alive||v.busy(me))return;const carry=v.ballCarrierId()===me.id;
       a=+a.toFixed(3);me.ang=a;fx.process([{k:'super',id:me.id,t:me.type,x:me.x,y:me.y,own:1}],v,me,Audio);
       const{m,ev}=v.castSuper(a,x,y,carry,S.q);L.net.send('host',m);if(carry)Audio.play('kick',1.2);fx.process(ev,v,me,Audio);},
     trick(){const r=v.castTrick(v.ballCarrierId()===me.id,S.q);if(!r)return false;L.net.send('host',r.m);fx.process(r.ev,v,me,Audio);},

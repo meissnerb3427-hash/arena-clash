@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ZIP = os.path.join(ROOT, 'arena-clash-android.zip')
-GAME = ['index.html', 'data.js', 'rewards.js', 'world.js', 'boss.js', 'special.js', 'trick.js', 'audio.js', 'render.js', 'client.js', 'net.js', 'update.js', 'main.js', 'peerjs.min.js', 'sw.js',
+GAME = ['index.html', 'data.js', 'rewards.js', 'progress.js', 'world.js', 'boss.js', 'special.js', 'trick.js', 'audio.js', 'render.js', 'client.js', 'net.js', 'update.js', 'main.js', 'peerjs.min.js', 'sw.js',
         'lilita-one.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
 FOLDERS = ['app/www/', 'app/android/app/src/main/assets/public/']   # dieselben Spieldateien liegen in beiden Ordnern
 MAIN = 'app/android/app/src/main/'

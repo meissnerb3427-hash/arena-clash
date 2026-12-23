@@ -13,9 +13,9 @@ const WD=AC.WIND_DIR=[[1,0],[-1,0],[0,1],[0,-1]];
 const solid=AC.solidMove,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),mid=v=>v*T+T/2;
 const N8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 
-/* Flug eines Sprungpilzes: d={x0,y0,x1,y1,t}. Gibt true zurück, wenn die Figur gelandet ist. Gastgeber und Gast benutzen dieselbe Rechnung */
+/* Flug eines Sprungpilzes: d={x0,y0,x1,y1,t}, dur = Dauer (sonst wie beim Sprungpilz). Gibt true zurück, wenn die Figur gelandet ist. Gastgeber und Gast benutzen dieselbe Rechnung */
 AC.flyStep=(d,u,dt)=>{
-  d.t+=dt;const k=Math.min(1,d.t/X.jump.dur),x=u.x,y=u.y;u.x=d.x0+(d.x1-d.x0)*k;u.y=d.y0+(d.y1-d.y0)*k;
+  d.t+=dt;const k=Math.min(1,d.t/(d.dur||X.jump.dur)),x=u.x,y=u.y;u.x=d.x0+(d.x1-d.x0)*k;u.y=d.y0+(d.y1-d.y0)*k;
   if(dt>0){u.vx=(u.x-x)/dt;u.vy=(u.y-y)/dt;}return k>=1;
 };
 
@@ -173,7 +173,7 @@ Object.assign(AC.World.prototype,{
   /* Bots: Steht der Gegner neben einem Fass, das man treffen kann? */
   kegShot(b,tg,rng){
     for(const k of this.kegSpots){if(this.map[k.i]!==KEG||this.kegs.has(k.i))continue;
-      if(dist(k.x,k.y,tg.x,tg.y)<X.keg.r+(tg.r||20)-22&&dist(b.x,b.y,k.x,k.y)<rng&&(b.type==='brocken'||this.losBox(b.x,b.y,k.x,k.y)))return k;}
+      if(dist(k.x,k.y,tg.x,tg.y)<X.keg.r+(tg.r||20)-22&&dist(b.x,b.y,k.x,k.y)<rng&&(AC.BRAWLERS[b.type].over||this.losBox(b.x,b.y,k.x,k.y)))return k;}
     return null;
   },
 

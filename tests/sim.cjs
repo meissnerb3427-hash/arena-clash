@@ -1,6 +1,6 @@
 // Headless-Test der Spiellogik: simuliert Bot-Matches in allen Modi.
 // Aufruf: node tests/sim.cjs
-require('../data.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../trick.js');
+require('../data.js'); require('../rewards.js'); require('../progress.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../trick.js');
 const AC = globalThis.AC;
 let fail = 0;
 for (const mode of AC.MODE_KEYS) {
@@ -71,7 +71,7 @@ for (const k of AC.BRAWLER_KEYS) for (const [f, txt] of [['fireShot', AC.BRAWLER
   const D = w.damage, H = w.heal; w.damage = function (o, d, ...r) { add(d); return D.call(this, o, d, ...r); }; w.heal = function (o, d, ...r) { add(d); return H.call(this, o, d, ...r); };
   for (const o of w.units) o.shieldUntil = 0; b.x = u.x + 60; c.x = u.x + 100; b.y = c.y = u.y; for (let i = 0; i < w.map.length; i++) if (!w.isBorder(i % w.MW, i / w.MW | 0)) w.map[i] = 0;
   w[f](u, 0, b.x, b.y); for (const s of w.sched.splice(0)) s.fn();
-  for (const o of w.bullets) { add(o.dmg); if (o.chain) add(o.dmg * .4); } for (const l of w.lobs) { add(l.dmg); l.t = l.dur; } w.lobs.slice().forEach(l => w.land(l)); for (const z of w.zones) add(z.dps); if (u.dash) add(u.dash.dmg);
+  for (const o of w.bullets) { add(o.dmg); if (o.chain) add(o.dmg * .4); if (o.swell) add(o.dmg * (1 - o.swell)); } for (const l of w.lobs) { add(l.dmg); l.t = l.dur; } w.lobs.slice().forEach(l => w.land(l)); for (const z of w.zones) add(z.dps); if (u.dash) add(u.dash.dmg);
   for (const m of txt.matchAll(/\b(\d{3,4})\b/g)) if (!seen.has(+m[1])) { console.error(`Text von ${k} nennt ${m[1]}, wirklich sind es ${[...seen].join('/')}: ${txt}`); fail++; }
 }
 // Emotes: Ereignis, Mindestabstand, ungültige Nummern, und „Hilfe!“ holt die Bots im eigenen Team herbei

@@ -196,6 +196,7 @@ Object.assign(AC.World.prototype,{
   },
   /* Kiesel: laufen zum nächsten Spieler, ducken sich kurz (Vorwarnung, leuchtet) und springen ihn an */
   kidBot(u,dt){
+    if(u.hen){u.vx=u.vy=0;u.ai.wind=u.ai.hop=0;return;}   // ein verzaubertes Huhn springt niemanden an
     const a=u.ai,C=BOSS.kid,t=this.time;a.think-=dt;u.cool=Math.max(0,(u.cool||0)-dt);
     if(a.think<=0){a.think=.2+R()*.15;let best=null,bd=1e9;for(const o of this.heroes()){if(!this.visibleTo(o,u))continue;const d=dist(o.x,o.y,u.x,u.y);if(d<bd){bd=d;best=o;}}a.tgt=best;}
     if(a.wind>0){a.wind-=dt;u.vx=u.vy=0;if(a.wind<=0){a.hop=.2;a.done=false;}return;}

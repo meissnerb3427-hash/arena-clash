@@ -3,7 +3,7 @@
    So mischen sich nie alte und neue Dateien, auch nicht in den ersten Minuten nach einem Update. */
 const VERSION='ac2-v21';
 const FILES=['./','./index.html','./manifest.webmanifest','./lilita-one.woff2','./peerjs.min.js',
-  './data.js','./rewards.js','./world.js','./boss.js','./special.js','./trick.js','./audio.js','./render.js','./client.js','./net.js','./update.js','./main.js',
+  './data.js','./rewards.js','./progress.js','./world.js','./boss.js','./special.js','./trick.js','./audio.js','./render.js','./client.js','./net.js','./update.js','./main.js',
   './icon-192.png','./icon-512.png'];
 const hole=f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f+': '+r.status);return r;});   // no-cache: beim Server nachfragen, ob die Datei noch aktuell ist
 const summe=async r=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');

@@ -2,29 +2,31 @@
 // Prüft, dass sich der Gast flüssig und direkt anfühlt. Aufruf: node tests/lag.cjs [alt]   („alt“: Kugeln ohne Vorsprung, zum Vergleich der Trefferquote)
 // Jeden Tag kommen andere Runden dran, am selben Tag immer dieselben. Einen Fehler von einem anderen Tag wiederholen: SAAT=20810 node tests/lag.cjs
 let zufall = Math.random; Math.random = () => zufall();   // vor dem Laden: Die Spieldateien merken sich Math.random
-require('../data.js'); require('../rewards.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../trick.js'); require('../client.js');
+require('../data.js'); require('../rewards.js'); require('../progress.js'); require('../world.js'); require('../boss.js'); require('../special.js'); require('../trick.js'); require('../client.js');
 const AC = globalThis.AC, BR = AC.BRAWLERS; let fail = 0;
 const noFF = process.argv[2] === 'alt';
 const SAAT = +(process.env.SAAT || AC.dayOf()), seedRandom = s => { s += SAAT * 1000; zufall = () => (s = s * 16807 % 2147483647) / 2147483647; };
 const bad = (ok, msg) => { if (!ok) { console.error('  FEHLER:', msg); fail++; } };
 
-const STATE = { junkie: 'haste', gummi: 'rub', glut: 'trail', frost: 'ice', bollwerk: 'haste' };   // so ist man, solange der Trick wirkt
+const STATE = { junkie: 'haste', gummi: 'rub', glut: 'trail', frost: 'ice', bollwerk: 'haste', buh: 'ghost' };   // so ist man, solange der Trick wirkt
 function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, secs = 40, seed = 5, lvl = 5, theme, spots = false, cactus = false }) {
   seedRandom(seed);
-  const ps = [{ name: 'Host', brawler: 'frost', team: 0, pid: 'host' }, { name: 'Gast', brawler, team: 0, pid: 'g', remote: true }];
-  for (let i = 0; i < 4; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i * 3 + seed) % 16], team: i < 1 ? 0 : 1, isBot: true });
+  const ps = [{ name: 'Host', brawler: 'frost', team: 0, pid: 'host', lv: 3 }, { name: 'Gast', brawler, team: 0, pid: 'g', remote: true, lv: 1 + seed % 10 }];
+  for (let i = 0; i < 4; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i * 3 + seed) % AC.BRAWLER_KEYS.length], team: i < 1 ? 0 : 1, isBot: true, lv: 1 + (seed + i * 3) % 10 });
   const w = new AC.World(mode, ps, { lvl, theme }), gu = w.units[1]; gu.lastRemote = 4; w.units[0].isBot = true;
   let T = 0; const q = [];   // Nachrichten unterwegs: [Ankunft, an, Nachricht]
   const due = { h: 0, g: 0 };
   const safe = (to, m) => { const at = Math.max(due[to], T + lag + Math.random() * jit + (Math.random() * 100 < loss ? 120 + lag * 2 : 0)); due[to] = at; q.push([at, to, JSON.parse(JSON.stringify(m))]); };
   const fast = (to, m) => { if (Math.random() * 100 >= loss) q.push([T + lag + Math.random() * jit, to, JSON.parse(JSON.stringify(m))]); };
   const v = new AC.ClientView({ mode, MW: w.MW, MH: w.MH, map: Array.from(w.map), sp: w.spNet(), theme: w.theme, mn: '', gs: w.gasStart, gd: w.gasDur, you: gu.id, tm: 0,
-    roster: w.units.map(u => ({ id: u.id, name: u.name, type: u.type, team: u.team, pid: u.pid, isBot: u.isBot, x: Math.round(u.x), y: Math.round(u.y) })) }, () => T);
+    roster: w.units.map(u => ({ id: u.id, name: u.name, type: u.type, lv: u.lv, team: u.team, pid: u.pid, isBot: u.isBot, x: Math.round(u.x), y: Math.round(u.y) })) }, () => T);
+  for (const u of w.units) bad(v.byId.get(u.id).maxHp === u.maxHp && v.byId.get(u.id).pw === u.pw, 'Level: Gast und Gastgeber sind sich beim Leben uneinig');
   const me = v.me, st = { shots: 0, supers: 0, late: 0, ammoUp: 0, supBack: 0, takes: 0, dmg: 0, jerkG: [0, 0], jerkH: [0, 0], bul: [0, 0, 0], ownJump: 0, step: [], forced: 0, spots: 0, refused: 0, airOff: 0, ice: 0, grown: 0, beside: 0, weit: 0, tricks: 0, trickNo: 0, trickLate: 0, flack: 0 };
   // Tatsächliche Übernahmen der Gastgeber-Position zählen (außer nach Tod, Betäubung, Rückstoß)
   // schub: So weit hat ihn seit der letzten Übernahme wirklich etwas geschoben (Erdstoß und Strudel bis 130 Punkte). Nur was darüber hinausgeht, ist ein falscher Sprung
-  let schub = 0; { const sh = w.shove; w.shove = function (u, ...r) { const x = u.x, y = u.y; sh.call(this, u, ...r); if (u === gu && !u.dash) schub += Math.hypot(u.x - x, u.y - y); }; }
-  const take = v.take.bind(v); v.take = (o, a) => { const d = Math.hypot(o.x - a[1], o.y - a[2]); if (o.alive && wasAlive && !o.stun && d > 6 && T > 1500) { st.takes++; if (d > 100 + schub) st.weit++; st.step.push(Math.round(d)); if (process.env.LOG) console.log('   zurück', brawler, 't', (T / 1000).toFixed(1), 'd', d.toFixed(0), 'geschoben', schub.toFixed(0), 'ep', o.ep, '->', a[12], 'flags', a[9], 'offen', JSON.stringify(v.pend), 'moved', o.moved); } schub = 0; take(o, a); };
+  // zogT: Bis hierhin hat ihn ein Angelhaken gezogen oder ein Gespenst erschreckt. So lange folgt er zu Recht dem Gastgeber
+  let zogT = -1e9, schub = 0; { const sh = w.shove; w.shove = function (u, ...r) { const x = u.x, y = u.y; sh.call(this, u, ...r); if (u === gu && !u.dash) schub += Math.hypot(u.x - x, u.y - y); }; }
+  const take = v.take.bind(v); v.take = (o, a) => { const d = Math.hypot(o.x - a[1], o.y - a[2]); if (o.alive && wasAlive && !o.stun && d > 6 && T > 1500 && T - zogT > 2 * (lag + jit) + 120) { st.takes++; if (d > 100 + schub) st.weit++; st.step.push(Math.round(d)); if (process.env.LOG) console.log('   zurück', brawler, 't', (T / 1000).toFixed(1), 'd', d.toFixed(0), 'geschoben', schub.toFixed(0), 'ep', o.ep, '->', a[12], 'flags', a[9], 'offen', JSON.stringify(v.pend), 'moved', o.moved); } schub = 0; take(o, a); };
   let wasAlive = true;
   const trueEp = { n: 0 }; const knock = w.knock.bind(w); w.knock = (u, ...r) => { if (u === gu) trueEp.n++; knock(u, ...r); };
   { const tr = w.trick; w.trick = function (u, ...r) { const ok = tr.call(this, u, ...r); if (u === gu && !ok) { st.trickNo++; if (process.env.LOG) console.log('   Trick abgelehnt', brawler, 'lebt', gu.alive, 'betäubt', w.time < gu.stunUntil, 'noch', (gu.trT - w.time).toFixed(2)); } return ok; }; }
@@ -45,7 +47,7 @@ function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, s
         else { if (noFF) m.d = 0; w.remoteAct(gu, m); }
       } else if (m.t === 's') { wasAlive = me.alive; v.apply(m); if (v.pend.some(p => p.sup) && me.sup > 0) st.supBack++; }
       else if (m.t === 'v') v.tiles(m.tc); else if (m.t === 'P') { pings.push(T - m.c); if (pings.length > 9) pings.shift(); v.rtt = pings.slice().sort((a, b) => a - b)[pings.length >> 1]; } }
-    if (T === nextH) { nextH += 1000 / 60; w.update(dt); const ev = w.events.splice(0), tc = w.tileChanges.splice(0); for (const e of ev) if (e.k === 'dmg' && e.s === gu.id) st.dmg += e.v;
+    if (T === nextH) { nextH += 1000 / 60; w.update(dt); if (gu.dash && gu.dash.by) zogT = T; const ev = w.events.splice(0), tc = w.tileChanges.splice(0); for (const e of ev) if (e.k === 'dmg' && e.s === gu.id) st.dmg += e.v;
       snapT -= dt; if (snapT <= .004) { snapT += 1 / 30; const s = w.snap(); s.t = 's'; s.rt = Math.round(T); fast('g', s); } if (tc.length) safe('g', { t: 'v', tc });
       for (const u of w.units) if (u !== gu) jerk(lastH, u.id, u.x, u.y, dt, st.jerkH, !u.alive || u.dash); }
     if (T === nextG) { nextG += 1000 / 60; v.tick(dt);
@@ -60,11 +62,11 @@ function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, s
       if (spot >= 0) { safe('h', v.spotMsg(spot, seq)); st.spots++; } v.out.length = 0;
       if (me.alive && v.tileAt(me.x, me.y) === AC.TILE.ice) st.ice++;
       let tgt = null, bd = BR[brawler].range * .95; for (const u of v.units) if (u.alive && u.team !== me.team && v.visibleTo(u, me)) { const d = Math.hypot(u.x - me.x, u.y - me.y); if (d < bd) { bd = d; tgt = u; } }
-      fireT -= dt; const busy = !free || !tgt || fireT > 0;
+      fireT -= dt; const busy = !free || !tgt || fireT > 0 || v.busy(me);
       if (!busy && me.sup >= 1) { safe('h', v.castSuper(+Math.atan2(tgt.y - me.y, tgt.x - me.x).toFixed(3), tgt.x, tgt.y, false, seq).m); st.supers++; fireT = .5; }
       else if (!busy && me.ammo >= 1) { const sp = { nova: 1250, funke: 820, frost: 1000, bumm: 900, flora: 950, gummi: 1000 }[brawler] || 900, tof = bd / sp, tx = tgt.x + tgt.vx * tof, ty = tgt.y + tgt.vy * tof;
         const a = +Math.atan2(ty - me.y, tx - me.x).toFixed(3), n = v.act({ ammo: 1 }); me.ang = a; safe('h', { t: 'f', n, a, x: Math.round(tx), y: Math.round(ty), px: Math.round(me.x), py: Math.round(me.y), d: v.delay });
-        me.ammo -= 1; const n0 = v.pred.size + v.predL.size + v.sim.sched.length; v.predict(n, a, Math.round(tx), Math.round(ty), false); if (brawler !== 'wirbel' && v.pred.size + v.predL.size + v.sim.sched.length <= n0) st.late++; st.shots++; fireT = .45; prevAmmo = me.ammo; }
+        me.ammo -= 1; const n0 = v.pred.size + v.predL.size + v.sim.sched.length; v.predict(n, a, Math.round(tx), Math.round(ty), false); if (brawler !== 'wirbel' && brawler !== 'buddel' && v.pred.size + v.predL.size + v.sim.sched.length <= n0) st.late++; st.shots++; fireT = .45; prevAmmo = me.ammo; }
       // Trick: alle paar Sekunden, sobald er bereit ist. Der Zustand (Gummihaut, Eis, schnell …) muss sofort da sein und darf nicht flackern
       trickT -= dt; if (free && trickT <= 0) { const r = v.castTrick(false, seq); if (r) { safe('h', r.m); st.tricks++; trickT = 1; if (!r.ev.some(e => e.k === 'trick' && e.id === me.id)) st.trickLate++; an = STATE[brawler]; if (an && !me[an]) st.trickLate++; anT = 1; if (brawler === 'funke') prevAmmo = 3; } }
       if (an && (anT -= dt) > 0) { if (!me[an] && me.alive && !(st.trickNo > no0)) st.flack++; } else { an = null; no0 = st.trickNo; }

@@ -46,7 +46,22 @@ const S={
   shot_wirbel:v=>{noise(.3,.35*v,'bandpass',300,2500);tone('triangle',200,400,.2,.06*v);},
   shot_bollwerk:v=>{tone('sine',120,60,.18,.35*v);tone('square',620,300,.12,.06*v);noise(.1,.2*v,'lowpass',1200,300);},
   shot_stachel:v=>{tone('triangle',520,180,.12,.15*v);noise(.06,.15*v,'highpass',4000);},
+  shot_hein:v=>{tone('sine',260,560,.14,.24*v);noise(.2,.26*v,'bandpass',700,1900);},
+  shot_buddel:v=>{noise(.16,.4*v,'bandpass',500,1700);tone('triangle',720,300,.1,.12*v,.05);noise(.14,.28*v,'lowpass',900,200,.08);},
+  shot_kiwi:v=>{for(let i=0;i<4;i++)noise(.07,.26*v,'bandpass',900+i*250,1700+i*300,i*.055);tone('triangle',420,760,.16,.08*v);},
+  shot_buh:v=>{tone('sine',520,330,.34,.16*v);tone('sine',545,350,.34,.1*v,.03);noise(.3,.12*v,'bandpass',900,500);},
+  shot_kasimir:v=>{for(let i=0;i<3;i++)noise(.055,.26*v,'highpass',2400+i*500,0,i*.04);tone('sine',1320,1760,.12,.08*v,.05);},
+  shot_plopp:v=>{for(let i=0;i<3;i++)tone('sine',300+i*90,760+i*120,.09,.17*v,i*.06);},
   puff:v=>{noise(.6,.35*v,'lowpass',500,120);},
+  // Hein, Buddel, Kiwi, Buh, Kasimir und Plopp
+  dig:v=>{for(let i=0;i<4;i++)noise(.09,.34*v,'lowpass',1300-i*180,260,i*.075);tone('sine',120,70,.3,.2*v);},
+  emerge:v=>{tone('sine',95,34,.42,.5*v);noise(.4,.5*v,'lowpass',900,90);for(let i=0;i<4;i++)noise(.07,.2*v,'bandpass',1100-i*150,500,.08+i*.05);},
+  boo:v=>{tone('sawtooth',210,320,.2,.09*v);tone('sine',210,330,.2,.24*v);tone('sine',330,150,.42,.26*v,.2);tone('sawtooth',330,150,.36,.07*v,.2);noise(.5,.14*v,'bandpass',700,1500);},
+  hen:v=>{tone('square',540,860,.07,.13*v);tone('square',560,900,.07,.13*v,.12);tone('square',680,1180,.2,.14*v,.25);tone('sawtooth',690,1190,.2,.05*v,.25);},   // gack gack gaaack
+  reel:v=>{for(let i=0;i<7;i++)tone('square',900+i*60,700,.028,.09*v,i*.045);noise(.35,.16*v,'bandpass',1400,2600);},
+  snap:v=>{noise(.07,.4*v,'bandpass',2400,900);tone('triangle',300,90,.18,.26*v,.03);noise(.25,.34*v,'lowpass',800,150,.05);},
+  poof:v=>{noise(.34,.4*v,'lowpass',2100,240);[1319,1760,2217,2637].forEach((f,i)=>tone('sine',f,0,.2,.08*v,.07+i*.05));},
+  giant:v=>{tone('sawtooth',70,150,.5,.12*v);tone('sine',80,190,.55,.34*v);for(let i=0;i<4;i++)tone('sine',220+i*70,420+i*90,.09,.11*v,.05+i*.09);},
   // Besonderheiten der Welten
   hop:v=>{tone('sine',190,620,.2,.3*v);tone('triangle',95,310,.16,.16*v);noise(.09,.12*v,'bandpass',900,2400);},
   land:v=>{tone('sine',150,52,.14,.34*v);noise(.1,.22*v,'lowpass',900,180);},
@@ -70,6 +85,12 @@ const S={
   tk_bumm:v=>{tone('square',150,240,.07,.14*v);tone('square',170,270,.08,.14*v,.1);noise(.2,.12*v,'highpass',4500,0,.18);},   // Quaken und Zischen
   tk_bollwerk:v=>{tone('sawtooth',196,0,.16,.12*v);tone('sawtooth',294,0,.28,.12*v,.14);tone('triangle',392,0,.28,.13*v,.14);},   // Horn
   tk_stachel:v=>{for(let i=0;i<6;i++)noise(.05,.24*v,'highpass',2600+i*300,0,i*.03);tone('triangle',420,180,.16,.12*v);},
+  tk_hein:v=>{noise(.3,.34*v,'bandpass',500,2100);tone('triangle',330,140,.24,.16*v,.06);for(let i=0;i<3;i++)noise(.04,.16*v,'highpass',2600,0,.16+i*.05);},
+  tk_buddel:v=>{for(let i=0;i<3;i++)noise(.08,.36*v,'lowpass',1200-i*200,240,i*.09);noise(.2,.16*v,'highpass',3000,0,.26);},   // buddeln und mit Laub zudecken
+  tk_kiwi:v=>{noise(.4,.38*v,'bandpass',500,2600);tone('sine',1250,1900,.09,.11*v);tone('sine',1500,2300,.12,.11*v,.1);},
+  tk_buh:v=>{tone('sine',420,980,.4,.15*v);tone('sine',430,1010,.4,.1*v,.05);noise(.45,.16*v,'bandpass',1200,3600);},
+  tk_kasimir:v=>{for(let i=0;i<4;i++)noise(.045,.26*v,'highpass',2600+i*300,0,i*.035);[1047,1319,1568].forEach((f,i)=>tone('triangle',f,0,.2,.12*v,.15+i*.06));},
+  tk_plopp:v=>{[1568,1175,880,587].forEach((f,i)=>tone('sine',f,f*.8,.12,.15*v,i*.06));noise(.35,.18*v,'highpass',5200,2400);},
   tready:v=>{tone('sine',988,0,.1,.13*v);tone('sine',1319,0,.16,.13*v,.07);},
   boing:v=>{tone('sine',240,640,.1,.26*v);tone('sine',640,330,.1,.13*v,.08);},
   thaw:v=>{for(let i=0;i<4;i++)tone('triangle',2400-i*260,1500,.07,.09*v,i*.025);noise(.16,.24*v,'highpass',3200);},
@@ -116,6 +137,15 @@ const S={
   task:v=>{[659,831,988].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.09));tone('sine',1976,0,.35,.06*v,.27);},
   rankup:v=>{[523,659,784,1046].forEach((f,i)=>{tone('triangle',f,0,.3,.17*v,i*.1);tone('sine',f*2,0,.22,.05*v,i*.1);});[1046,1318,1568].forEach(f=>tone('triangle',f,0,.7,.1*v,.44));noise(.5,.06*v,'highpass',7000,0,.44);},
   buy:v=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,0,.2,.16*v,i*.07));noise(.35,.07*v,'highpass',6000,0,.2);},
+  // Truhen und Level
+  crattle:v=>{for(let i=0;i<4;i++){noise(.045,.26*v,'bandpass',1500,700,i*.075);tone('triangle',210+i*18,120,.05,.12*v,i*.075);}},
+  copen:v=>{noise(.3,.34*v,'bandpass',420,2400);tone('sine',120,60,.2,.3*v);[523,659,784,1046].forEach((f,i)=>tone('triangle',f,0,.32,.14*v,.08+i*.06));noise(.45,.07*v,'highpass',6500,0,.2);},
+  copenbig:v=>{noise(.45,.4*v,'bandpass',300,3200);tone('sine',90,40,.35,.4*v);[392,523,659,784,1046,1318].forEach((f,i)=>{tone('triangle',f,0,.42,.14*v,.08+i*.06);tone('sine',f*2,0,.3,.05*v,.08+i*.06);});noise(.7,.08*v,'highpass',6500,0,.3);},
+  cardin:v=>{noise(.09,.24*v,'bandpass',1800,3600);tone('sine',740,990,.12,.14*v,.03);},
+  xp:v=>{tone('sine',880,1175,.07,.12*v);},
+  key:v=>{tone('triangle',1568,0,.07,.12*v);tone('triangle',2093,0,.12,.1*v,.05);},
+  lvlup:v=>{[392,523,659,784].forEach((f,i)=>{tone('square',f,0,.12,.07*v,i*.07);tone('triangle',f,0,.18,.17*v,i*.07);});[1046,1318].forEach(f=>tone('triangle',f,0,.5,.12*v,.3));noise(.4,.07*v,'highpass',6500,0,.3);},
+  newhero:v=>{noise(.6,.22*v,'bandpass',400,4000);[523,659,784].forEach((f,i)=>tone('triangle',f,0,.16,.17*v,.1+i*.09));[784,1046,1318,1568].forEach(f=>{tone('triangle',f,0,.9,.1*v,.42);tone('sine',f*2,0,.6,.03*v,.42);});noise(.9,.07*v,'highpass',7000,0,.42);},
   gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
   // Silvester: Rakete steigt auf (leises Pfeifen), Knall mit Knistern
   rocket:v=>{tone('sine',620,1750,.55,.05*v);noise(.5,.07*v,'bandpass',1500,3600);},

@@ -5,7 +5,7 @@
 const { fork } = require('child_process'), os = require('os'), root = __dirname + '/../';
 if (process.argv[2] === 'kind') {
   const [, , , n, lvl, modes, seed] = process.argv; let s = +seed; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
-  require(root + 'data.js'); require(root + 'rewards.js'); require(root + 'world.js'); require(root + 'boss.js'); require(root + 'special.js'); require(root + 'trick.js'); const AC = globalThis.AC; if (process.env.SET) eval(process.env.SET); const K = AC.BRAWLER_KEYS, M = modes.split(','), out = {};
+  require(root + 'data.js'); require(root + 'rewards.js'); require(root + 'progress.js'); require(root + 'world.js'); require(root + 'boss.js'); require(root + 'special.js'); require(root + 'trick.js'); const AC = globalThis.AC; if (process.env.SET) eval(process.env.SET); const K = AC.BRAWLER_KEYS, M = modes.split(','), out = {};
   for (let m = 0; m < +n; m++) {
     const mode = M[m % M.length], sd = mode === 'showdown', pick = [...K]; for (let i = pick.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[pick[i], pick[j]] = [pick[j], pick[i]]; }
     const w = new AC.World(mode, pick.slice(0, 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: sd ? i : i % 2, isBot: true })), { lvl: +lvl }), last = {}, sup = {}, ch = {};

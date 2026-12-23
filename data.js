@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.NET = 5;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
+AC.NET = 6;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
 AC.VERSION = '3.13.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
@@ -15,45 +15,60 @@ AC.NEWS = [
   {v:'3.8', t:['Mit Freunden: Welt aussuchen, ohne Bots spielen, Teams mischen, und die Siege im Raum zählen mit.']}
 ];
 
-/* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
+/* want = bevorzugter Abstand (Anteil der Reichweite) für Bots, over = schießt über oder durch Mauern.
+   Freischalten (progress.js): unlock = ab so vielen Trophäen (0 = von Anfang an), way:'task' = mit einer Aufgabe (AC.QUESTS), way:'box' = nur aus Truhen, rar = wie selten.
+   Alle Werte gelten für Level 1, jedes Level bringt AC.LEVEL.up mehr Leben und Schaden. Die Zahlen in den Texten rechnet AC.textAt um */
 AC.BRAWLERS = {
   funke:  {name:'Funke',  role:'Kämpfer',      color:'#ff7a2f', dark:'#8f3210', light:'#ffc08a', hp:5050, speed:196, reload:1.22, range:300, superCost:2400, unlock:0,   want:.5,
            atk:'Schrotflinte: 5 Kugeln mit je 320 Schaden', sup:'Sturmangriff: stürmt nach vorn, 1500 Schaden und Rückstoß', bulletSpeed:820},
   nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.5, range:650, superCost:2200, unlock:0,   want:.78,
            atk:'Präzisionsschuss mit 1150 Schaden, sehr weit', sup:'Durchschlag-Salve: 3 Strahlen durch Wände und Gegner, je 1300', bulletSpeed:1250},
-  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:4300, speed:168, reload:1.48, range:420, superCost:2550, unlock:0,   want:.72,
+  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:4200, speed:168, reload:1.52, range:420, superCost:2550, unlock:0,   want:.72, over:1,
            atk:'Bombe über Wände, 1150 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
   junkie: {name:'Junkie', role:'Chaot',        color:'#3fcf9a', dark:'#1b6b4c', light:'#b5f5da', hp:4200, speed:188, reload:1.3,  range:460, superCost:2300, unlock:0,   want:.66,
            atk:'Rauchkringel: 3 wabernde Rauchwolken mit je 420 Schaden, werden im Flug größer', sup:'Nebelbank: dicke Rauchwolke versteckt dein Team, Gegner darin husten und werden langsamer', bulletSpeed:760},
   flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3900, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
            atk:'Dornensalve: 3 Dornen mit je 450 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
-  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3150, speed:221, reload:1.2, range:470, superCost:2300, unlock:60,  want:.6,
-           atk:'Kettenblitz: 800 Schaden, springt auf 2 weitere Gegner (je 320)', sup:'Blitzsprung: teleportiert sich, 1000 Schaden und betäubt', bulletSpeed:1500},
-  gummi:  {name:'Gummi',  role:'Abpraller',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:4100, speed:184, reload:1.25, range:620, superCost:2200, unlock:80,  want:.62,
+  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3350, speed:221, reload:1.2, range:470, superCost:2300, unlock:80,  want:.6,
+           atk:'Kettenblitz: 850 Schaden, springt auf 2 weitere Gegner (je 340)', sup:'Blitzsprung: teleportiert sich, 1000 Schaden und betäubt', bulletSpeed:1500},
+  gummi:  {name:'Gummi',  role:'Abpraller',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:4100, speed:184, reload:1.25, range:620, superCost:2200, unlock:150, want:.62,
            atk:'Flummis: 2 Kaugummikugeln mit je 540 Schaden, prallen 2-mal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt 4-mal von Wänden', bulletSpeed:1000},
-  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:5200, speed:188, reload:1, range:255, superCost:2700, unlock:100, want:.55,
+  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:5200, speed:188, reload:1, range:255, superCost:2700, unlock:240, want:.55,
            atk:'Feuerstoß: durchdringt Gegner und setzt sie in Brand', sup:'Lavafeld: brennender Boden, 750 Schaden pro Sekunde', bulletSpeed:650},
-  mira:   {name:'Mira',   role:'Hexe',         color:'#5468f0', dark:'#222c8a', light:'#b3beff', hp:3400, speed:180, reload:1.4,  range:520, superCost:2250, unlock:125, want:.72,
+  mira:   {name:'Mira',   role:'Hexe',         color:'#5468f0', dark:'#222c8a', light:'#b3beff', hp:3400, speed:180, reload:1.4,  range:520, superCost:2250, way:'task', want:.72,
            atk:'Irrlichter: 2 Geisterkugeln suchen sich ihr Ziel, je 540 Schaden', sup:'Fledermausschwarm: 10 Fledermäuse schwärmen aus und jagen Gegner, je 390 Schaden', bulletSpeed:620},
-  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3800, speed:178, reload:1.35, range:560, superCost:2300, unlock:150, want:.72,
+  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3800, speed:178, reload:1.35, range:560, superCost:2300, unlock:350, want:.72,
            atk:'Eissplitter: 850 Schaden und verlangsamt', sup:'Eissturm: Zone mit Schaden, verlangsamt stark', bulletSpeed:1000},
-  wirbel: {name:'Wirbel', role:'Nahkämpfer',   color:'#e6edf7', dark:'#6a7a96', light:'#ffffff', hp:5800, speed:210, reload:1.05, range:118, superCost:2300, unlock:185, want:.3,
-           atk:'Wirbelschlag: dreht sich und trifft alle Gegner ringsum mit 1250 Schaden', sup:'Tornado: wandert nach vorn, zieht Gegner an, verlangsamt und schadet', bulletSpeed:99999},
-  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5400, speed:158, reload:1.78, range:500, superCost:3300, unlock:220, want:.68,
-           atk:'Minigun: 8 Kugeln mit je 215 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100},
-  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:4200, speed:212, reload:1.1,  range:430, superCost:2000, unlock:260, want:.55,
+  wirbel: {name:'Wirbel', role:'Nahkämpfer',   color:'#e6edf7', dark:'#6a7a96', light:'#ffffff', hp:5800, speed:210, reload:1.05, range:118, superCost:2300, way:'task', want:.3,
+           atk:'Wirbelschlag: dreht sich und trifft alle Gegner ringsum mit 1200 Schaden', sup:'Tornado: wandert nach vorn, zieht Gegner an, verlangsamt und schadet', bulletSpeed:99999},
+  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5250, speed:158, reload:1.78, range:500, superCost:3300, unlock:480, want:.68,
+           atk:'Minigun: 8 Kugeln mit je 200 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100},
+  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:4200, speed:212, reload:1.1,  range:430, superCost:2000, way:'box', rar:'episch', want:.55,
            atk:'Wurfsterne: 3 Shuriken im Fächer, je 520 Schaden', sup:'Schattenschritt: 3,5 s unsichtbar und schneller (ein Angriff beendet die Tarnung)', bulletSpeed:1150},
-  bumm:   {name:'Bumm',   role:'Artillerie',   color:'#c98a52', dark:'#6b3d18', light:'#f2cfa6', hp:4050, speed:170, reload:1.5, range:540, superCost:2500, unlock:300, want:.75,
+  bumm:   {name:'Bumm',   role:'Artillerie',   color:'#c98a52', dark:'#6b3d18', light:'#f2cfa6', hp:4050, speed:170, reload:1.5, range:540, superCost:2500, unlock:620, want:.75,
            atk:'Rakete: explodiert beim Aufprall, 950 Flächenschaden', sup:'Raketenhagel: 6 Raketen regnen aufs Zielgebiet, je 650 Schaden', bulletSpeed:900},
-  bollwerk:{name:'Bollwerk',role:'Beschützer',  color:'#d9a441', dark:'#7a5210', light:'#ffe3a3', hp:5950, speed:165, reload:1.45,  range:300, superCost:3000, unlock:350, want:.5,
+  bollwerk:{name:'Bollwerk',role:'Beschützer',  color:'#d9a441', dark:'#7a5210', light:'#ffe3a3', hp:5950, speed:165, reload:1.45,  range:300, superCost:3000, way:'task', want:.5,
            atk:'Schildstoß: breite Welle mit 780 Schaden, durchdringt Gegner und stößt sie zurück', sup:'Schutzwall: du und dein Team in der Nähe nehmt 3 s nur halben Schaden und heilt 600', bulletSpeed:800},
-  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:4700, speed:184, reload:1.24, range:500, superCost:2350, unlock:400, want:.7,
-           atk:'Stachelkugel: 860 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
+  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:4700, speed:184, reload:1.24, range:500, superCost:2350, unlock:780, want:.7,
+           atk:'Stachelkugel: 860 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950},
+  /* seit v4.0 */
+  hein:   {name:'Hein',   role:'Fischer',      color:'#2f93c8', dark:'#123f66', light:'#a9def8', hp:4800, speed:180, reload:1.25, range:470, superCost:2300, unlock:950, want:.8,
+           atk:'Kugelfisch: bläst sich im Flug auf, aus der Nähe 700, aus der Ferne 1400 Schaden', sup:'Angelhaken: zieht den ersten Gegner, den er trifft, zu sich heran, 700 Schaden', bulletSpeed:760},
+  buddel: {name:'Buddel', role:'Tunnelgräber', color:'#7d6b63', dark:'#33282a', light:'#bfaea4', hp:5600, speed:200, reload:1.15, range:128, superCost:2400, way:'task', want:.35,
+           atk:'Schaufelschlag: trifft alle Gegner vor ihm, 1300 Schaden und ein Schubs', sup:'Untertunneln: gräbt sich unter Mauern durch und bricht am Ziel hervor, 1400 Schaden', bulletSpeed:99999},
+  kiwi:   {name:'Kiwi',   role:'Bumerang-Vogel', color:'#a0713f', dark:'#4a2c12', light:'#e2c096', hp:4300, speed:200, reload:1.25, range:430, superCost:2300, way:'box', rar:'selten', want:.7,
+           atk:'Bumerang: trifft auf dem Hinweg und auf dem Rückweg, je 700 Schaden', sup:'Bumerang-Kreis: 4 s lang kreisen Bumerangs um sie, 1000 Schaden pro Sekunde', bulletSpeed:820},
+  buh:    {name:'Buh',    role:'Gespenst',     color:'#d9ccff', dark:'#5d4a9c', light:'#ffffff', hp:3700, speed:186, reload:1.35, range:430, superCost:2300, way:'box', rar:'selten', want:.75, over:1,
+           atk:'Spukgeister: 2 Geister schweben durch Mauern, je 580 Schaden', sup:'Buh!: Gegner ringsum rennen 1,5 s lang erschrocken davon, 500 Schaden', bulletSpeed:640},
+  kasimir:{name:'Kasimir',role:'Zauberer',     color:'#c23a5c', dark:'#5a1228', light:'#f7b2c1', hp:4000, speed:182, reload:1.35, range:500, superCost:2400, way:'box', rar:'episch', want:.7,
+           atk:'Zauberkarten: 3 Karten treffen sich im Bogen am Ziel, je 520 Schaden', sup:'Simsalabim: verwandelt Gegner im Kreis 2 s lang in Hühner, 600 Schaden', bulletSpeed:900},
+  plopp:  {name:'Plopp',  role:'Professor',    color:'#b452e6', dark:'#4e1470', light:'#ecc7ff', hp:4000, speed:180, reload:1.3,  range:440, superCost:2500, way:'box', rar:'legendaer', want:.62,
+           atk:'Blubberblasen: 3 Blasen werden immer langsamer und bleiben in der Luft hängen, je 480 Schaden', sup:'Riesentrank: 6 s lang riesig, macht mehr Schaden, steckt mehr ein und heilt 800', bulletSpeed:560}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 /* ================= Tricks =================
    Die zweite Fähigkeit jedes Brawlers: ein Tipp (am PC Taste Q), kein Zielen, danach cd Sekunden Pause. Von Anfang an für alle da. Simulation in trick.js, Symbol und Effekte in render.js.
-   name und txt stehen beim Brawler, die Zahlen im Text müssen zu den Werten passen (tests/tricks.cjs). tip steht in den ersten Runden mit diesem Brawler unten im Bild. go = bringt die Figur woandershin, att = Angriff (verrät einen im Busch).
+   name und txt stehen beim Brawler, die Zahlen im Text müssen zu den Werten passen (tests/tricks.cjs). tip steht in den ersten Runden mit diesem Brawler unten im Bild. go = bringt die Figur woandershin, drop = lässt den Ball fallen, att = Angriff (verrät einen im Busch).
    r = Umkreis, sec/keep = Sekunden, dmg = Schaden, dps = Schaden pro Sekunde. **Hier wird gebalanct** (node tools/balance.cjs) */
 AC.TRICKS = {
   funke:   {cd:15, name:'Volle Ladung',  tip:'Alle Schüsse sofort nachladen', txt:'lädt sofort alle Schüsse nach'},
@@ -71,8 +86,16 @@ AC.TRICKS = {
   schatten:{cd:10, name:'Sternenkreis',  tip:'Wurfsterne rundherum werfen', txt:'wirft 8 Wurfsterne rundherum, je 450 Schaden', att:1, n:8, dmg:450, range:300},
   bumm:    {cd:9, name:'Knallfrosch',   tip:'Einen Knallfrosch als Falle legen', txt:'legt einen Knallfrosch, 1200 Schaden für den Gegner, der darauf tritt', r:34, blast:110, dmg:1200, arm:.6, keep:30, max:3},
   bollwerk:{cd:18, name:'Vorwärts!',     tip:'Dein ganzes Team rennt schneller', txt:'macht sich und sein Team in der Nähe 3 Sekunden lang schneller', r:320, sec:3},
-  stachel: {cd:11, name:'Dornenteppich', tip:'Dornen streuen, die Gegner bremsen', txt:'streut Dornen, 500 Schaden pro Sekunde, Gegner werden darin langsamer', att:1, r:130, keep:5, dps:500}
+  stachel: {cd:11, name:'Dornenteppich', tip:'Dornen streuen, die Gegner bremsen', txt:'streut Dornen, 500 Schaden pro Sekunde, Gegner werden darin langsamer', att:1, r:130, keep:5, dps:500},
+  hein:    {cd:15, name:'Fischernetz',   tip:'Gegner ringsum kurz festhalten', txt:'wirft ein Netz um sich, Gegner darin hängen kurz fest und nehmen 300 Schaden', att:1, r:170, dmg:300, hold:.8},
+  buddel:  {cd:12, name:'Fallgrube',     tip:'Eine Grube als Falle graben', txt:'gräbt eine Grube, wer hineinfällt, nimmt 600 Schaden und steckt kurz fest', r:32, dmg:600, hold:1.1, arm:.6, keep:30, max:2},
+  kiwi:    {cd:12, name:'Federwirbel',   tip:'Schüsse und Gegner wegfegen', txt:'fegt gegnerische Schüsse in der Nähe weg und schiebt Gegner zurück', r:230, push:80},
+  buh:     {cd:16, name:'Geisterform',   tip:'Kurz geht alles durch dich hindurch', txt:'ist 2 Sekunden lang unverwundbar, kann dabei aber nicht angreifen', drop:1, sec:2},
+  kasimir: {cd:14, name:'Glückskarte',   tip:'Eine Karte ziehen: Was ist es wohl?', txt:'zieht eine Glückskarte: 1000 Heilung, volle Ladung, Tempo oder Schutz', heal:1000, fast:3, guard:2.5},
+  plopp:   {cd:16, name:'Schrumpfpulver', tip:'Gegner ringsum winzig machen', txt:'schrumpft Gegner ringsum 4 Sekunden lang, sie machen nur halben Schaden', att:1, r:200, sec:4}
 };
+/* Verwandlungen: big = Riesentrank von Plopp (dmg = macht so viel mehr, take = nimmt nur so viel), tiny = geschrumpft, hen = Huhn (speed = Tempo). size = so groß wird die Figur gezeichnet und getroffen */
+AC.MORPH = { big:{size:1.45, dmg:1.35, take:.6}, tiny:{size:.62, dmg:.5}, hen:{speed:.8} };
 /* Bot-Stärke in 10 Stufen. Ankerpunkte: Stufe 1, 2 (= früher „Leicht“), 4 (= „Normal“), 7 (= „Schwer“), 10 (Profi).
    Dazwischen wird gleichmäßig verteilt (AC.botSkill). Hier wird die Bot-Stärke gebalanct. */
 AC.BOT_LEVEL_NAMES = ['','Sehr leicht','Leicht','Leicht','Mittel','Mittel','Schwer','Schwer','Sehr schwer','Sehr schwer','Profi'];
@@ -321,14 +344,16 @@ AC.TRAIN = {
 };
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */
-AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle','shard'];
+AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle','shard','puffer','hook','card','spook','boomer','bubble'];
 /* Besonderheiten der Geschosse (muss zu World.fireShot/superShot passen, tests/sim.cjs prüft das). Gäste rechnen damit fremde Kugeln zwischen zwei Datenpaketen weiter */
 AC.STYLE_SIM = {pellet:{r:6},mini:{r:6},turret:{r:6},needle:{r:5},volt:{r:8},ice:{r:8},shuriken:{r:8},rocket:{r:9},cball:{r:9},smoke:{r:12},
-  bolt:{r:11,pierce:true,wall:true},flame:{r:13,pierce:true},shieldwave:{r:24,pierce:true},gum:{r:8,bounce:2},megagum:{r:22,bounce:4,pierce:true},wisp:{r:10,home:3.4},bat:{r:9,home:4.6},shard:{r:9}};
+  bolt:{r:11,pierce:true,wall:true},flame:{r:13,pierce:true},shieldwave:{r:24,pierce:true},gum:{r:8,bounce:2},megagum:{r:22,bounce:4,pierce:true},wisp:{r:10,home:3.4},bat:{r:9,home:4.6},shard:{r:9},
+  puffer:{r:9,grow:13},hook:{r:11},card:{r:9},spook:{r:12,wall:true},boomer:{r:13,pierce:true,back:430},bubble:{r:14,brake:560}};
 AC.STYLE_SPEED = {pellet:820,snipe:1250,bolt:1350,thorn:950,volt:1500,flame:650,ice:1000,mini:1100,turret:1000,
-  smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900,shard:AC.BOSS.ring.v};
-AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus','rock','ember'];
-AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado','trail','thorns','frog'];   // die letzten drei: Tricks von Glut, Stachel und Bumm
+  smoke:760,shuriken:1150,rocket:900,wisp:620,bat:700,gum:1000,megagum:800,shieldwave:800,cball:950,needle:900,shard:AC.BOSS.ring.v,
+  puffer:760,hook:1150,card:900,spook:640,boomer:820,bubble:560};
+AC.LOB_KINDS = ['bomb','mega','seed','lava','smokebomb','rocket','cactus','rock','ember','hat'];
+AC.ZONE_KINDS = ['heal','storm','lava','smoke','tornado','trail','thorns','frog','pit','orbit'];   // trail, thorns, frog, pit: Tricks von Glut, Stachel, Bumm und Buddel; orbit: Kiwis Bumerang-Kreis
 
 /* Emotes: Sprechblase über dem Kopf (Tasten 1–8 oder Blasen-Knopf). face = Gesicht des eigenen Brawlers, txt = Kurztext.
    call = Ruf, den auch die Bots im eigenen Team verstehen: attack = mitstürmen, help = zu Hilfe kommen */
