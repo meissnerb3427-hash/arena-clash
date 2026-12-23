@@ -34,7 +34,7 @@ async function alsGast() {
   await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
 }
 await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
-await pg.waitForSelector('#playBtn', { state: 'visible' });
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(() => { window.__ac.P.seen.tut = 1; });   // ohne Einführung gleich in die Runde
 await pg.waitForTimeout(400);
 await pg.screenshot({ path: OUT + '01-start.png' });
 
@@ -55,8 +55,8 @@ for (let i = 0; i < 12; i++) {
 }
 await pg.click('#toBrawlers'); await pg.waitForTimeout(300);
 await pg.click(`#bgrid .bc:nth-child(${BK.indexOf(brawler) + 1})`); await pg.waitForTimeout(200);
-const selTxt = await pg.innerText('#bdetail .btn');
-if (selTxt.includes('AUSWÄHLEN')) await pg.click('#bdetail .btn');
+const selTxt = await pg.innerText('#bdetail .btn:not(.blue)');
+if (selTxt.includes('AUSWÄHLEN')) await pg.click('#bdetail .btn:not(.blue)');
 await pg.waitForTimeout(150);
 await pg.screenshot({ path: OUT + '02-brawler.png' });
 await pg.click('#brawlers [data-back]'); await pg.waitForTimeout(250);

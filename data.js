@@ -3,43 +3,43 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 2;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '3.4.0';
+AC.VERSION = '3.5.0';
 AC.T = 48;
 
 /* want = bevorzugter Abstand (Anteil der Reichweite) für Bots */
 AC.BRAWLERS = {
   funke:  {name:'Funke',  role:'Kämpfer',      color:'#ff7a2f', dark:'#8f3210', light:'#ffc08a', hp:5050, speed:196, reload:1.22, range:300, superCost:2400, unlock:0,   want:.5,
            atk:'Schrotflinte: 5 Kugeln mit je 320 Schaden', sup:'Sturmangriff: stürmt nach vorn, 1500 Schaden und Rückstoß', bulletSpeed:820},
-  nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.44, range:650, superCost:2200, unlock:0,   want:.78,
+  nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.5, range:650, superCost:2200, unlock:0,   want:.78,
            atk:'Präzisionsschuss mit 1150 Schaden, sehr weit', sup:'Durchschlag-Salve: 3 Strahlen durch Wände und Gegner, je 1300', bulletSpeed:1250},
-  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:3850, speed:168, reload:1.62, range:420, superCost:2550, unlock:0,   want:.72,
-           atk:'Bombe über Wände, 1050 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
-  junkie: {name:'Junkie', role:'Chaot',        color:'#3fcf9a', dark:'#1b6b4c', light:'#b5f5da', hp:4100, speed:188, reload:1.3,  range:460, superCost:2300, unlock:0,   want:.66,
-           atk:'Rauchkringel: 3 wabernde Rauchwolken mit je 400 Schaden, werden im Flug größer', sup:'Nebelbank: dicke Rauchwolke versteckt dein Team, Gegner darin husten und werden langsamer', bulletSpeed:760},
-  flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3750, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
-           atk:'Dornensalve: 3 Dornen mit je 430 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
-  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3300, speed:221, reload:1.12, range:470, superCost:1950, unlock:60,  want:.6,
-           atk:'Kettenblitz: 900 Schaden, springt auf 2 weitere Gegner (je 450)', sup:'Blitzsprung: teleportiert sich, 1200 Schaden und betäubt', bulletSpeed:1500},
-  gummi:  {name:'Gummi',  role:'Abpraller',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:3900, speed:184, reload:1.25, range:620, superCost:2200, unlock:80,  want:.62,
-           atk:'Flummis: 2 Kaugummikugeln mit je 520 Schaden, prallen 2-mal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt 4-mal von Wänden', bulletSpeed:1000},
-  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:4750, speed:188, reload:1.03, range:255, superCost:2700, unlock:100, want:.55,
+  brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:4300, speed:168, reload:1.55, range:420, superCost:2550, unlock:0,   want:.72,
+           atk:'Bombe über Wände, 1150 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
+  junkie: {name:'Junkie', role:'Chaot',        color:'#3fcf9a', dark:'#1b6b4c', light:'#b5f5da', hp:4200, speed:188, reload:1.3,  range:460, superCost:2300, unlock:0,   want:.66,
+           atk:'Rauchkringel: 3 wabernde Rauchwolken mit je 420 Schaden, werden im Flug größer', sup:'Nebelbank: dicke Rauchwolke versteckt dein Team, Gegner darin husten und werden langsamer', bulletSpeed:760},
+  flora:  {name:'Flora',  role:'Heilerin',     color:'#ff8fd0', dark:'#a0306e', light:'#ffd0ec', hp:3900, speed:182, reload:1.35, range:520, superCost:2100, unlock:30,  want:.7,
+           atk:'Dornensalve: 3 Dornen mit je 450 Schaden', sup:'Heilblüte: Feld heilt dich und dein Team 4,5 s lang', bulletSpeed:950},
+  volt:   {name:'Volt',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3150, speed:221, reload:1.2, range:470, superCost:2300, unlock:60,  want:.6,
+           atk:'Kettenblitz: 800 Schaden, springt auf 2 weitere Gegner (je 320)', sup:'Blitzsprung: teleportiert sich, 1000 Schaden und betäubt', bulletSpeed:1500},
+  gummi:  {name:'Gummi',  role:'Abpraller',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:4100, speed:184, reload:1.25, range:620, superCost:2200, unlock:80,  want:.62,
+           atk:'Flummis: 2 Kaugummikugeln mit je 540 Schaden, prallen 2-mal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt 4-mal von Wänden', bulletSpeed:1000},
+  glut:   {name:'Glut',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:5000, speed:188, reload:1.03, range:255, superCost:2700, unlock:100, want:.55,
            atk:'Feuerstoß: durchdringt Gegner und setzt sie in Brand', sup:'Lavafeld: brennender Boden, 750 Schaden pro Sekunde', bulletSpeed:650},
   mira:   {name:'Mira',   role:'Hexe',         color:'#5468f0', dark:'#222c8a', light:'#b3beff', hp:3400, speed:180, reload:1.4,  range:520, superCost:2250, unlock:125, want:.72,
-           atk:'Irrlichter: 2 Geisterkugeln suchen sich ihr Ziel, je 560 Schaden', sup:'Fledermausschwarm: 10 Fledermäuse schwärmen aus und jagen Gegner, je 420 Schaden', bulletSpeed:620},
-  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3650, speed:178, reload:1.35, range:560, superCost:2300, unlock:150, want:.72,
-           atk:'Eissplitter: 820 Schaden und verlangsamt', sup:'Eissturm: Zone mit Schaden, verlangsamt stark', bulletSpeed:1000},
+           atk:'Irrlichter: 2 Geisterkugeln suchen sich ihr Ziel, je 540 Schaden', sup:'Fledermausschwarm: 10 Fledermäuse schwärmen aus und jagen Gegner, je 390 Schaden', bulletSpeed:620},
+  frost:  {name:'Frost',  role:'Kontrolle',    color:'#8ad8ff', dark:'#2d6e96', light:'#dff4ff', hp:3800, speed:178, reload:1.35, range:560, superCost:2300, unlock:150, want:.72,
+           atk:'Eissplitter: 850 Schaden und verlangsamt', sup:'Eissturm: Zone mit Schaden, verlangsamt stark', bulletSpeed:1000},
   wirbel: {name:'Wirbel', role:'Nahkämpfer',   color:'#e6edf7', dark:'#6a7a96', light:'#ffffff', hp:5800, speed:210, reload:1.05, range:118, superCost:2300, unlock:185, want:.3,
            atk:'Wirbelschlag: dreht sich und trifft alle Gegner ringsum mit 1250 Schaden', sup:'Tornado: wandert nach vorn, zieht Gegner an, verlangsamt und schadet', bulletSpeed:99999},
-  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5950, speed:158, reload:1.71, range:500, superCost:3050, unlock:220, want:.68,
-           atk:'Minigun: 8 Kugeln mit je 230 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100},
-  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:4000, speed:212, reload:1.1,  range:430, superCost:2000, unlock:260, want:.55,
-           atk:'Wurfsterne: 3 Shuriken im Fächer, je 500 Schaden', sup:'Schattenschritt: 3,5 s unsichtbar und schneller (ein Angriff beendet die Tarnung)', bulletSpeed:1150},
-  bumm:   {name:'Bumm',   role:'Artillerie',   color:'#c98a52', dark:'#6b3d18', light:'#f2cfa6', hp:3700, speed:170, reload:1.55, range:540, superCost:2500, unlock:300, want:.75,
+  rex:    {name:'Rex',    role:'Panzer',       color:'#aab4c6', dark:'#454e60', light:'#e1e7f2', hp:5700, speed:158, reload:1.71, range:500, superCost:3300, unlock:220, want:.68,
+           atk:'Minigun: 8 Kugeln mit je 215 Schaden', sup:'Geschützturm: schießt 14 s lang selbst auf Gegner', bulletSpeed:1100},
+  schatten:{name:'Schatten',role:'Assassine',   color:'#57506e', dark:'#211d2e', light:'#b9aee0', hp:4200, speed:212, reload:1.1,  range:430, superCost:2000, unlock:260, want:.55,
+           atk:'Wurfsterne: 3 Shuriken im Fächer, je 520 Schaden', sup:'Schattenschritt: 3,5 s unsichtbar und schneller (ein Angriff beendet die Tarnung)', bulletSpeed:1150},
+  bumm:   {name:'Bumm',   role:'Artillerie',   color:'#c98a52', dark:'#6b3d18', light:'#f2cfa6', hp:4050, speed:170, reload:1.55, range:540, superCost:2500, unlock:300, want:.75,
            atk:'Rakete: explodiert beim Aufprall, 950 Flächenschaden', sup:'Raketenhagel: 6 Raketen regnen aufs Zielgebiet, je 650 Schaden', bulletSpeed:900},
-  bollwerk:{name:'Bollwerk',role:'Beschützer',  color:'#d9a441', dark:'#7a5210', light:'#ffe3a3', hp:6200, speed:165, reload:1.4,  range:300, superCost:2600, unlock:350, want:.5,
-           atk:'Schildstoß: breite Welle mit 900 Schaden, durchdringt Gegner und stößt sie zurück', sup:'Schutzwall: du und dein Team in der Nähe nehmt 4 s nur halben Schaden und heilt 600', bulletSpeed:800},
-  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:4400, speed:184, reload:1.35, range:500, superCost:2350, unlock:400, want:.7,
-           atk:'Stachelkugel: 820 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
+  bollwerk:{name:'Bollwerk',role:'Beschützer',  color:'#d9a441', dark:'#7a5210', light:'#ffe3a3', hp:5950, speed:165, reload:1.45,  range:300, superCost:3000, unlock:350, want:.5,
+           atk:'Schildstoß: breite Welle mit 780 Schaden, durchdringt Gegner und stößt sie zurück', sup:'Schutzwall: du und dein Team in der Nähe nehmt 3 s nur halben Schaden und heilt 600', bulletSpeed:800},
+  stachel:{name:'Stachel',role:'Fallensteller', color:'#4fb84a', dark:'#1f5e1d', light:'#c4f5a8', hp:4600, speed:184, reload:1.35, range:500, superCost:2350, unlock:400, want:.7,
+           atk:'Stachelkugel: 860 Schaden, platzt in 6 Stacheln', sup:'Kaktuswand: wächst 7 s lang als Deckung, Stacheln treffen Gegner ringsum', bulletSpeed:950}
 };
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 /* Bot-Stärke in 10 Stufen. Ankerpunkte: Stufe 1, 2 (= früher „Leicht“), 4 (= „Normal“), 7 (= „Schwer“), 10 (Profi).
@@ -55,12 +55,19 @@ AC.BOT_ANCHORS = {           //  1     2     4     7     10
   reactR:    [1.2, 1,   .7,  .35, .2],   // … plus zufällig bis zu so viel
   react0:    [2.6, 2,   2,   2,   1],    // Schrecksekunde am Rundenanfang
   dodge:     [0,   0,   .15, .55, .8],   // Chance, einer Kugel auszuweichen
+  lobDodge:  [0,   .15, .4,  .65, .85],  // Chance, einer Bombe auszuweichen …
+  lobSee:    [1,   .6,  .45, .35, .25],  // … und so viele Sekunden nach dem Wurf bemerken sie sie
   hunt:      [0,   0,   2.5, 4,   5],    // Sekunden, die sie verschwundene Gegner im Busch suchen
+  boxMax:    [1,   2,   3,   5,   12],   // Showdown: so viele Kraftwürfel holen sie sich aus Kisten
+  farm:      [32,  30,  27,  24,  18],   // Showdown: so viele Sekunden sammeln sie erst, bevor sie Gegner suchen
   humanAvoid:[1.45,1.3, 1.3, 1,   1],    // über 1: greifen lieber andere Bots an als echte Spieler
   superUse:  [.5,  1,   1,   1,   1.4],  // wie gern sie den Super einsetzen
   speed:     [.88, 1,   1,   1,   1],    // Lauftempo
   ballAim:   [.35, .3,  .18, .1,  .05],  // Torjagd: Ungenauigkeit beim Schuss
-  ballShot:  [260, 300, 380, 440, 480]   // Torjagd: ab dieser Entfernung schießen sie aufs Tor
+  ballShot:  [260, 300, 380, 440, 480],  // Torjagd: ab dieser Entfernung schießen sie aufs Tor
+  corner:    [0,   .3,  .6,  .85, 1],    // Torjagd: wie gezielt sie am Torwart vorbei in die Ecke schießen
+  keep:      [.12, .25, .5,  .75, .95],  // Torjagd: wie schnell der Torwart auf einen Schuss reagiert
+  pass:      [.1,  .15, .25, .4,  .5]    // Torjagd: wie gern sie abspielen
 };
 AC.botSkill = function(lvl){
   lvl=Math.min(10,Math.max(1,Math.round(+lvl)||4));
@@ -70,7 +77,6 @@ AC.botSkill = function(lvl){
   o.ammo=lvl<=3?1:lvl<=8?2:3;                         // Schuss auf einmal (Spieler haben 3)
   o.focus=lvl>=4;                                     // gemeinsam ein Ziel angreifen
   o.bushShot=lvl>=7;                                  // auf Verdacht in Büsche schießen
-  o.lobAvoid=lvl>=7?.1:lvl>=4?.4:lvl>=3?.6:2;         // ab welchem Flug-Fortschritt sie Bomben ausweichen (2 = nie)
   return o;
 };
 AC.levelOfDiff = d=>[2,4,7][d]||4;                    // alte Einstellung (0/1/2) in eine Stufe umrechnen
@@ -86,6 +92,10 @@ AC.MAP_THEMES = {
 };
 AC.THEME_KEYS = Object.keys(AC.MAP_THEMES);
 // Heilpilz: wächst an festen Stellen der Karte nach und heilt einen Teil der Lebenspunkte
+// Treffer aus einem Super laden den nächsten Super nur zu diesem Anteil auf (sonst hätte man nach jedem Super gleich wieder einen)
+AC.SUPER_BACK = .25;
+// Showdown: So viel Schaden machen Bots gegeneinander (gegen echte Spieler gilt „dmg“ aus den Bot-Stufen)
+AC.DUEL = .5;
 AC.HEAL_ITEM = { amount:.35, every:18, first:10 };
 
 // time = Spielzeit in Sekunden (0 = ohne Zeitlimit), goal = kurze Aufgabe beim Start (die ersten Male statt des Kartennamens)
@@ -93,16 +103,46 @@ AC.MODES = {
   showdown:{name:'Showdown',      short:'Jeder gegen jeden', desc:'6 Brawler, Giftgas, Power-Würfel. Der Letzte gewinnt.', teams:false, color:'#7ee05a', time:0, goal:'Überlebe als Letzter!'},
   gems:    {name:'Edelsteinjagd', short:'3 gegen 3',         desc:'Sammelt 10 Edelsteine aus der Mine und haltet sie 15 Sekunden.', teams:true, color:'#b56cff', time:150, goal:'Sammelt 10 Edelsteine!'},
   bounty:  {name:'Kopfgeldjagd',  short:'3 gegen 3',         desc:'Besiegte bringen Sterne. Wer nach 2 Minuten mehr Sterne hat, gewinnt.', teams:true, color:'#ffc93a', time:120, goal:'Besiegt Gegner für Sterne!'},
-  ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schießt den Ball ins gegnerische Tor. Wer 2 Tore hat, gewinnt.', teams:true, color:'#3fd6c0', time:150, goal:'Schießt 2 Tore!'},
+  ball:    {name:'Torjagd',       short:'3 gegen 3',         desc:'Schießt den Ball ins gegnerische Tor. Wer 2 Tore hat, gewinnt.', teams:true, color:'#3fd6c0', time:120, goal:'Schießt 2 Tore!'},
   zone:    {name:'Zonenkampf',    short:'3 gegen 3',         desc:'Haltet die wandernde Zone. Wer zuerst 100 % hat, gewinnt.', teams:true, color:'#ff7f50', time:150, goal:'Haltet den Kreis!'}
 };
 /* Torjagd: Ball und Tore (Tor = Lücke in der Randmauer, Kacheln GOAL_X0..GOAL_X1) */
-AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, goalX0:8, goalX1:12};
+AC.BALL = {r:13, kick:980, power:1450, friction:1.7, goalsToWin:2, extra:45, goalX0:8, goalX1:12};   // extra: Sekunden Verlängerung bei Gleichstand (nächstes Tor gewinnt)
 /* Zonenkampf: Kreis auf der Mittellinie (für beide Teams gleich weit), der zwischen drei Stellen wandert.
    rate = Prozent pro Sekunde, extra = Zuschlag je weiterem Mitspieler Vorsprung, contested = Faktor, wenn auch Gegner drinstehen (die Mehrheit zählt)
    first/move = Sekunden bis zum (ersten/nächsten) Wechsel, warn = so lange vorher wird die nächste Stelle gezeigt, spots = Spalten der Karte */
 AC.ZONE = {r:122, rate:2.3, extra:.2, contested:.4, first:34, move:26, warn:5, spots:[4,10,16]};
 AC.MODE_KEYS = Object.keys(AC.MODES);
+
+/* Trainingsplatz: zum Üben und Ausprobieren, ohne Zeit und ohne Trophäen. Steht absichtlich nicht in MODE_KEYS (keine Lobby, keine Aufgaben, kein Zufall). */
+AC.MODES.training = {name:'Trainingsplatz', short:'Üben und testen', desc:'Probier in Ruhe jeden Brawler aus, auch gesperrte.', teams:true, color:'#4fa8ff', time:1e9, goal:'Probier alles aus!'};
+/* Übungspuppe: nicht aufzählbar, damit sie in keiner Brawler-Liste auftaucht */
+Object.defineProperty(AC.BRAWLERS,'puppe',{value:{name:'Puppe', role:'Übungspuppe', color:'#e6b877', dark:'#7a4a1c', light:'#fff0cf', hp:4000, speed:240, reload:1, range:430, superCost:1e9, unlock:1e9, want:.5, bulletSpeed:430}});
+/* Karte: # Wand, b Busch, w Wasser. Puppen: stand = steht, move = fährt zur Stelle to und zurück (v = Tempo), shoot = wirft langsame Bälle auf jeden, der näher als range kommt */
+AC.TRAIN = {
+  map:['#########################',
+       '#.......................#',
+       '#.......................#',
+       '#.......................#',
+       '#......##.......##......#',
+       '#......#.........#...bb.#',
+       '#....................bb.#',
+       '#.......................#',
+       '#....#..................#',
+       '#....#..................#',
+       '#..................bbb..#',
+       '#..................bbb..#',
+       '#.bb...............bbb..#',
+       '#.bb..ww.........ww.....#',
+       '#.bb..ww.........ww.....#',
+       '#.......................#',
+       '#.......................#',
+       '#.......................#',
+       '#########################'],
+  start:[12,15], heal:[22,16], sup:6,   // sup = Sekunden, bis der Super von selbst voll ist
+  dummies:[{k:'stand',n:'Puppe',x:12,y:12},{k:'stand',n:'Puppe',x:8,y:9},{k:'stand',n:'Puppe',x:12,y:5},{k:'stand',n:'Versteckt',x:20,y:11},
+    {k:'move',n:'Läufer',x:7,y:7,to:[18,7],v:115},{k:'move',n:'Flitzer',x:4,y:2,to:[20,2],v:200},{k:'shoot',n:'Werfer',x:2,y:5,dmg:300,every:1.5}]
+};
 
 /* Geschoss-Stile (Index wird übers Netz geschickt) */
 AC.STYLES = ['pellet','snipe','bolt','thorn','volt','flame','ice','mini','turret','smoke','shuriken','rocket','wisp','bat','gum','megagum','shieldwave','cball','needle'];

@@ -202,7 +202,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .detail{background:rgba(0,0,0,.35);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
 /* Text scrollt, der Knopf darunter bleibt immer sichtbar */
 .dbody{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;flex:0 1 auto;margin:-14px -14px 0;padding:14px 14px 4px}
-#bdetail>.btn{flex:none}
+/* Auswählen bzw. Kaufen und daneben Testen auf dem Trainingsplatz */
+.brow{flex:none;display:flex;gap:8px}.brow .btn{flex:1 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px}.brow .btn.blue{flex:0 0 auto}
 .detail canvas{width:160px;height:160px;margin:0 auto}
 /* Skins: vier kleine Bilder unter der Figur */
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
@@ -226,13 +227,13 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Handy quer: Liste links, Details rechts, beide scrollen getrennt. Der AUSWÄHLEN-Knopf bleibt immer unten sichtbar */
 @media (max-height:500px) and (min-width:520px){#brawlers .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;margin-top:6px}
   #brawlers .top h2{font-size:26px}.detail{padding:10px;gap:6px}.detail h2{font-size:24px}.stat{font-size:14px}.ab p{font-size:13px}}
-.stats{display:flex;flex-direction:column;gap:8px}#bdetail>.btn{white-space:nowrap}
+.stats{display:flex;flex-direction:column;gap:8px}
 /* Unter 780 Pixel Höhe (auch viele Laptops): Bild links, Name rechts daneben, dann Skins, Werte und Text. So ist alles ohne Scrollen zu sehen */
 @media (max-width:700px),(max-height:780px){.dbody{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-content:start}
   .dbody>.fig{grid-column:1;grid-row:1/4;align-self:center}.dbody>h2,.dbody>.sub,.dbody>.sname{text-align:left}.dbody>h2{align-self:end}.dbody>.ab,.dbody>.skins,.dbody>.stats{grid-column:1/-1}}
-@media (max-width:700px),(max-height:500px){#unlockInfo{display:none}#bdetail>.btn{font-size:20px;padding:8px 10px}.dbody{gap:3px 12px}.sname{font-size:15px}.skins{margin-top:3px}.skins canvas,.detail .skins canvas{width:44px;height:44px}
+@media (max-width:700px),(max-height:500px){#unlockInfo{display:none}.brow .btn{font-size:20px;padding:8px 10px}.dbody{gap:3px 12px}.sname{font-size:15px}.skins{margin-top:3px}.skins canvas,.detail .skins canvas{width:44px;height:44px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:3px 0}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}.stat .b{height:7px}}
-@media (max-width:640px) and (max-height:500px){.stats{grid-template-columns:minmax(0,1fr);gap:1px}.stat .b{display:none}.dbody>.sub{font-size:12px}.skins{gap:4px}.skins button{font-size:11px;padding:0 0 3px;border-width:2px}.skins canvas,.detail .skins canvas{width:36px;height:36px}#bdetail>.btn{font-size:17px}}
+@media (max-width:640px) and (max-height:500px){.stats{grid-template-columns:minmax(0,1fr);gap:1px}.stat .b{display:none}.dbody>.sub{font-size:12px}.skins{gap:4px}.skins button{font-size:11px;padding:0 0 3px;border-width:2px}.skins canvas,.detail .skins canvas{width:36px;height:36px}.brow{gap:5px}.brow .btn{font-size:16px;padding:6px 7px}}
 </style>
 <div id="brawlers" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Brawler</h2><span class="grow"></span><span class="sub" id="unlockInfo"></span><span class="pill coins"><svg aria-hidden="true"><use href="#ic-coin"/></svg><span id="bCoins">0</span></span></div>
@@ -241,7 +242,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 
 <!-- ===== Modi ===== -->
 <style>
-.modes{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-content:center;max-width:1000px;margin:0 auto;width:100%}
+.modes{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-content:center;max-width:860px;margin:0 auto;width:100%}
 .mc{border:3px solid #120a33;border-radius:18px;padding:16px;text-align:center;box-shadow:0 5px 0 #120a33;cursor:pointer;color:#fff}
 .mc canvas{width:90px;height:90px;margin:0 auto}
 .mc .n{font-size:28px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
@@ -249,9 +250,11 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .mc.sel{outline:4px solid var(--y)}
 .mc .new{position:absolute;top:8px;right:8px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}
 .mc{position:relative}
+@media (max-height:660px){.modes{gap:12px}.mc{padding:10px 14px}.mc canvas{width:68px;height:68px}.mc .n{font-size:25px}}
 /* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: drei flache Karten je Reihe */
 @media (max-width:560px){.modes{grid-template-columns:1fr;gap:10px}.mc{display:grid;grid-template-columns:64px 1fr;column-gap:12px;align-items:center;text-align:left;padding:9px 12px}
   .mc canvas{width:64px;height:64px;grid-row:1/4;margin:0}.mc .n{font-size:22px}.mc p{font-size:13px;margin:2px 0 0}}
+@media (max-width:560px) and (max-height:740px){.modes{gap:8px}.mc{grid-template-columns:50px 1fr;padding:5px 12px 6px}.mc canvas{width:50px;height:50px}.mc .n{font-size:20px;line-height:1.05}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:0}}
 @media (max-height:500px) and (min-width:561px){.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.mc{flex:0 0 calc(33.33% - 7px);padding:7px 8px 8px}.mc canvas{width:48px;height:48px}.mc .n{font-size:20px}.mc .s{font-size:13px}.mc p{font-size:12px;line-height:1.2;margin:2px 0 0}}
 @media (max-height:350px) and (min-width:561px){.modes{gap:9px 10px}.mc{padding:4px 8px 5px}.mc canvas{width:38px;height:38px}.mc .n{font-size:18px}.mc .s{display:none}.mc .new{font-size:12px}}
 </style>
@@ -383,6 +386,25 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #emoPanel b{position:absolute;left:4px;top:1px;font-size:12px;color:#7a70a8;font-weight:400}
 .touch #emoPanel b{display:none}
 @media (max-width:560px){#emoBtn{top:calc(64px + var(--st));left:calc(8px + var(--sl))}#emoPanel{top:calc(120px + var(--st))}}
+/* Trainingsplatz: Knopf zum Brawler-Wechsel unter der Pause, Einführung als Kasten oben in der Mitte (lässt Finger durch, nur ÜBERSPRINGEN ist antippbar) */
+kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;color:#1a0f3a;border:2px solid #120a33;border-bottom-width:4px;border-radius:7px;padding:3px 7px;margin:0 2px;vertical-align:middle}
+#swapBtn{position:fixed;top:calc(64px + var(--st));left:calc(8px + var(--sl));z-index:5;display:none;align-items:center;gap:7px;height:48px;padding:0 12px 0 9px;font-size:17px;border-radius:14px;background:rgba(0,0,0,.4);border:3px solid rgba(0,0,0,.35);color:#fff;touch-action:manipulation}
+#swapBtn svg{width:24px;height:24px;fill:var(--y)}#swapBtn kbd{font-size:13px;border-width:1px;border-bottom-width:3px;padding:2px 6px}.touch #swapBtn kbd{display:none}@media (pointer:coarse){#swapBtn kbd{display:none}}
+.training #swapBtn{display:flex}.tutor #swapBtn,.tutor #emoBtn{display:none!important}
+#swap .box{width:min(700px,100%)}#swapGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+#swapGrid button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 6px;border:3px solid #120a33;border-radius:12px;background:linear-gradient(#5a47ad,#33246f);font-size:14px;min-height:44px}
+#swapGrid button.on{border-color:var(--y);box-shadow:0 0 0 2px #ffd23f66}#swapGrid canvas{width:56px;height:56px}#swapGrid span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#swapGrid small{position:absolute;top:3px;right:3px;display:flex;align-items:center;gap:2px;background:rgba(18,10,51,.85);border-radius:8px;padding:1px 5px 1px 3px;font-size:12px;color:#ffe9a8}
+#tut{position:fixed;top:calc(8px + var(--st));left:50%;transform:translateX(-50%);z-index:5;width:min(480px,calc(100vw - 148px - var(--sl) - var(--sr)));background:rgba(18,10,51,.92);border:3px solid var(--y);border-radius:16px;padding:7px 12px 10px;pointer-events:none;display:flex;flex-direction:column;gap:6px}
+#tut[hidden]{display:none}#tut.ok{border-color:#8dffa0}#tut .th{display:flex;justify-content:space-between;align-items:center;gap:10px}#tutN{font-size:21px;font-weight:400;color:var(--y)}#tut.ok #tutN{color:#8dffa0}#tut.ok #tutN::after{content:' ✓'}
+#tutTxt{font-family:system-ui;font-weight:700;font-size:16px;line-height:1.35}#tutTxt b{color:#ffe46b}
+#tutSkip{pointer-events:auto;font-size:14px;min-height:36px;padding:4px 10px;border-radius:10px;border:2px solid #120a33;background:#5a4a9a;color:#fff;touch-action:manipulation}
+#tut .tb{height:9px;background:#0a0620;border-radius:6px;overflow:hidden}#tutBar{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe46b,#ffb000);transition:width .15s}#tut.ok #tutBar{background:#8dffa0}
+#done .dfig{height:150px;display:grid;place-items:center}#done .fig{width:150px;height:150px}#done .sub{font-size:16px;line-height:1.4;opacity:1}#done .row{justify-content:center;flex-wrap:wrap}
+@media (max-width:560px){#swapBtn{top:calc(120px + var(--st))}#tut{left:calc(64px + var(--sl));right:calc(8px + var(--sr));transform:none;width:auto}#tutN{font-size:18px;white-space:nowrap}#tutSkip{font-size:12px;padding:4px 8px}#swapGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:500px){#tut{gap:4px;padding:5px 10px 7px}#tutN{font-size:18px}#tutTxt{font-size:14px;line-height:1.25}#tut .tb{height:7px}#tutSkip{font-size:13px;min-height:32px;padding:2px 9px}
+  #swap .box{gap:8px;padding:12px 14px}#swap h2{font-size:24px}#swapGrid{gap:6px}#swapGrid canvas{width:46px;height:46px}#swapGrid button{font-size:12px;padding:2px 2px 4px}#swapClose{min-height:42px;padding:4px}}
+@media (max-height:500px) and (min-width:520px){#done .box{width:min(620px,100%);display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center;text-align:left!important}#done .dfig{grid-row:1/3}#done .row{grid-column:1/-1;flex-wrap:nowrap}#done .btn{font-size:19px;padding:6px 14px;white-space:nowrap}}
 #rotate{position:fixed;inset:0;z-index:30;background:var(--bg2);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}
 </style>
 <div class="modal" id="settings"><div class="box">
@@ -404,6 +426,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <div class="modal" id="pause"><div class="box" style="text-align:center">
   <h2>Pause</h2><div class="sub" id="pauseInfo"></div>
   <button class="btn" id="resume">WEITER SPIELEN</button>
+  <button class="btn blue" id="pauseTut" hidden>EINFÜHRUNG ANSEHEN</button>
   <button class="btn red" id="quit">AUFGEBEN</button>
 </div></div>
 <div class="modal" id="tasks"><div class="box">
@@ -417,6 +440,17 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   <div class="sub" id="giftTxt"></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn green" id="giftWear">MÜTZEN AUFSETZEN</button><button class="btn gray" id="giftLater">SPÄTER</button></div>
 </div></div>
+<div class="modal" id="swap"><div class="box">
+  <h2>Wen willst du testen?</h2>
+  <div id="swapGrid" role="group" aria-label="Brawler zum Testen"></div>
+  <button class="btn gray" id="swapClose">ZURÜCK</button>
+</div></div>
+<div class="modal" id="done"><div class="box" style="text-align:center">
+  <div class="dfig"><canvas id="doneCv" class="fig" width="420" height="420" aria-hidden="true"></canvas></div>
+  <h2>Du bist bereit!</h2>
+  <div class="sub" id="doneTxt"></div>
+  <div class="row"><button class="btn" id="doneGo">ERSTE RUNDE SPIELEN</button><button class="btn gray" id="doneStay">WEITER ÜBEN</button></div>
+</div></div>
 <div class="modal" id="confirm"><div class="box" style="text-align:center">
   <div id="cText" style="font-size:20px;white-space:pre-line;text-align:left;line-height:1.35"></div>
   <div class="row" style="justify-content:center"><button class="btn red" id="cYes">JA</button><button class="btn gray" id="cNo">NEIN</button></div>
@@ -424,6 +458,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 <button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
 <button class="icon-btn" id="emoBtn" aria-label="Emotes" aria-expanded="false" aria-controls="emoPanel"><svg viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4.5V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><circle cx="8.6" cy="8.2" r="1.5" fill="#2a1d63"/><circle cx="15.4" cy="8.2" r="1.5" fill="#2a1d63"/><path d="M8 11.4c1.6 2.6 6.4 2.6 8 0" fill="none" stroke="#2a1d63" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 <div id="emoPanel" role="group" aria-label="Emote auswählen"></div>
+<button id="swapBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 2.5 8.5 7 13v-3h9V7H7zM17 11v3H8v3h9v3l4.5-4.5z"/></svg>BRAWLER<kbd>B</kbd></button>
+<div id="tut" role="status" hidden><div class="th"><b id="tutN"></b><button id="tutSkip">ÜBERSPRINGEN</button></div><div id="tutTxt"></div><span class="tb"><i id="tutBar"></i></span></div>
 <div id="rotate"><svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 12a9 9 0 0 1 4-7M21 12a9 9 0 0 1-4 7"/></svg>
   <div style="font-size:26px">Dreh dein Handy quer</div><div class="sub">So siehst du mehr von der Arena.</div><button class="btn sm gray" id="rotOk">TROTZDEM SPIELEN</button></div>
 <div class="toast" id="toast"></div>

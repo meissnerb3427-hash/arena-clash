@@ -1,6 +1,6 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 5 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf), 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
+Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten), 5 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf), Trainingsplatz, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
@@ -16,13 +16,17 @@ Arena-Brawler für Browser und Handy: 16 Brawler (z. B. Junkie, Wirbel, Schatten
 - Es gibt kein echtes Geld im Spiel und keine Glücksboxen, und kein Skin macht stärker.
 - Vom 1. Dezember bis 6. Januar liegt auf dem Startbildschirm ein Geschenk.
 
+## Trainingsplatz
+Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Auswahl probierst du jeden Brawler aus, auch gesperrte. Dort stehen Puppen, die stillhalten, laufen, sich verstecken oder werfen, und oben siehst du deinen Schaden pro Sekunde. Wer zum ersten Mal spielt, lernt dort in drei kurzen Schritten die Steuerung.
+
 ## Steuerung
 - PC: WASD laufen, Maus zielen, Klick schießen (gedrückt halten = Dauerfeuer), Leertaste oder Rechtsklick Super, Escape Pause
 - Handy: linker Daumen laufen, rechter Daumen ziehen und loslassen zum Schießen (antippen = automatisch zielen), Stern-Knopf für den Super
 - Emotes: Sprechblasen-Knopf neben der Pause (PC: Tasten 1 bis 8 oder E). „Angriff!“ und „Hilfe!“ verstehen auch die Bots in deinem Team.
-- Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss.
+- Torjagd: Wer den Ball hat, passt oder schießt mit dem normalen Angriff. Der Super ist ein Powerschuss. Steht es nach zwei Minuten gleich, gewinnt in der Verlängerung das nächste Tor.
+- Trainingsplatz: Taste B oder der Knopf *BRAWLER* wechselt die Figur.
 - Zonenkampf: Im Kreis stehen bringt Prozente. Die Zone wandert, der gelb gestrichelte Kreis zeigt, wohin.
 - Einstellungen: Bots Stufe 1 bis 10 (auch auf dem Startbildschirm mit − und +), Ton und Musik, Bildschirmwackeln, Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins` und `npm run audio` testen. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm test`, `npm run net`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run training` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

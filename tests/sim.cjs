@@ -65,6 +65,15 @@ for (const k of AC.BRAWLER_KEYS) {
     if (atk <= 0) { console.error(k + ': Angriff trifft nicht'); fail++; }
   } catch (e) { err = e; console.error(k, 'FEHLER', e); fail++; }
 }
+// Die Schadenszahlen in den Brawler-Texten müssen zu dem passen, was wirklich passiert
+for (const k of AC.BRAWLER_KEYS) for (const [f, txt] of [['fireShot', AC.BRAWLERS[k].atk], ['superShot', AC.BRAWLERS[k].sup]]) {
+  const w = new AC.World('bounty', ['a', 'b', 'c'].map((n, i) => ({ name: n, brawler: i ? 'rex' : k, team: i ? 1 : 0, isBot: false })), { lvl: 5 }), [u, b, c] = w.units, seen = new Set(), add = v => seen.add(Math.round(v));
+  const D = w.damage, H = w.heal; w.damage = function (o, d, ...r) { add(d); return D.call(this, o, d, ...r); }; w.heal = function (o, d, ...r) { add(d); return H.call(this, o, d, ...r); };
+  for (const o of w.units) o.shieldUntil = 0; b.x = u.x + 60; c.x = u.x + 100; b.y = c.y = u.y; for (let i = 0; i < w.map.length; i++) if (!w.isBorder(i % w.MW, i / w.MW | 0)) w.map[i] = 0;
+  w[f](u, 0, b.x, b.y); for (const s of w.sched.splice(0)) s.fn();
+  for (const o of w.bullets) { add(o.dmg); if (o.chain) add(o.dmg * .4); } for (const l of w.lobs) { add(l.dmg); l.t = l.dur; } w.lobs.slice().forEach(l => w.land(l)); for (const z of w.zones) add(z.dps); if (u.dash) add(u.dash.dmg);
+  for (const m of txt.matchAll(/\b(\d{3,4})\b/g)) if (!seen.has(+m[1])) { console.error(`Text von ${k} nennt ${m[1]}, wirklich sind es ${[...seen].join('/')}: ${txt}`); fail++; }
+}
 // Emotes: Ereignis, Mindestabstand, ungültige Nummern, und „Hilfe!“ holt die Bots im eigenen Team herbei
 {
   const mk = () => { const ps = [{ name: 'Mensch', brawler: 'funke', team: 0, isBot: false }];
@@ -104,5 +113,42 @@ for (const k of AC.BRAWLER_KEYS) {
   w.hold.p[1] = 99.9; run(w, 1, () => { put(b, h.x, h.y); put(a, a.spawn.x, a.spawn.y); });
   if (!w.over || w.result.winTeam !== 1) bad('Bei 100 % muss das Team gewinnen');
   console.log('Zone      allein 5 s =', alone.toFixed(1) + ' %, umkämpft, Wechsel, Sieg bei 100 % und Netz-Daten geprüft');
+}
+// Super: Ein Treffer aus einem Super lädt den nächsten nur zum Teil auf, der Geschützturm gar nicht (zählt aber als Schaden)
+{
+  const bad = m => { console.error('Super: ' + m); fail++; }, B = AC.BRAWLERS;
+  const w = new AC.World('bounty', [{ name: 'A', brawler: 'nova', team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 }), [a, b] = w.units; b.shieldUntil = 0;
+  for (const [ch, soll] of [[undefined, 1], [AC.SUPER_BACK, AC.SUPER_BACK], [0, 0]]) { a.sup = 0; b.hp = b.maxHp; const d0 = a.dmgDone; w.damage(b, 1000, a, ch); if (Math.abs(a.sup - 1000 / B.nova.superCost * soll) > 1e-6 || a.dmgDone - d0 !== 1000) bad('Ladung ' + a.sup + ' bei Anteil ' + ch); }
+  for (const k of AC.BRAWLER_KEYS) { const w = new AC.World('bounty', [{ name: 'A', brawler: k, team: 0, isBot: false }, { name: 'B', brawler: 'rex', team: 1, isBot: false }], { lvl: 5 }), [u, o] = w.units; let falsch = 0; const D = w.damage;
+    for (let i = 0; i < w.map.length; i++) if (!w.isBorder(i % w.MW, i / w.MW | 0)) w.map[i] = 0;
+    w.damage = function (t, d, src, ch) { if (src === u && !(ch === AC.SUPER_BACK || ch === 0)) falsch++; return D.call(this, t, d, src, ch); };
+    u.x = w.MW * 24; u.y = w.MH * 24; o.shieldUntil = 0; u.sup = 1; w.superAtk(u, 0, u.x + 90, u.y);
+    for (let i = 0; i < 60 * 5; i++) { o.x = u.x + 80; o.y = u.y; o.hp = o.maxHp; w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; }
+    if (falsch) bad(k + ': ' + falsch + ' Treffer aus dem Super laden voll auf'); }
+}
+// Trainingsplatz: jeder Brawler macht dort Schaden, Puppen kommen wieder, die Runde endet nie
+for (const k of AC.BRAWLER_KEYS) {
+  const w = new AC.World('training', [{ name: 'Ich', brawler: k, team: 0, pid: 'me' }], { lvl: 5 }), me = w.units[0], d = w.units[1]; me.x = d.x + 80; me.y = d.y + 20;
+  for (let i = 0; i < 60 * 14; i++) { const a = Math.atan2(d.y - me.y, d.x - me.x); me.ang = a; if (i < 60 * 6) { if (me.ammo >= 1) w.attack(me, a, d.x, d.y); if (me.sup >= 1) w.superAtk(me, a, d.x, d.y); } else w.turrets = []; w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; }
+  if (w.over || w.bestDps < 300 || !d.alive || me.deaths) { console.error('Trainingsplatz mit ' + k + ': Bestwert ' + w.bestDps + ', Puppe lebt ' + d.alive + ', Tode ' + me.deaths + ', vorbei ' + w.over); fail++; }
+}
+// Showdown: Bots schießen Kisten auf und sammeln Kraftwürfel (jeder Brawler, nicht nur Werfer)
+{
+  const auf = {}; let n = 0;
+  for (let r = 0; r < 8; r++) { const w = new AC.World('showdown', AC.BRAWLER_KEYS.slice(r % 2 * 8, r % 2 * 8 + 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: i, isBot: true })), { lvl: 6 }), k0 = w.boxHp.size;
+    for (let i = 0; i < 60 * 40 && !w.over; i++) { w.update(1 / 60); w.events.length = 0; w.tileChanges.length = 0; } n += k0 - w.boxHp.size; for (const u of w.units) auf[u.type] = (auf[u.type] || 0) + u.cubes; }
+  console.log('Showdown  geöffnete Kisten in 40 s:', (n / 8).toFixed(1)); if (n / 8 < 5) { console.error('Bots öffnen kaum Kisten'); fail++; }
+}
+// Torjagd: Torwart steht vor dem Tor und hält Schüsse, bei Gleichstand gibt es eine Verlängerung, in der das nächste Tor zählt
+{
+  const bad = m => { console.error('Torjagd: ' + m); fail++; }, T = AC.T, mk = lvl => new AC.World('ball', AC.BRAWLER_KEYS.slice(0, 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: i % 2, isBot: true })), { lvl });
+  // Ein Mensch schießt aus 330 Punkten Entfernung, mal in die Mitte, mal in die Ecken
+  const gehalten = lvl => { let n = 0; for (let r = 0; r < 40; r++) { const w = mk(lvl), k = w.keeperOf(0), s = w.units[1], B = w.ball, g = w.ownGoal(0); s.isBot = false; k.type = 'funke';
+      for (const u of w.units) if (u !== k && u !== s) { u.alive = false; u.respawnAt = 1e9; } for (let i = 0; i < w.map.length; i++) if (!w.isBorder(i % w.MW, i / w.MW | 0)) w.map[i] = 0; w.mapVer++; w.flowCache.clear();
+      for (let i = 0; i < 90; i++) { s.x = g.x + (r % 3 - 1) * 90; s.y = g.y - 330; s.hp = s.maxHp; B.carrier = s; w.update(1 / 60); }
+      w.kick(s, Math.atan2(w.MH * T - s.y, g.x + (r % 5 - 2) * 45 - s.x), false); for (let i = 0; i < 90 && !w.score[1] && B.carrier !== k; i++) w.update(1 / 60); if (!w.score[1]) n++; } return n / 40; };
+  const lo = gehalten(1), hi = gehalten(10); console.log('Torwart   hält auf Stufe 1', Math.round(lo * 100) + ' %, auf Stufe 10', Math.round(hi * 100) + ' % der Schüsse'); if (hi < .5 || hi <= lo) bad('Torwart hält zu wenig');
+  const w = mk(5); w.score = [1, 1]; w.timeLeft = .01; w.update(1 / 60); if (w.over || !w.extra || w.keeperOf(0) || !w.events.some(e => e.k === 'extra')) bad('keine Verlängerung bei Gleichstand'); w.goal(1); if (!w.over || w.result.winTeam !== 1) bad('Tor in der Verlängerung beendet die Runde nicht');
+  const v = mk(5); v.score = [1, 0]; v.timeLeft = .01; v.update(1 / 60); if (!v.over || v.result.winTeam !== 0) bad('Führung nach Ablauf muss gewinnen');
 }
 if (fail) { console.error(fail + ' Fehler'); process.exit(1); } else console.log('Alle Simulationen ok');

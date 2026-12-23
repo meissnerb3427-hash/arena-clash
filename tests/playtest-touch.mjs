@@ -37,7 +37,7 @@ async function alsGast() {
   await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
 }
 await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
-await pg.waitForSelector('#playBtn', { state: 'visible' });
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(() => { window.__ac.P.seen.tut = 1; });   // ohne Einführung gleich in die Runde
 await pg.waitForTimeout(500);
 await pg.screenshot({ path: OUT + '01-start.png' });
 if (await pg.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none')) { log('Hinweis „Handy drehen“ sichtbar → „Trotzdem spielen“'); await pg.tap('#rotOk'); await pg.waitForTimeout(250); }
@@ -64,8 +64,8 @@ await pg.tap('#toBrawlers'); await pg.waitForTimeout(350);
 const card = `#bgrid .bc:nth-child(${BK.indexOf(brawler) + 1})`;
 await pg.locator(card).scrollIntoViewIfNeeded(); await pg.tap(card); await pg.waitForTimeout(250);
 await pg.screenshot({ path: OUT + '02-brawler.png' });
-const selTxt = await pg.innerText('#bdetail .btn');
-if (selTxt.includes('AUSWÄHLEN')) { await pg.locator('#bdetail .btn').scrollIntoViewIfNeeded(); await pg.tap('#bdetail .btn'); }
+const selTxt = await pg.innerText('#bdetail .btn:not(.blue)');
+if (selTxt.includes('AUSWÄHLEN')) { await pg.locator('#bdetail .btn:not(.blue)').scrollIntoViewIfNeeded(); await pg.tap('#bdetail .btn:not(.blue)'); }
 await pg.waitForTimeout(150);
 await pg.tap('#brawlers [data-back]'); await pg.waitForTimeout(300);
 await pg.tap('#toModes'); await pg.waitForTimeout(350);

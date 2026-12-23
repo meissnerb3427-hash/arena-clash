@@ -12,7 +12,8 @@ AC.COINS={
   kill:1,killMax:10,               // je besiegtem Gegner, höchstens so viele je Runde
   friends:1.25,                    // mit mindestens einem Freund in der Runde
   task:60,allTasks:70,             // je Tagesaufgabe, und zusätzlich für alle drei
-  gift:200                         // liegt im Weihnachtsgeschenk
+  gift:200,                        // liegt im Weihnachtsgeschenk
+  tut:50                           // einmal für die Einführung auf dem Trainingsplatz
 };
 /* Münzen für eine Runde. me = eigene Zeile aus result.units. Schwerere Bots bringen mehr: Stufe 1 0,78-fach, Stufe 4 einfach, Stufe 10 1,45-fach */
 AC.coinsFor=function(res,me,lvl,friends){

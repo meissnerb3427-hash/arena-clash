@@ -11,7 +11,7 @@ const run = async dev => {
   const ctx = await browser.newContext({ ...devices[dev], defaultBrowserType: undefined }), pg = await ctx.newPage(), errs = [];
   const ok = (n, c, x = '') => { console.log((c ? 'OK    ' : 'FEHLER'), dev.padEnd(20), n, x); if (!c) fail++; };
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', settings: { lvl: 1, sound: 0, music: 0 } })));
+  await pg.addInitScript(() => localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, sel: 'funke', mode: 'bounty', seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } })));
   await pg.goto(`http://localhost:${PORT}/index.html`); await pg.waitForFunction(() => window.__ac);
   await pg.evaluate(() => { if (getComputedStyle(document.getElementById('rotate')).display !== 'none') document.getElementById('rotOk').click(); });
   await pg.tap('#playBtn'); await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view.time > .3);
@@ -34,7 +34,7 @@ const run = async dev => {
   await full(.5); await drag(1, pos.S, 0, 0); b = await st(); ok('Leeren Stern angetippt = kein Schuss', b.ammo === 3, 'Munition ' + b.ammo.toFixed(2));
   await full(1); await drag(1, pos.S, -60, 0); b = await st(); ok('Voller Stern gezogen = Super', b.ammo === 3 && b.sup < 1, 'Super ' + b.sup.toFixed(2));
   await pg.waitForTimeout(700);   // Funkes Super ist ein Sprint, der erst enden muss
-  a = await st(); await down(0, pos.L); await move(0, { x: pos.L.x + 45, y: pos.L.y }); await pg.waitForTimeout(350); b = await st(); ok('Linker Daumen läuft', b.x - a.x > 30, Math.round(b.x - a.x) + ' px');
+  a = await st(); await down(0, pos.L); await move(0, { x: pos.L.x + 45, y: pos.L.y }); await pg.waitForFunction(x => __ac.S.me.x - x > 30, a.x, { timeout: 4000 }).catch(() => {}); b = await st(); ok('Linker Daumen läuft', b.x - a.x > 30, Math.round(b.x - a.x) + ' px');
   await full(); await drag(1, pos.R, 0, -50); b = await st(); ok('Schießen beim Laufen', b.ammo < 2.4, 'Munition ' + b.ammo.toFixed(2));
   const emo = await pg.evaluate(() => { const r = document.getElementById('emoBtn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await down(2, emo); await up(2); await pg.waitForTimeout(80); ok('Emote-Tafel beim Laufen öffnen', await pg.evaluate(() => document.getElementById('emoPanel').classList.contains('on')));

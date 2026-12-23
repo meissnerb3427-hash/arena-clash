@@ -22,7 +22,7 @@ const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FEHL ') + msg); if (!
 const scr = () => pg.evaluate(() => (document.querySelector('.scr.on') || {}).id);
 const on = id => pg.evaluate(i => document.getElementById(i).classList.contains('on'), id);
 await pg.goto(`http://127.0.0.1:${PORT}/index.html`);
-await pg.waitForSelector('#playBtn', { state: 'visible' });
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(() => { window.__ac.P.seen.tut = 1; });
 await pg.waitForTimeout(300);
 
 // 1) Brawler-Menü nur mit Tastatur

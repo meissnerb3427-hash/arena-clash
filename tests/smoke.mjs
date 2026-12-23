@@ -42,7 +42,8 @@ try {
     const ball = await B.evaluate(() => { const v = window.__ac.S.view; return v.mode === 'ball' && !!v.ball && Number.isFinite(v.ball.x); });
     if (!ball) throw new Error('Gast sieht keinen Ball');
   } else {   // Zonenkampf: Zone, Prozente und Zeit kommen beim Gast an, auch nach dem Wechsel
-    await A.evaluate(() => { const h = window.__ac.S.view.hold; h.p = [41.5, 12.25]; h.left = .4; h.next = false; }); await B.waitForTimeout(900);
+    await A.evaluate(() => { const h = window.__ac.S.view.hold; h.p = [41.5, 12.25]; h.left = .4; h.next = false; });
+    const weiter = () => window.__ac.S.view.hold.x !== 504; await A.waitForFunction(weiter, null, { timeout: 15000 }); await B.waitForFunction(weiter, null, { timeout: 15000 }); await B.waitForTimeout(300);   // warten, bis die Zone wirklich gewandert ist (auch auf langsamen Rechnern)
     const z = p => p.evaluate(() => { const v = window.__ac.S.view, h = v.hold; return { x: h.x, p: h.p, left: h.left, time: v.timeLeft }; });
     const [a, b] = [await z(A), await z(B)];
     if (a.x !== b.x || a.x === 504 || Math.abs(a.p[0] - b.p[0]) > 1.5 || b.p[0] < 41 || Math.abs(a.left - b.left) > .6 || Math.abs(a.time - b.time) > .6) throw new Error('Zone beim Gast falsch: ' + JSON.stringify([a, b]));
