@@ -21,7 +21,7 @@ AC.NEWS = [
 AC.BRAWLERS = {
   funke:  {name:'Funke',  role:'Kämpfer',      color:'#ff7a2f', dark:'#8f3210', light:'#ffc08a', hp:5050, speed:196, reload:1.22, range:300, superCost:2400, unlock:0,   want:.5,
            atk:'Schrotflinte: 5 Kugeln mit je 320 Schaden', sup:'Sturmangriff: stürmt nach vorn, 1500 Schaden und Rückstoß', bulletSpeed:820},
-  nova:   {name:'Nova',   role:'Scharfschützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.5, range:650, superCost:2200, unlock:0,   want:.78,
+  nova:   {name:'Nova',   role:'Schützin', color:'#9a7bff', dark:'#40258f', light:'#cdbdff', hp:3200, speed:176, reload:1.5, range:650, superCost:2200, unlock:0,   want:.78,
            atk:'Präzisionsschuss mit 1150 Schaden, sehr weit', sup:'Durchschlag-Salve: 3 Strahlen durch Wände und Gegner, je 1300', bulletSpeed:1250},
   brocken:{name:'Brocken',role:'Werfer',       color:'#8fdc4f', dark:'#3c7418', light:'#c9f59f', hp:4200, speed:168, reload:1.52, range:420, superCost:2550, unlock:0,   want:.72, over:1,
            atk:'Bombe über Wände, 1150 Flächenschaden', sup:'Megabombe: 2000 Schaden, sprengt Wände und Büsche', bulletSpeed:900},
@@ -56,7 +56,7 @@ AC.BRAWLERS = {
            atk:'Kugelfisch: bläst sich im Flug auf, aus der Nähe 700, aus der Ferne 1400 Schaden', sup:'Angelhaken: zieht den ersten Gegner, den er trifft, zu sich heran, 700 Schaden', bulletSpeed:760},
   buddel: {name:'Buddel', role:'Tunnelgräber', color:'#7d6b63', dark:'#33282a', light:'#bfaea4', hp:5600, speed:200, reload:1.15, range:128, superCost:2400, way:'task', want:.35,
            atk:'Schaufelschlag: trifft alle Gegner vor ihm, 1300 Schaden und ein Schubs', sup:'Untertunneln: gräbt sich unter Mauern durch und bricht am Ziel hervor, 1400 Schaden', bulletSpeed:99999},
-  kiwi:   {name:'Kiwi',   role:'Bumerang-Vogel', color:'#a0713f', dark:'#4a2c12', light:'#e2c096', hp:4300, speed:200, reload:1.25, range:430, superCost:2300, way:'box', rar:'selten', want:.7,
+  kiwi:   {name:'Kiwi',   role:'Wurfvogel', color:'#a0713f', dark:'#4a2c12', light:'#e2c096', hp:4300, speed:200, reload:1.25, range:430, superCost:2300, way:'box', rar:'selten', want:.7,
            atk:'Bumerang: trifft auf dem Hinweg und auf dem Rückweg, je 700 Schaden', sup:'Bumerang-Kreis: 4 s lang kreisen Bumerangs um sie, 1000 Schaden pro Sekunde', bulletSpeed:820},
   buh:    {name:'Buh',    role:'Gespenst',     color:'#d9ccff', dark:'#5d4a9c', light:'#ffffff', hp:3700, speed:186, reload:1.35, range:430, superCost:2300, way:'box', rar:'selten', want:.75, over:1,
            atk:'Spukgeister: 2 Geister schweben durch Mauern, je 580 Schaden', sup:'Buh!: Gegner ringsum rennen 1,5 s lang erschrocken davon, 500 Schaden', bulletSpeed:640},

@@ -166,14 +166,18 @@ AC.drawChest=function(g,kind,o={}){
   const up=44*op,face=(x,y,w,h,r)=>{const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,l);q.addColorStop(.28,c);q.addColorStop(1,d);g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=q;g.fill();},
     edge=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.strokeStyle=INK;g.lineWidth=4.5;g.stroke();},
     band=(x,y,w,h)=>{g.fillStyle=md;g.fillRect(x-1.2,y,w+2.4,h);g.fillStyle=m;g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x+1.4,y,2.2,h);};
-  if(op>0){   // Innenseite des aufgeklappten Deckels, davor das Licht aus der Truhe
-    g.beginPath();g.roundRect(-46,-44-up,92,up+10,[7,7,0,0]);g.fillStyle=inn;g.fill();g.strokeStyle=INK;g.lineWidth=4;g.stroke();
-    const q=g.createLinearGradient(0,-40,0,-44-up);q.addColorStop(0,'#fffbe0');q.addColorStop(.45,l+'cc');q.addColorStop(1,l+'00');g.globalAlpha=Math.min(1,op*1.3);g.fillStyle=q;g.fillRect(-44,-44-up,88,up+6);g.globalAlpha=1;}
-  // Deckel: aufgeklappt sieht man nur noch seine Kante
-  const h=38*(1-.66*op),y=-43-up-h,r=[Math.min(20,h*.55),Math.min(20,h*.55),4,4];
+  if(op>0){   // Innenseite des aufgeklappten Deckels mit seinem Rand, davor das Licht und die Münzen aus der Truhe
+    const y=-46-up,r=Math.min(22,up*.5+3);g.beginPath();g.roundRect(-50,y,100,up+12,[r,r,0,0]);g.fillStyle=d;g.fill();g.strokeStyle=INK;g.lineWidth=4.5;g.stroke();
+    g.beginPath();g.roundRect(-42,y+7,84,up+6,[r*.75,r*.75,0,0]);g.fillStyle=inn;g.fill();g.save();g.clip();
+    g.fillStyle='rgba(0,0,0,.22)';g.fillRect(-29,y,12,up+12);g.fillRect(17,y,12,up+12);
+    const q=g.createLinearGradient(0,-40,0,-40-up);q.addColorStop(0,'#fffbe0');q.addColorStop(.4,l+'b0');q.addColorStop(1,l+'00');g.globalAlpha=Math.min(1,op*1.3);g.fillStyle=q;g.fillRect(-44,-46-up,88,up+8);g.globalAlpha=1;g.restore();
+    if(op>.35){const k=(op-.35)/.65;for(const[x,y,s]of[[-27,-44,9],[27,-45,9],[-10,-49,10],[11,-50,9.5],[-19,-40,9],[1,-42,10],[20,-39,9]]){g.beginPath();g.arc(x,y+(1-k)*16,s,0,TAU);g.fillStyle='#ffc93a';g.fill();g.strokeStyle='#8a4a08';g.lineWidth=2;g.stroke();g.beginPath();g.arc(x,y+(1-k)*16,s*.58,0,TAU);g.fillStyle='#ffe58a';g.fill();}}}
+  // Deckel: Er klappt nach hinten weg, offen sieht man nur noch seine Innenseite
+  const h=38*(1-op),y=-43-up-h,r=[Math.min(20,h*.55),Math.min(20,h*.55),4,4];
+  if(h>3){
   g.save();g.beginPath();g.roundRect(-50,y,100,h+3,r);g.clip();face(-50,y,100,h+3,r);
   if(kind==='holz'){g.strokeStyle='rgba(60,28,6,.4)';g.lineWidth=1.8;for(const k of[.36,.7]){g.beginPath();g.moveTo(-50,y+h*k);g.lineTo(50,y+h*k);g.stroke();}}
-  band(-35,y,12,h+3);band(23,y,12,h+3);g.fillStyle=md;g.fillRect(-50,y+h-4,100,8);g.fillStyle=m;g.fillRect(-50,y+h-3,100,5);g.restore();edge(-50,y,100,h+3,r);
+  band(-35,y,12,h+3);band(23,y,12,h+3);g.fillStyle=md;g.fillRect(-50,y+h-4,100,8);g.fillStyle=m;g.fillRect(-50,y+h-3,100,5);g.restore();edge(-50,y,100,h+3,r);}
   // Körper
   g.save();g.beginPath();g.roundRect(-47,-43,94,43,[3,3,9,9]);g.clip();face(-47,-43,94,43,[3,3,9,9]);
   if(kind==='holz'){g.strokeStyle='rgba(60,28,6,.4)';g.lineWidth=1.8;for(const k of[-29,-15]){g.beginPath();g.moveTo(-47,k);g.lineTo(47,k);g.stroke();}}
