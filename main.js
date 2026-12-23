@@ -1208,7 +1208,7 @@ document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();}
 function enterRoom(code){
   if(L&&L.code===code)return;if(L)closeRoom();
   document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
-  navStack.length=0;navStack.push('home');show('friends',false);$('joinCode').value=code;setTimeout(()=>{if(!L)joinRoom(true);},400);
+  navStack.length=0;navStack.push('home');show('friends',false);$('joinCode').value=code;$('fStatus').textContent='Verbinde mit Raum '+code+' …';setTimeout(()=>{if(!L)joinRoom(true);},400);
 }
 window.acLink=()=>nativ('link').then(r=>{if(r&&/^[A-Z0-9]{5}$/.test(r.code))enterRoom(r.code);}).catch(()=>{});   // ruft die App auch selbst auf, wenn ein Link kommt, während das Spiel läuft
 /* Einladungslink auf Android im Browser geöffnet: Wer die App hat, kann mit seinem eigenen Spielstand dort weitermachen. Ohne App landet man wieder hier */

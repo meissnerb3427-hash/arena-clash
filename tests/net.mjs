@@ -49,9 +49,9 @@ ok(now > 0, 'Eigener Schuss ist sofort zu sehen'); ok(await wait(B, () => window
 await join(C, code); ok(await wait(C, () => window.__ac.S && window.__ac.S.kind === 'client'), 'Freund steigt mitten in der Runde ein');
 await A.waitForTimeout(400); const c = await unit(A, 'Cem'); ok(c && !c.bot && c.remote, 'Er übernimmt dafür einen Bot (' + (c && c.type) + ')'); ok(await wait(B, () => window.__ac.S.view.units.some(u => u.name === 'Cem')), 'Der andere Gast sieht seinen Namen');
 // Verbindungsabbruch
-const before = await unit(A, 'Ben'); await B.evaluate(() => __ac.L.net.hostConn.close()); ok(await wait(A, () => window.__ac.S.view.units.some(u => u.name === 'Ben (Bot)'), null, 9000), 'Verbindung bricht ab: Der Bot übernimmt');
-ok(await wait(B, () => window.__ac.S && !window.__ac.L.retry && window.__ac.S.view.snapN > 5 && window.__ac.S.view.snapN < 400, null, 15000), 'Gast verbindet sich von selbst neu'); await A.waitForTimeout(400);
-let r = await unit(A, 'Ben'); ok(r && !r.bot && r.id === before.id, 'Er bekommt dieselbe Figur zurück');
+const before = await unit(A, 'Ben'); await B.evaluate(() => { window.__alt = __ac.S.view; __ac.L.net.hostConn.close(); }); ok(await wait(A, () => window.__ac.S.view.units.some(u => u.name === 'Ben (Bot)'), null, 9000), 'Verbindung bricht ab: Der Bot übernimmt');
+ok(await wait(B, () => window.__ac.S && !window.__ac.L.retry && window.__ac.S.view !== window.__alt && window.__ac.S.view.snapN > 5, null, 15000), 'Gast verbindet sich von selbst neu');   // neue Ansicht: Erst dann hat ihm der Gastgeber einen Platz gegeben
+let r = await unit(A, 'Ben'); ok(r && !r.bot && r.id === before.id, 'Er bekommt dieselbe Figur zurück' + (r && !r.bot && r.id === before.id ? '' : ' ' + JSON.stringify([before, r])));
 // Seite neu geladen (Handy)
 await B.reload(); ok(await wait(B, () => window.__ac && window.__ac.S && window.__ac.S.kind === 'client', null, 15000), 'Nach dem Neuladen der Seite ist er wieder in der Runde'); await A.waitForTimeout(400);
 r = await unit(A, 'Ben'); ok(r && !r.bot && r.id === before.id && (await A.evaluate(() => __ac.L.players.length)) === 3, 'Wieder dieselbe Figur, niemand doppelt im Raum');

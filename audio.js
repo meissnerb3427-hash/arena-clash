@@ -13,7 +13,7 @@ A.init=function(){
   }catch(e){A.ctx=null;}
 };
 A.resume=function(){A.init();if(!A.ctx)return;
-  if(A.ctx.state!=='running')A.ctx.resume().then(()=>M.kick()).catch(()=>{});else M.kick();};
+  if(A.ctx.state!=='running'||A.nap){A.nap=false;A.ctx.resume().then(()=>M.kick()).catch(()=>{});}else M.kick();};
 function tone(type,f0,f1,dur,vol,delay=0){
   const c=A.ctx,t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
   o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
@@ -219,7 +219,9 @@ M.play=function(name,opt={}){
 M.stop=function(fade=.6){M.want=null;halt(fade);};          // bewusst aus (z. B. für die Sieg-Fanfare)
 M.kick=function(){if(M.want&&!M.cur)M.play(M.want,M.wantOpt);};  // nach Freigabe/Rückkehr wieder anwerfen
 M.setOn=function(on){M.on=!!on;if(M.on)M.kick();else halt(.3);};
-M.setHidden=function(h){M.hidden=!!h;if(M.hidden)halt(.1);else M.kick();};
+// App im Hintergrund: Musik ausblenden, danach schläft die ganze Tonausgabe (spart Akku). A.resume() weckt sie wieder
+M.setHidden=function(h){M.hidden=!!h;if(!M.hidden){M.kick();return;}
+  halt(.1);setTimeout(()=>{if(M.hidden&&A.ctx&&A.ctx.state==='running'){A.nap=true;A.ctx.suspend().catch(()=>{});}},200);};
 M.setIntensity=function(i){M.int=i;};
 // Pause: leiser und dumpfer
 M.duck=function(on){M.ducked=!!on;if(!M.out||!A.ctx)return;const t=A.ctx.currentTime;

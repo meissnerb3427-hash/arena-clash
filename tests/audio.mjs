@@ -59,9 +59,12 @@ await pg.evaluate(() => { Object.defineProperty(document, 'hidden', { configurab
 m = await until(m => m.cur === null);
 const paused = await pg.evaluate(() => __ac.S.paused && document.getElementById('pause').classList.contains('on'));
 ok(m.cur === null && paused, 'App im Hintergrund: Musik aus und das Offline-Spiel hält an');
+const ton = s => pg.waitForFunction(s => AC.Audio.ctx.state === s, s, { timeout: 4000 }).then(() => true, () => false); ok(await ton('suspended'), 'Danach schläft die ganze Tonausgabe (spart Akku)');
 await pg.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
 m = await until(m => m.cur === 'battle');
-ok(m.cur === 'battle', 'Wieder im Vordergrund: die Musik läuft weiter');
+ok(m.cur === 'battle' && await ton('running'), 'Wieder im Vordergrund: die Musik läuft weiter');
+await pg.evaluate(async () => { const zeig = h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, warte = ms => new Promise(r => setTimeout(r, ms)); for (const ms of [20, 199, 201, 205, 230]) { zeig(true); await warte(ms); zeig(false); await warte(60); } });
+m = await until(m => m.cur === 'battle'); ok(m.cur === 'battle' && await ton('running'), 'Schnell hin und her gewechselt: Der Ton bleibt nicht weg');
 await pg.click('#resume');
 
 await pg.evaluate(() => { const w = __ac.S.view; w.score = [3, 1]; w.finish({ winTeam: 0 }); });
