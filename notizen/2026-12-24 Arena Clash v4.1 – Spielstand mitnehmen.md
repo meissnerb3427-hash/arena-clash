@@ -28,7 +28,7 @@ Android-Browser: Ein Knopf bringt den Spielstand direkt in die App auf demselben
 ## Außerdem neu
 - **Karten der Brawler:** Pokal und Trophäen statt der Rolle. Die Rolle war auf Handys bei 7 bis 21 von 22 Karten abgeschnitten.
 - **Tablets hochkant:** Liste oben, Details darunter. Vorher überlappten Knöpfe und Looks.
-- **Zwei neue Tagesaufgaben** ab dem 27. Dezember: *Sammle 8 Schlüssel* und *Besiege 5 Gegner in einer Runde*.
+- **Zwei neue Tagesaufgaben:** *Sammle 8 Schlüssel* (zum ersten Mal am 29. Dezember) und *Besiege 5 Gegner in einer Runde* (zum ersten Mal am 4. Januar).
 - **Zwei Tabs:** Ist das Spiel zweimal offen, überschreibt der eine Tab nicht mehr den Fortschritt des anderen.
 - **Android-App:** wird sofort still und macht Pause, wenn man sie verlässt (auf langsamen Handys dauerte das Sekunden).
 
