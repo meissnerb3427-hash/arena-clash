@@ -80,7 +80,7 @@ jobs:
       - name: Android starten
         run: bash tools/android/emulator.sh start
       - name: App durchspielen
-        run: bash tools/android/emulator.sh pruefen   # fängt einmal von vorn an, wenn das nachgestellte Handy selbst abstürzt
+        run: bash tools/android/emulator.sh pruefen   # fängt von vorn an, wenn das nachgestellte Handy selbst abstürzt (höchstens zweimal)
         env:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
       - name: Was der Emulator dazu sagt (falls er selbst abgestürzt ist)

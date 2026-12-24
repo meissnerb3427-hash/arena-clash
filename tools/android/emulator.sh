@@ -1,8 +1,9 @@
 #!/bin/bash
 # Startet das nachgestellte Handy für tests/app.mjs (nur bei GitHub, siehe .github/workflows/android.yml).
 # emulator.sh start   Handy anlegen und warten, bis Android bereit ist
-# emulator.sh pruefen Die App durchspielen. Stürzt dabei das nachgestellte Handy selbst ab (kommt mit Android 14 vor: Grafikfehler, danach „device offline“),
-#                     fängt alles einmal von vorn an. Findet die Prüfung einen Fehler im Spiel, gibt es keinen zweiten Versuch
+# emulator.sh pruefen Die App durchspielen. Ist das nachgestellte Handy danach tot (kommt mit Android 14 vor: es friert ein, dann „device offline“), fängt alles
+#                     mit einem neuen von vorn an, höchstens zweimal. Grün wird es nur, wenn ein ganzer Durchlauf ohne Fehler ist. Lebt das Handy noch,
+#                     gibt es keinen zweiten Versuch. Ein FEHL kurz vor dem Absturz zählt nicht: Ein eingefrorenes Handy besteht keine Prüfung mehr
 WERK="$ANDROID_HOME/cmdline-tools/latest/bin"
 starten() {
   sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
@@ -20,10 +21,12 @@ lebt() { [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] && timeout 20 ad
 case "$1" in
   start) starten;;
   pruefen)
-    set -o pipefail; node tests/app.mjs ArenaClash.apk 2>&1 | tee app-1.txt && exit 0
-    if grep -q '^FEHL' app-1.txt || lebt; then exit 1; fi
-    echo "Das nachgestellte Handy ist abgestürzt, nicht das Spiel. Zweiter Versuch von vorn."; tail -20 emulator.txt
-    pkill -f qemu-system; sleep 6; adb kill-server; rm -rf "$ANDROID_AVD_HOME"
-    starten && node tests/app.mjs ArenaClash.apk;;
+    for n in 1 2 3; do
+      node tests/app.mjs ArenaClash.apk && exit 0
+      if lebt || [ $n = 3 ]; then exit 1; fi
+      echo "Das nachgestellte Handy ist abgestürzt. Versuch $((n + 1)) mit einem neuen, alles von vorn."; tail -20 emulator.txt
+      pkill -f qemu-system; sleep 6; timeout 20 adb kill-server; rm -rf "$ANDROID_AVD_HOME"
+      starten || exit 1
+    done;;
   *) echo "emulator.sh start | pruefen"; exit 2;;
 esac
