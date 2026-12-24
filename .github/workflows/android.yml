@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'claude/**']
-    paths: ['*.js', 'index.html', 'version.json', '*.png', '*.webmanifest', '*.woff2', 'arena-clash-android.zip', 'tests/app.mjs', 'tests/fassung.mjs', '.github/workflows/android.yml']
+    paths: ['*.js', 'index.html', 'version.json', '*.png', '*.webmanifest', '*.woff2', 'arena-clash-android.zip', 'tests/app.mjs', 'tests/fassung.mjs', 'tools/android/emulator.sh', '.github/workflows/android.yml']
 permissions: {}
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -78,18 +78,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-(3[5-9]|4)[^ ]*google_apis[^ ]*x86_64' | sort -u
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Android starten
-        run: |
-          sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n handy -k "$ABBILD" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 4096 > emulator.txt 2>&1 &
-          for i in $(seq 240); do
-            if ! kill -0 $!; then break; fi
-            if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "Android ist nach $((SECONDS)) s bereit"; adb shell input keyevent 82; exit 0; fi
-            sleep 1
-          done
-          tail -40 emulator.txt; exit 1
+        run: bash tools/android/emulator.sh start
       - name: App durchspielen
-        run: node tests/app.mjs ArenaClash.apk
+        run: bash tools/android/emulator.sh pruefen   # fängt einmal von vorn an, wenn das nachgestellte Handy selbst abstürzt
         env:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
       - name: Was der Emulator dazu sagt (falls er selbst abgestürzt ist)
