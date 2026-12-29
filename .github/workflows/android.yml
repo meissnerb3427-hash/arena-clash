@@ -73,6 +73,7 @@ jobs:
       - name: Werkzeuge
         run: |
           npm install --no-audit --no-fund & python3 -m pip install --quiet --break-system-packages pillow &
+          (sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 libegl-mesa0) > /dev/null &   # Grafik für den Emulator, siehe emulator.sh
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ABBILD" > /dev/null
           wait
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE 'system-images;android-(3[5-9]|4)[^ ]*google_apis[^ ]*x86_64' | sort -u

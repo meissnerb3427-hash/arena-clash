@@ -106,12 +106,12 @@ const MOD=[
   {id:'m_bounty',  mode:'bounty',  n:10,text:'Kopfgeldjagd: Besiege 10 Gegner',           got:m=>m.me.kills}
 ];
 const WHO=['junkie','brocken','funke','nova'].map(k=>({id:'b_'+k,type:k,n:2,text:'Spiele 2 Runden mit '+BR[k].name,got:()=>1}));   // nur Brawler, die von Anfang an frei sind
-const NEW_TASK={trick:20813,keys:20814,five:20814};   // ab welchem Tag es neue allgemeine Aufgaben gibt
+const NEW_TASK={trick:20813,keys:20819,five:20819};   // ab welchem Tag es neue allgemeine Aufgaben gibt
 AC.TASK_POOL=[...GEN,...MOD,...WHO];
 /* Laufende Nummer des Tages in der Zeitzone des Spielers */
 AC.dayOf=(d=new Date())=>Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);
 AC.dailyTasks=function(day){
-  // Neue Aufgaben gibt es erst ab einem späteren Tag, damit sich am Tag des Updates nichts ändert: den Bosskampf ab dem 25.12.2026, den Trick ab dem 26.12.2026, die Schlüssel und die fünf Gegner ab dem 27.12.2026
+  // Neue Aufgaben gibt es erst ab einem späteren Tag, damit sich am Tag des Updates nichts ändert: den Bosskampf ab dem 25.12.2026, den Trick ab dem 26.12.2026, die Schlüssel und die fünf Gegner ab dem 1.1.2027
   const mod=day<20812?MOD.filter(t=>t.mode!=='boss'):MOD,gen=GEN.filter(t=>day>=(NEW_TASK[t.id]||0));
   const a=gen[day*3%gen.length],b=mod[day%mod.length],c=day%2?WHO[(day>>1)%WHO.length]:gen[(day*3+1+day%3)%gen.length];
   return[a,b,c];

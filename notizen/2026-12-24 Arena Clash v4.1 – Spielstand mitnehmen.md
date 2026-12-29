@@ -28,7 +28,7 @@ Android-Browser: Ein Knopf bringt den Spielstand direkt in die App auf demselben
 ## Außerdem neu
 - **Karten der Brawler:** Pokal und Trophäen statt der Rolle. Die Rolle war auf Handys bei 7 bis 21 von 22 Karten abgeschnitten.
 - **Tablets hochkant:** Liste oben, Details darunter. Vorher überlappten Knöpfe und Looks.
-- **Zwei neue Tagesaufgaben:** *Sammle 8 Schlüssel* (zum ersten Mal am 29. Dezember) und *Besiege 5 Gegner in einer Runde* (zum ersten Mal am 4. Januar).
+- **Zwei neue Tagesaufgaben:** *Besiege 5 Gegner in einer Runde* (zum ersten Mal am 4. Januar) und *Sammle 8 Schlüssel* (zum ersten Mal am 8. Januar). Neue Aufgaben beginnen immer erst ein paar Tage nach dem Update, damit sich die Aufgaben des laufenden Tages nicht mitten am Tag ändern und Freunde mit älterer Fassung dieselben haben.
 - **Zwei Tabs:** Ist das Spiel zweimal offen, überschreibt der eine Tab nicht mehr den Fortschritt des anderen.
 - **Android-App:** wird sofort still und macht Pause, wenn man sie verlässt (auf langsamen Handys dauerte das Sekunden).
 
@@ -49,6 +49,14 @@ In v4.0 sah es so aus, als wäre Rex im Showdown zu stark und Volt zu schwach. M
 - Alle 21 Testreihen ohne Fehler. `tests/umzug.mjs` (neu): hin und zurück, zusammenlegen, falscher Code, Leitung reißt im schlechtesten Moment, Speicher voll, zwei Tabs, alte Fassungen, Link, App-Knopf, zehn Bildschirme.
 - `tests/progress.cjs`: 300 zufällige Paare zusammengelegt. Der Test findet auch jedes neue Feld im Spielstand, das beim Umzug vergessen würde.
 - Nicht geprüft: zwei echte Handys.
+
+## Gelernt: Warum die App-Prüfung tagelang rot war
+Vor jeder Veröffentlichung spielt GitHub die Android-App auf einem nachgestellten Handy durch. Mit Android 14 blieb es bei v4.1 jedes Mal am Truhenfenster stehen.
+
+- **Es sah aus wie ein Fehler im Spiel, war aber keiner.** Der Emulator selbst stürzte ab (sein Grafik-Thread schrieb gerade einen Speicherabzug, `do_coredump`).
+- **So kam ich darauf:** fünf Versuchsreihen mit zusammen über 40 Varianten bei GitHub, immer nur eine Sache anders (Spiel 4.0 in App 4.1 und umgekehrt, andere Android-Versionen, andere Einstellungen). Alle brachen ab, auch das alte Spiel. Damit war das Spiel als Ursache raus.
+- **Lösung:** Die Grafik rechnet jetzt „Mesa“ statt der eingebauten Software des Emulators. Zweimal neun Durchläufe ohne Absturz, und jeder ist auch noch schneller. Es fällt kein Prüfschritt weg.
+- **Merksatz:** Wenn ein Test hängt, zuerst nachsehen, ob das Testgerät noch lebt, bevor man im Spiel sucht.
 
 ## Ideen für später
 - Zweiter Boss, eigene Karten bauen, Spaßregeln für Runden mit Freunden, Liste der Freunde mit ihren Trophäen
