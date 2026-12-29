@@ -14,18 +14,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: App 4.1 nur neu signiert, basis: neu, web: '' }
-          - { name: App 4.1 mit Spiel 4.0, basis: neu, web: alles }
-          - { name: App 4.0 mit Spiel 4.1, basis: alt, web: alles }
-          - { name: App 4.1 mit main.js aus 4.0, basis: neu, web: main.js }
-          - { name: App 4.1 mit Seite und main.js aus 4.0, basis: neu, web: main.js index.html }
-          - { name: App 4.1 Truhenbild laeuft weiter, basis: neu, web: immer }
-          - { name: App 4.1 erst drei Minuten warten, basis: neu, warten: '180' }
-          - { name: App 4.1 ohne GLDirectMem, basis: neu, mehr: '-feature -GLDirectMem' }
-          - { name: App 4.1 ohne HostComposition, basis: neu, mehr: '-feature -HostComposition' }
-          - { name: App 4.1 kleiner Bildschirm, basis: neu, wm: '720x1600,280' }
+          - { name: unveraendert 1 }
+          - { name: unveraendert 2 }
+          - { name: Grafik ueber Mesa im Host, gpu: host }
+          - { name: Grafik ueber Mesa im Host zweites Mal, gpu: host }
+          - { name: aelterer Emulator A, alt: '4' }
+          - { name: aelterer Emulator B, alt: '9' }
+          - { name: aelterer Emulator C, alt: '16' }
+          - { name: Android 15, bild: 'android-35;google_apis' }
+          - { name: Android 13, bild: 'android-33;google_apis' }
+          - { name: Android 14 ohne Google, bild: 'android-34;default' }
+          - { name: Funktionen aus, mehr: '-feature -GLDirectMem,-HostComposition,-GLAsyncSwap,-RefCountPipe' }
+          - { name: Kacheln ohne Grafikkarte, schalter: '--disable-gpu-rasterization' }
     env:
-      ABBILD: system-images;android-34;google_apis;x86_64
+      ABBILD: system-images;${{ matrix.bild || 'android-34;google_apis' }};x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
       - uses: actions/checkout@v4
@@ -39,26 +41,27 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=${{ matrix.kanal || '0' }} --install emulator platform-tools "$ABBILD" > /dev/null
           wait; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           grep Revision "$ANDROID_HOME/emulator/source.properties"
-          mv ArenaClash.apk neu.apk; curl -sSfLo alt.apk https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk; ls -l *.apk
-      - name: App umbauen und neu signieren
-        run: |
-          B=${{ matrix.basis }}; [ $B = neu ] && A=alt || A=neu; cp $B.apk um.apk; W="${{ matrix.web }}"; mkdir -p teile && cd teile
-          if [ "$W" = alles ]; then unzip -q ../$A.apk 'assets/public/*'; elif [ "$W" = immer ]; then unzip -q ../$B.apk assets/public/main.js; sed -i "s/&&!(op.done&&isOn('hero'))//" assets/public/main.js; grep -c "if(op&&isOn('open'))drawOpen" assets/public/main.js; elif [ -n "$W" ]; then for f in $W; do unzip -q ../$A.apk assets/public/$f; done; fi
-          if [ -d assets ]; then find assets -type f | xargs zip -q ../um.apk; find assets -type f | wc -l; fi; cd ..
-          zip -q -d um.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.MF' || true
-          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); keytool -genkeypair -keystore d.ks -storepass android -keypass android -alias d -keyalg RSA -validity 1000 -dname "CN=Test" 2> /dev/null
-          "$T/zipalign" -f 4 um.apk ArenaClash.apk && "$T/apksigner" sign --ks d.ks --ks-pass pass:android ArenaClash.apk && ls -l ArenaClash.apk
-          mkdir -p sicht && for x in alt neu; do unzip -q -o $x.apk 'assets/*' classes.dex -d sicht/$x; done; diff -rq sicht/alt sicht/neu || true
+          if [ -n "${{ matrix.alt }}" ]; then
+            curl -sL https://developer.android.com/studio/emulator_archive | grep -o 'https://[^"]*emulator-linux_x64-[0-9]*\.zip' | awk '!d[$0]++' > liste.txt; wc -l liste.txt; head -30 liste.txt
+            curl -sSfLo e.zip "$(sed -n '${{ matrix.alt }}p' liste.txt)" && rm -rf "$ANDROID_HOME/emulator" && unzip -q e.zip -d "$ANDROID_HOME" && grep Revision "$ANDROID_HOME/emulator/source.properties"; fi
+          if [ "${{ matrix.gpu }}" = host ]; then sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libgles2 libglx-mesa0 libegl-mesa0 mesa-utils > /dev/null; fi
       - name: Android starten
         run: |
           sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n handy -k "$ABBILD" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores ${{ matrix.kerne || '4' }} -memory 4096 ${{ matrix.mehr }} > emulator.txt 2>&1 &
+          if [ "${{ matrix.gpu }}" = host ]; then export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe DISPLAY=:7; Xvfb :7 -screen 0 1280x2400x24 & sleep 2; glxinfo -B | grep -i 'renderer' || true; fi
+          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -cores ${{ matrix.kerne || '4' }} -memory 4096 ${{ matrix.mehr }} > emulator.txt 2>&1 &
           for i in $(seq 200); do if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "bereit nach $SECONDS s"; adb shell input keyevent 82; exit 0; fi; sleep 1; done
           tail -40 emulator.txt; exit 1
       - name: Truhe immer wieder
         run: node tools/android/versuch.mjs
-        env: { NAME: '${{ matrix.name }}', WARTEN: '${{ matrix.warten }}', WM: '${{ matrix.wm }}', N: '6' }
+        env: { NAME: '${{ matrix.name }}', SCHALTER: '${{ matrix.schalter }}', N: '9' }
       - name: Was der Emulator dazu sagt
         if: always()
-        run: grep -v "^INFO.*androidboot" emulator.txt | tail -25
+        run: |
+          grep -v "^INFO.*androidboot" emulator.txt | grep -i "graphics\|error\|warn\|fail\|buffer" | tail -25
+          P=$(pgrep -f qemu-system | head -1); echo "Prozess $P"; [ -n "$P" ] || exit 0
+          sudo sh -c "for t in /proc/$P/task/*; do echo \"\$(cat \$t/comm) \$(awk '/^State/{print \$2}' \$t/status) \$(cat \$t/wchan)\"; done" | sort | uniq -c | sort -rn | head -50
+          sudo sh -c "for t in /proc/$P/task/*; do if grep -q '^State:.D' \$t/status; then echo \"== \$(cat \$t/comm)\"; cat \$t/stack; fi; done"
+          uname -r; sudo dmesg | tail -15; free -m
+          (sudo apt-get update -qq; sudo apt-get install -y -qq gdb) > /dev/null 2>&1; timeout 60 sudo gdb -p $P -batch -ex "set pagination off" -ex "thread apply all bt 12" > gdb.txt 2>&1 || true; wc -l gdb.txt; grep -n -A13 "RenderThread\|CPU [0-9]/KVM\|qemu-system" gdb.txt | cut -c1-190 | head -330
