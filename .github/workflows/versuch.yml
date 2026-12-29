@@ -14,22 +14,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: App 4.1 mit Spiel 4.0, web: alt }
-          - { name: App 4.0 mit Spiel 4.1, web: neu, alt: '1' }
-          - { name: App 4.1 mit Spiel 4.1 untergeschoben, web: neu }
-          - { name: main.js aus 4.0, web: main }
-          - { name: Truhenbild laeuft weiter, web: neu, tausch: immer }
-          - { name: Truhenbild laeuft weiter zweites Mal, web: neu, tausch: immer }
-          - { name: Truhenfenster versteckt, web: neu, tausch: versteckt }
-          - { name: Truhenfenster versteckt zweites Mal, web: neu, tausch: versteckt }
-          - { name: kleine Figur, web: neu, tausch: klein }
+          - { name: App 4.1 nur neu signiert, basis: neu, web: '' }
+          - { name: App 4.1 mit Spiel 4.0, basis: neu, web: alles }
+          - { name: App 4.0 mit Spiel 4.1, basis: alt, web: alles }
+          - { name: App 4.1 mit main.js aus 4.0, basis: neu, web: main.js }
+          - { name: App 4.1 mit Seite und main.js aus 4.0, basis: neu, web: main.js index.html }
+          - { name: App 4.1 Truhenbild laeuft weiter, basis: neu, web: immer }
+          - { name: App 4.1 erst drei Minuten warten, basis: neu, warten: '180' }
+          - { name: App 4.1 ohne GLDirectMem, basis: neu, mehr: '-feature -GLDirectMem' }
+          - { name: App 4.1 ohne HostComposition, basis: neu, mehr: '-feature -HostComposition' }
+          - { name: App 4.1 kleiner Bildschirm, basis: neu, wm: '720x1600,280' }
     env:
       ABBILD: system-images;android-34;google_apis;x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - run: git worktree add --detach alt af6d937 && git worktree add --detach neu a938091
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - uses: actions/download-artifact@v4
@@ -40,17 +39,26 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=${{ matrix.kanal || '0' }} --install emulator platform-tools "$ABBILD" > /dev/null
           wait; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           grep Revision "$ANDROID_HOME/emulator/source.properties"
-          if [ -n "${{ matrix.alt }}" ]; then curl -sSfLo ArenaClash.apk https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk; fi; ls -l ArenaClash.apk
+          mv ArenaClash.apk neu.apk; curl -sSfLo alt.apk https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk; ls -l *.apk
+      - name: App umbauen und neu signieren
+        run: |
+          B=${{ matrix.basis }}; [ $B = neu ] && A=alt || A=neu; cp $B.apk um.apk; W="${{ matrix.web }}"; mkdir -p teile && cd teile
+          if [ "$W" = alles ]; then unzip -q ../$A.apk 'assets/public/*'; elif [ "$W" = immer ]; then unzip -q ../$B.apk assets/public/main.js; sed -i "s/&&!(op.done&&isOn('hero'))//" assets/public/main.js; grep -c "if(op&&isOn('open'))drawOpen" assets/public/main.js; elif [ -n "$W" ]; then for f in $W; do unzip -q ../$A.apk assets/public/$f; done; fi
+          if [ -d assets ]; then find assets -type f | xargs zip -q ../um.apk; find assets -type f | wc -l; fi; cd ..
+          zip -q -d um.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.MF' || true
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); keytool -genkeypair -keystore d.ks -storepass android -keypass android -alias d -keyalg RSA -validity 1000 -dname "CN=Test" 2> /dev/null
+          "$T/zipalign" -f 4 um.apk ArenaClash.apk && "$T/apksigner" sign --ks d.ks --ks-pass pass:android ArenaClash.apk && ls -l ArenaClash.apk
+          mkdir -p sicht && for x in alt neu; do unzip -q -o $x.apk 'assets/*' classes.dex -d sicht/$x; done; diff -rq sicht/alt sicht/neu || true
       - name: Android starten
         run: |
           sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n handy -k "$ABBILD" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores ${{ matrix.kerne || '4' }} -memory 4096 > emulator.txt 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores ${{ matrix.kerne || '4' }} -memory 4096 ${{ matrix.mehr }} > emulator.txt 2>&1 &
           for i in $(seq 200); do if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "bereit nach $SECONDS s"; adb shell input keyevent 82; exit 0; fi; sleep 1; done
           tail -40 emulator.txt; exit 1
       - name: Truhe immer wieder
         run: node tools/android/versuch.mjs
-        env: { NAME: '${{ matrix.name }}', WEB: '${{ matrix.web }}', TAUSCH: '${{ matrix.tausch }}', N: '9' }
+        env: { NAME: '${{ matrix.name }}', WARTEN: '${{ matrix.warten }}', WM: '${{ matrix.wm }}', N: '6' }
       - name: Was der Emulator dazu sagt
         if: always()
         run: grep -v "^INFO.*androidboot" emulator.txt | tail -25
