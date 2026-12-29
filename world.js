@@ -17,6 +17,7 @@ const PRED_EV={spin:1,blink:1,vanish:1,boom:1,trick:1,slam:1,swirl:1,rally:1,rew
 class World{
   constructor(mode,players,opts={}){
     this.mode=mode;this.teams=AC.MODES[mode].teams;this.time=0;
+    this.rule=AC.isRule(opts.rule)&&AC.ruleFits(mode)?opts.rule:'';this.ru=AC.ruleOf(this.rule);this.bare=this.ru.ice?6:0;   // Spaßregel (AC.RULES in data.js). bare = so sieht der Boden aus, wo etwas weggeräumt wurde
     this.events=[];this.tileChanges=[];
     this.units=[];this.bullets=[];this.lobs=[];this.pickups=[];this.zones=[];this.turrets=[];this.sched=[];this.tempWalls=[];
     this.nid=1;this.pid=1;this.bid=1;this.ctx=null;this.ch=1;this.lvl=Math.min(10,Math.max(1,Math.round(opts.lvl??AC.levelOfDiff(opts.diff??1))));this.bs=AC.botSkill(this.lvl);this.diff=this.lvl>=7?2:this.lvl>=4?1:0;this.over=false;this.result=null;this.mapVer=0;this.flowCache=new Map();
@@ -25,9 +26,9 @@ class World{
     this.score=[0,0];this.countdown=null;this.mineT=4;this.boss=null;
     if(mode==='showdown')this.genShowdown(players.length);else if(mode==='training')this.genTraining();else if(mode==='boss')this.genBoss();else this.genArena();
     // Welt und Kartenname auslosen (Aussehen in render.js), feste Stellen für Heilpilze suchen
-    const tk=AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)],mn=AC.MAP_THEMES[tk].maps;
+    const tk=this.ru.theme||(AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)]),mn=AC.MAP_THEMES[tk].maps;
     this.theme=tk;this.mapName=mode==='training'?'Trainingsplatz':mode==='boss'?'Grolls Reich':mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
-    this.sp=this.links=this.kegs=null;if(opts.special!==false&&mode!=='training'&&mode!=='boss')this.addSpecial();   // Besonderheit der Welt (special.js)
+    this.sp=this.links=this.kegs=null;if(this.ru.ice)this.iceRink();else if(opts.special!==false&&mode!=='training'&&mode!=='boss')this.addSpecial();   // Besonderheit der Welt (special.js)
     const si=[0,0];
     players.forEach((p,i)=>{
       const sp=this.teams?this.spawns[p.team][si[p.team]++%this.spawns[p.team].length]:this.spawns[i];
@@ -190,12 +191,12 @@ class World{
 
   /* ---------- Einheiten ---------- */
   mkUnit(p,x,y){
-    const b=BR[p.brawler],lv=AC.validLevel(p.lv||1),pw=AC.power(lv),hp=Math.round(b.hp*pw);   // pw: so viel mal Leben und Schaden bringt sein Level (progress.js)
+    const b=BR[p.brawler],lv=AC.validLevel(p.lv||1),pw=AC.power(lv),ru=b.npc?AC.NO_RULE:this.ru,hp=Math.round(b.hp*pw*ru.hp);   // pw: so viel mal Leben und Schaden bringt sein Level (progress.js)
     return{id:this.nid++,pid:p.pid||null,type:p.brawler,skin:p.skin||0,rk:p.rk||0,lv,pw,name:p.name,team:p.team,isBot:!!p.isBot,remote:!!p.remote,
-      x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp,maxHp:hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:0,cubes:0,alive:true,
+      x,y,vx:0,vy:0,r:b.r||20,npc:b.npc||0,hp,maxHp:hp,ammo:p.isBot?this.bs.ammo:3,maxAmmo:p.isBot?this.bs.ammo:3,lastAtk:-9,lastHit:-9,sup:ru.full?1:0,cubes:0,alive:true,
       ang:this.teams?(p.team===0?-Math.PI/2:Math.PI/2):Math.atan2(this.MH*T/2-y,this.MW*T/2-x),
       ctrl:{mx:0,my:0},dash:null,stunUntil:0,slowUntil:0,burn:null,burnT:0,shieldUntil:0,gasT:0,invisUntil:0,hasteUntil:0,guardUntil:0,invis:false,haste:false,guard:false,
-      trT:p.isBot?2+R()*6:0,trN:0,rubUntil:0,iceUntil:0,trailUntil:0,rub:false,ice:false,trail:false,hist:null,   // Trick (trick.js)
+      trT:p.isBot?(2+R()*6)*ru.trick:0,trN:0,rubUntil:0,iceUntil:0,trailUntil:0,rub:false,ice:false,trail:false,hist:null,   // Trick (trick.js)
       ghostUntil:0,henUntil:0,bigUntil:0,tinyUntil:0,ghost:false,hen:false,big:false,tiny:false,scared:false,dig:false,   // unverwundbares Gespenst, Huhn, Riese, geschrumpft, rennt erschrocken davon, gräbt sich durch
       kills:0,deaths:0,gems:0,bounty:2,zoneT:0,respawnAt:0,ep:0,walk:0,flash:0,rank:0,dmgDone:0,goals:0,supN:0,healN:0,gemN:0,rev:0,revN:0,
       stun:false,slow:false,burning:false,shield:false,reveal:false,inBush:false,
@@ -220,7 +221,7 @@ class World{
   shove(u,dx,dy){const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/12));for(let i=0;i<n;i++){u.x+=dx/n;u.y+=dy/n;this.collide(u);}}
   moveUnit(u,mx,my,dt){
     const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
-    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.hen?MORPH.hen.speed:1)*(u.isBot&&this.bs?this.bs.speed:1);
+    const sp=BR[u.type].speed*(u.slow?.55:1)*(u.haste?1.3:1)*(u.hen?MORPH.hen.speed:1)*this.ru.speed*(u.isBot&&this.bs?this.bs.speed:1);
     if(this.sp&&this.sp.floor)this.slide(u,mx*sp,my*sp,dt);   // Glatteis und Wind (special.js)
     else{u.vx=mx*sp;u.vy=my*sp;u.x+=u.vx*dt;u.y+=u.vy*dt;if(this.boss)this.bossBlock(u);this.collide(u);}
     if(l>.1)u.walk+=dt*14;
@@ -255,6 +256,7 @@ class World{
   }
   visibleTo(u,v){
     if(!v||u.team===v.team)return true;
+    if(this.ru.dark&&!u.reveal&&!this.units.some(a=>a.alive&&a.team===v.team&&dist(a.x,a.y,u.x,u.y)<this.ru.dark))return false;   // stockfinster: nur was nah ist, und wer gerade schießt
     if((!u.inBush&&!u.invis)||u.reveal)return true;
     const rr=u.invis?90:150;   // Unsichtbare (Schatten) erst ganz aus der Nähe erkennbar
     for(const a of this.units)if(a.alive&&a.team===v.team&&dist(a.x,a.y,u.x,u.y)<rr)return true;
@@ -275,10 +277,12 @@ class World{
     if(src&&src.isBot&&!src.npc&&!u.isBot)dmg*=this.bs.dmg;
     else if(src&&src.isBot&&this.mode==='showdown')dmg*=DUEL;   // Bots untereinander: Duelle dauern länger, die Runde bleibt spannend
     if(this.time<u.guardUntil)dmg*=.5;   // Schutzwall von Bollwerk
+    if(src)dmg*=this.ru.dmg;
     if(u.npc===2){dmg=this.bossHurt(u,dmg);if(dmg<=0)return;}
     dmg=Math.round(dmg);u.hp-=dmg;u.lastHit=this.time;u.flash=.09;
     this.ev('dmg',{id:u.id,s:src?src.id:0,v:dmg,x:Math.round(u.x),y:Math.round(u.y)});
-    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*ch*(u.npc===2?BOSS.superCharge:1));src.dmgDone+=dmg;}
+    if(src&&src!==u){src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*ch*this.ru.sup*(u.npc===2?BOSS.superCharge:1));src.dmgDone+=dmg;
+      if(this.ru.leech&&src.alive&&src.hp<src.maxHp){this.ev('leech',{id:src.id,x:Math.round(u.x),y:Math.round(u.y),v:dmg});this.heal(src,dmg*this.ru.leech,null);}}   // Vampire
     if(this.hits&&src&&!src.isBot&&src!==u)this.hits.push([this.time,dmg]);
     if(u.hp<=0)this.die(u,src);
   }
@@ -286,7 +290,7 @@ class World{
     if(!u.alive||u.hp>=u.maxHp)return;
     const a=Math.min(amt,u.maxHp-u.hp);u.hp+=a;
     this.ev('heal',{id:u.id,v:Math.round(a)});
-    if(src&&src!==u)src.sup=Math.min(1,src.sup+a/(BR[src.type].superCost*src.pw)*.6*ch);
+    if(src&&src!==u)src.sup=Math.min(1,src.sup+a/(BR[src.type].superCost*src.pw)*.6*ch*this.ru.sup);
   }
   die(u,src){
     if(u.wait){u.sq=u.wait[u.wait.length-1].n|0;u.wait=null;}
@@ -341,12 +345,12 @@ class World{
   hitBox(i,dmg,src,ch=1){
     if(this.map[i]===7){this.lightKeg(i,src);return;}   // Pulverfass (special.js)
     if(!this.boxHp.has(i))return;
-    const hp=this.boxHp.get(i)-dmg,x=(i%this.MW)*T+T/2,y=Math.floor(i/this.MW)*T+T/2;
-    if(src&&src.sup!==undefined)src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*.3*ch);
-    if(hp<=0){this.boxHp.delete(i);this.setTile(i,0);this.toss('cube',x,y,R()*6.28,40);this.ev('box',{x,y});}
+    dmg*=this.ru.dmg;const hp=this.boxHp.get(i)-dmg,x=(i%this.MW)*T+T/2,y=Math.floor(i/this.MW)*T+T/2;
+    if(src&&src.sup!==undefined)src.sup=Math.min(1,src.sup+dmg/(BR[src.type].superCost*src.pw)*.3*ch*this.ru.sup);
+    if(hp<=0){this.boxHp.delete(i);this.setTile(i,this.bare);this.toss('cube',x,y,R()*6.28,40);this.ev('box',{x,y});}
     else{this.boxHp.set(i,hp);this.ev('boxhit',{x,y});}
   }
-  damageTurret(t,dmg){t.hp-=dmg;this.ev('spark',{x:Math.round(t.x),y:Math.round(t.y)});
+  damageTurret(t,dmg){t.hp-=dmg*this.ru.dmg;this.ev('spark',{x:Math.round(t.x),y:Math.round(t.y)});
     if(t.hp<=0){this.turrets=this.turrets.filter(o=>o!==t);this.ev('boom',{x:Math.round(t.x),y:Math.round(t.y),r:60,c:0});}}
   hitTurretsIn(x,y,r,dmg,src){for(const t of this.turrets.slice())if(t.team!==src.team&&dist(t.x,t.y,x,y)<r+18)this.damageTurret(t,dmg);}
   enemiesOf(u){return this.units.filter(o=>o.alive&&!o.air&&!o.ghost&&o.team!==u.team);}
@@ -368,8 +372,11 @@ class World{
     const c=this.ctx,sx=(ox??c?.x??u.x)+Math.cos(a)*24,sy=(oy??c?.y??u.y)+Math.sin(a)*24;
     const b=Object.assign({id:this.bid++,x:sx,y:sy,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,dist:0,max:range,dmg,owner:u,team:u.team,style,ch:this.ch,r:7,pierce:false,wall:false,hit:null},o);
     if(b.wob){b.bx=b.x;b.by=b.y;}if(b.grow)b.r0=b.r;
+    if(this.ru.bounce&&this.springy(b)){b.bounce=(b.bounce||0)+this.ru.bounce;b.max*=this.ru.range;}
     this.bullets.push(this.mark(b));
   }
+  /* Flummi-Regel: Prallt dieses Geschoss von Mauern ab? Nicht, was durch Mauern fliegt, zurückkommt oder am Seil hängt */
+  springy(b){return !b.wall&&!b.back&&b.style!=='hook';}
   lobTo(u,x,y,kind,dmg,rad,dur){this.lob(u,Math.atan2(y-u.y,x-u.x),dist(u.x,u.y,x,y),kind,dmg,rad,dur);}
   /* Explosion (Raketen, Stachelkugeln): Schaden ringsum, auch an Kisten und Türmen */
   blast(x,y,rad,dmg,owner,team,c,ch){
@@ -571,7 +578,7 @@ class World{
       if(dist(x,y,tx*T+T/2,ty*T+T/2)>rad+T*.3)continue;
       const i=ty*this.MW+tx,v=this.map[i];
       if(crate(v))this.hitBox(i,l.dmg,l.owner,l.ch);
-      else if(l.kind==='mega'&&(v===1||v===2||v===5)){this.setTile(i,0);this.ev('rubble',{x:tx*T+T/2,y:ty*T+T/2});}
+      else if(l.kind==='mega'&&(v===1||v===2||v===5)){this.setTile(i,this.bare);this.ev('rubble',{x:tx*T+T/2,y:ty*T+T/2});}
     }
     if(l.kind==='cactus')this.growCactus(l);
   }
@@ -925,7 +932,7 @@ class World{
     if(R()<bs.useTrick*dt){this.botTrick(b,tg,mx,my);if(b.dash||b.stunUntil>this.time)return;}
     if(ai.stuckT>0){ai.stuckT-=dt;mx=Math.cos(ai.dir);my=Math.sin(ai.dir);}
     const ox=b.x,oy=b.y;this.moveUnit(b,mx,my,dt);
-    const exp=Math.min(1,Math.hypot(mx,my))*br.speed*dt;
+    const exp=Math.min(1,Math.hypot(mx,my))*br.speed*this.ru.speed*dt;
     if(exp>1&&dist(ox,oy,b.x,b.y)<exp*.3){ai.slowT+=dt;if(ai.slowT>(this.tileAt(b.x,b.y)>=6?.9:.35)){ai.slowT=0;ai.stuckT=.35+R()*.3;ai.dir=Math.random()*6.28;ai.strafe*=-1;}}
     else ai.slowT=0;
   }
@@ -943,7 +950,7 @@ class World{
     if(u.away){u.away=false;this.pushed(u);u.ctrl.mx=u.ctrl.my=0;return;}   // wieder da: der Gast übernimmt von dort, wo der Bot ihn hingeführt hat
     u.ang=ang;
     if(!u.alive||u.dash||u.stun||(fe===undefined?ep!==u.ep:fe!==(u.fe||0)||n>(u.sq||0))){u.ctrl.mx=u.ctrl.my=0;return;}
-    const d=dist(u.x,u.y,x,y),max=BR[u.type].speed*.4+40;
+    const d=dist(u.x,u.y,x,y),max=BR[u.type].speed*this.ru.speed*.4+40;
     if(d>max){
       if(fe!==undefined&&(u.far=(u.far||0)+1)>15){u.far=0;this.pushed(u);return;}   // eine halbe Sekunde nicht hinterhergekommen (Mauer dazwischen): Der Gast muss zurück
       x=u.x+(x-u.x)/d*max;y=u.y+(y-u.y)/d*max;
@@ -990,7 +997,7 @@ class World{
       for(const u of this.units){
         if(!u.alive||u.air||u.ghost||u.team===b.team||u===b.skip)continue;
         if(b.pierce&&b.hit.has(u))continue;
-        if(dist(b.x,b.y,u.x,u.y)<(u.big?u.r*1.35:u.tiny?u.r*.75:u.r)+b.r){
+        if(dist(b.x,b.y,u.x,u.y)<(u.big?u.r*1.35:u.tiny?u.r*.75:u.r)*(u.npc?1:this.ru.hit)+b.r){
           if(u.rub){this.turnBack(b,u);continue;}   // Gummihaut
           if(b.splash){b.dead=true;this.bulletEnd(b,out);break;}
           this.damage(u,b.swell?b.dmg*(1-b.swell+b.swell*Math.min(1,b.dist/b.max)):b.dmg,b.owner,b.ch);
@@ -1051,7 +1058,7 @@ class World{
       }else{u.vx=u.vy=0;}
       if(!u.alive)continue;
       if(this.sp&&!(u.remote&&!u.away)){const k=this.spotOf(u);if(k>=0)this.useSpot(u,k);}   // Gäste melden das selbst (remoteSpot)
-      {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*(u.isBot?this.bs.reload:1)));}
+      {const ma=u.maxAmmo||3;if(u.ammo<ma)u.ammo=Math.min(ma,u.ammo+dt/(BR[u.type].reload*this.ru.reload*(u.isBot?this.bs.reload:1)));}
       if(!u.npc&&t-u.lastHit>3&&t-u.lastAtk>3&&u.hp<u.maxHp&&!u.burn)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.13*dt);
       if(u.burn){if(t>u.burn.until)u.burn=null;else{u.burnT+=dt;if(u.burnT>=.5){u.burnT=0;this.damage(u,u.burn.dps*.5,u.burn.src,u.burn.ch);}}}
       u.burning=!!u.burn;
@@ -1064,7 +1071,7 @@ class World{
         if(p.taken||p.t<.35||dist(u.x,u.y,p.x,p.y)>u.r+18)continue;
         if(p.kind==='heal'&&u.hp>=u.maxHp)continue;   // volle Lebenspunkte: Pilz bleibt für andere stehen
         p.taken=true;
-        if(p.kind==='cube'){const h=BR[u.type].hp*.1*u.pw;u.cubes++;u.maxHp+=h;u.hp+=h;}
+        if(p.kind==='cube'){const h=BR[u.type].hp*.1*u.pw*this.ru.hp;u.cubes++;u.maxHp+=h;u.hp+=h;}
         else if(p.kind==='heal'){u.healN++;this.heal(u,u.maxHp*AC.HEAL_ITEM.amount,null);if(p.spot){p.spot.item=null;p.spot.next=t+AC.HEAL_ITEM.every;}}
         else{u.gems++;u.gemN++;}
         this.ev('pick',{id:u.id,x:Math.round(p.x),y:Math.round(p.y),c:p.kind==='gem'?1:p.kind==='heal'?2:0});
@@ -1164,7 +1171,7 @@ class World{
   }
   finish(res){
     if(this.over)return;this.over=true;
-    res.mode=this.mode;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
+    res.mode=this.mode;if(this.rule)res.rule=this.rule;const rest=this.mode==='showdown'&&this.units.filter(u=>u.alive).length>1;   // Runde endet, bevor nur noch einer lebt (alle echten Spieler sind raus)
     res.units=this.units.filter(u=>!u.npc).map(u=>({id:u.id,pid:u.pid,name:u.name,type:u.type,lv:u.lv,team:u.team,isBot:u.isBot,kills:u.kills,deaths:u.deaths,rank:u.rank,live:rest&&u.alive?1:0,dmg:Math.round(u.dmgDone),goals:u.goals,hold:Math.round(u.zoneT),sup:u.supN,trk:u.trN,heal:u.healN,gem:u.gemN,rev:u.revN}));
     if(this.boss){const b=this.boss.u;res.boss={lvl:this.lvl,hp:Math.ceil(b.hp/b.maxHp*100),sec:Math.max(0,Math.round(this.time-BOSS.intro))};}
     if(res.winTeam===undefined)res.winTeam=-1;res.sec=Math.round(this.time);   // Dauer der Runde für die Statistik

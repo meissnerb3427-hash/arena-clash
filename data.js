@@ -2,11 +2,12 @@
 (function(){
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
-AC.NET = 6;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '4.1.0';
+AC.NET = 7;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
+AC.VERSION = '4.2.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
+  {v:'4.2', t:['Neu: das Event des Tages. Jeden Tag gibt es eine andere verrückte Runde, und der erste Sieg bringt dir eine Truhe.','Zehn Spaßregeln: Riesen, Winzlinge, Turbo, Flummi, Vampire, Im Dunkeln und mehr.','Die Regeln gibt es auch für deine eigenen Runden: auf der Seite Spielmodus oben rechts.','Mit Freunden suchst du sie bei Runde einstellen aus, oder ihr spielt zusammen das Event.','Auf Tablets hochkant ist der Startbildschirm jetzt schön aufgeräumt.']},
   {v:'4.1', t:['Neues Handy? Mit Einstellungen, Spielstand umziehen nimmst du deinen ganzen Fortschritt mit.','Das geht auch vom Browser in die Android-App. Du brauchst nur einen Code mit vier Zeichen.','Bei den Brawlern siehst du jetzt auf jeder Karte, wie viele Trophäen du mit ihm hast.','Auf Tablets und kleinen Handys ist bei den Brawlern nichts mehr abgeschnitten.','Ab Januar gibt es zwei neue Tagesaufgaben: Sammle Schlüssel und besiege fünf Gegner in einer Runde.']},
   {v:'4.0', t:['Truhen! Jede Runde bringt Schlüssel, zehn sind eine Truhe mit Münzen, XP und mit Glück einem neuen Brawler.','Jeder Brawler hat jetzt ein Level von 1 bis 10. Mit XP und Münzen machst du ihn stärker.','Sechs neue Brawler: Hein, Buddel, Kiwi, Buh, Kasimir und Plopp. Damit sind es 22.','Neue Brawler gibt es für Trophäen, für Aufgaben oder aus Truhen. Was du erspielt hast, bleibt deins.','Die Bots werden mit deinen Trophäen stärker. Von Hand einstellen geht weiter.']},
   {v:'3.13', t:['Neu: Jeder Brawler hat jetzt einen Trick. Am Handy ist das der türkise Knopf, am PC die Taste Q.','Ein Tipp genügt, danach braucht der Trick eine kurze Pause. Du musst nichts freischalten.','Was jeder Trick macht, steht bei den Brawlern. Mit TESTEN probierst du ihn gleich aus.','Die Brawler-Seite ist am Handy übersichtlicher: Können, Werte und Looks haben eigene Reiter.','In kleinen Showdown-Runden startet niemand mehr in einer Mauer.']},
@@ -205,6 +206,39 @@ AC.ZONE = {r:122, rate:2.3, extra:.2, contested:.4, first:34, move:26, warn:5, s
 AC.MODE_KEYS = Object.keys(AC.MODES);
 /* Zufall: kein eigener Modus, sondern „nach jeder Runde ein anderer“. Der nächste steht immer schon fest (P.mode, im Raum L.mode), damit man sich den passenden Brawler aussuchen kann. */
 AC.MIX = {name:'Zufall', short:'Jede Runde anders', desc:'Nach jeder Runde ein anderer Modus. Du siehst vorher, welcher.', color:'#c14fe0'};
+/* ================= Spaßregeln (seit v4.2) =================
+   Eine Regel gilt die ganze Runde für alle gleich, auch für die Bots. Es sind einfache Faktoren, die World überall über this.ru liest (und client.js beim Gast genauso):
+   speed Tempo · reload Nachladezeit · hp Leben · size so groß wird die Figur gezeichnet, hit so groß ist ihre Trefferfläche (an Mauern bleibt sie gleich breit, sonst käme sie nicht durch die Lücken) ·
+   dmg Schaden · sup so viel schneller lädt der Super, full = am Anfang schon voll · trick Pause des Tricks · bounce so oft prallen Kugeln ab, range so viel weiter fliegen sie ·
+   leech dieser Teil des Schadens heilt den Schützen · dark so weit sieht man (0 = alles) · ice der ganze Boden ist Eis (theme = dafür immer diese Welt).
+   Nicht im Bosskampf (dort würden die Ausweichzeiten nicht mehr stimmen) und nicht auf dem Trainingsplatz (AC.ruleFits). short steht auf Karten und im Raum, txt im Fenster */
+AC.NO_RULE = {speed:1, reload:1, hp:1, size:1, hit:1, dmg:1, sup:1, full:0, trick:1, bounce:0, range:1, leech:0, dark:0, ice:0};
+AC.RULES = {
+  riesen: {name:'Riesen',        short:'Alle sind riesig',              txt:'Alle sind riesig und halten fast doppelt so viel aus. Dafür trifft man sie auch leichter.', tip:'Riesen sind leicht zu treffen: Bleib in Bewegung!', color:'#ff9a3d', hp:1.8, size:1.5, hit:1.4, speed:.94},
+  winzig: {name:'Winzlinge',     short:'Alle sind winzig und flink',    txt:'Alle sind winzig, flink und schwer zu treffen. Dafür halten sie weniger aus.', tip:'Winzlinge halten wenig aus: Weich gut aus!', color:'#7ee05a', hp:.62, size:.62, hit:.7, speed:1.2},
+  turbo:  {name:'Turbo',         short:'Alles geht viel schneller',     txt:'Alle rennen viel schneller und laden doppelt so schnell nach.', tip:'Du lädst doppelt so schnell nach: Schieß viel!', color:'#4fb7ff', speed:1.3, reload:.5},
+  super:  {name:'Super-Party',   short:'Dein Super ist fast immer voll',txt:'Dein Super ist von Anfang an voll und lädt dreimal so schnell wieder auf.', tip:'Dein Super ist schon voll: Benutz ihn gleich!', color:'#ffd23f', sup:3, full:1},
+  trick:  {name:'Trick-Fieber',  short:'Tricks fast ohne Pause',        txt:'Dein Trick ist nach ein paar Sekunden schon wieder bereit. Benutz ihn, so oft du kannst!', tip:'Dein Trick ist gleich wieder bereit: Nutz ihn oft!', color:'#35d6c8', trick:.25},
+  flummi: {name:'Flummi',        short:'Kugeln prallen von Mauern ab',  txt:'Alle Kugeln prallen von Mauern ab und fliegen viel weiter. Schieß um die Ecke!', tip:'Kugeln prallen ab: Schieß um die Ecke!', color:'#ff6fbe', bounce:3, range:1.6},
+  vampir: {name:'Vampire',       short:'Wer trifft, heilt sich',        txt:'Wer trifft, heilt sich selbst: Fast die Hälfte vom Schaden bekommst du als Leben zurück.', tip:'Treffer heilen dich: Greif an!', color:'#ff5a78', leech:.4},
+  wucht:  {name:'Volle Wucht',   short:'Jeder Treffer tut doppelt weh', txt:'Jeder Treffer macht doppelten Schaden. Nutz die Deckung, sonst ist es schnell vorbei!', tip:'Jeder Treffer tut doppelt weh: Nutz die Deckung!', color:'#ff6a35', dmg:2},
+  dunkel: {name:'Im Dunkeln',    short:'Du siehst nur, was nah ist',    txt:'Es ist stockfinster. Du siehst nur, was in der Nähe ist. Aber wer schießt, verrät sich!', tip:'Im Dunkeln verrät sich, wer schießt!', color:'#8f7bff', dark:250},
+  eis:    {name:'Eisbahn',       short:'Der ganze Boden ist aus Eis',   txt:'Der ganze Boden ist aus Eis. Alle rutschen, und der Ball rollt ewig.', tip:'Du rutschst weiter: Lenk früh genug!', color:'#9fe4ff', ice:1, theme:'snow'}
+};
+AC.RULE_KEYS = Object.keys(AC.RULES);
+AC.isRule = k=>AC.RULE_KEYS.includes(k);
+AC.ruleFits = mode=>mode!=='boss'&&mode!=='training';
+AC.ruleOf = k=>Object.assign({},AC.NO_RULE,AC.isRule(k)?AC.RULES[k]:null);
+/* Tages-Event: jeden Tag eine andere verrückte Runde, für alle dieselbe (hängt wie die Tagesaufgaben nur vom Datum ab). Der erste Sieg am Tag bringt eine Truhe (AC.eventWin in rewards.js).
+   Zwanzig Paare aus Modus und Regel mit eigenem Namen, danach geht es von vorn los. Dieselbe Regel kommt frühestens nach acht Tagen wieder, derselbe Modus nach drei (tests/regeln.cjs prüft das) */
+AC.EVENTS = [
+  ['bounty','vampir','Vampirjagd'],['gems','flummi','Flummi-Mine'],['ball','riesen','Riesen-Kicker'],['bounty','wucht','Volltreffer'],['zone','eis','Eistanz'],
+  ['gems','trick','Trickkiste'],['showdown','winzig','Aufstand der Winzlinge'],['zone','dunkel','Nachtschicht'],['gems','super','Super-Mine'],['bounty','flummi','Querschläger'],
+  ['showdown','vampir','Nacht der Vampire'],['gems','turbo','Edelstein-Rausch'],['ball','eis','Eishockey'],['showdown','wucht','Harte Nüsse'],['zone','riesen','Platz da, Riesen!'],
+  ['ball','winzig','Mini-Kicker'],['showdown','dunkel','Stockfinster'],['bounty','trick','Meister der Tricks'],['zone','super','Super-Party'],['ball','turbo','Turbo-Torjagd']
+];
+AC.eventOf = day=>{const[mode,rule,name]=AC.EVENTS[((day%AC.EVENTS.length)+AC.EVENTS.length)%AC.EVENTS.length];return{day,mode,rule,name,theme:AC.RULES[rule].theme||(rule==='dunkel'?'night':AC.THEME_KEYS[day*5%AC.THEME_KEYS.length])};};
+
 /* Ziehen wie aus einem Beutel: Alle sechs Modi kommen einmal dran, bevor sich einer wiederholt, und nie derselbe zweimal hintereinander. bag (steht im Profil) wird dabei verändert. */
 AC.drawMode = (bag, last, rnd=Math.random) => {
   const ok=AC.MODE_KEYS.filter(k=>bag.includes(k)).sort((a,b)=>bag.indexOf(a)-bag.indexOf(b));

@@ -27,7 +27,7 @@ Object.assign(AC.World.prototype,{
     if(!this.trickReady(u))return false;
     const K=TR[u.type];let ok;this.ch=AC.SUPER_BACK;try{this.withShot(net,()=>{ok=this.trickShot(u,a,x,y);});}finally{this.ch=1;}
     if(ok===false)return false;
-    u.trT=this.time+(this.mode==='training'?Math.min(K.cd,AC.TRAIN.trick):K.cd);u.trN++;
+    u.trT=this.time+(this.mode==='training'?Math.min(K.cd,AC.TRAIN.trick):K.cd*this.ru.trick);u.trN++;
     if(K.att){u.lastAtk=this.time;u.shieldUntil=0;u.invisUntil=0;}   // Angriffe verraten einen im Busch und beenden den Schutz nach dem Einsteigen
     return true;
   },

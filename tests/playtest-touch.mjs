@@ -1,7 +1,7 @@
 // Handy-Spieltest mit echten Touch-Gesten (CDP Input.dispatchTouchEvent): Menü per Tippen, linker Daumen = laufen,
 // rechter Daumen = ziehen und loslassen (Schuss), kurz tippen = Auto-Ziel, Stern-Knopf ziehen = Super.
 // Aufruf: node tests/playtest-touch.mjs <modus> <brawler> "<gerät>" <botstufe> <name>   z. B.  node tests/playtest-touch.mjs gems junkie "Pixel 7 landscape" 4 handy
-// Geräte: Namen aus Playwright (z. B. "iPhone SE landscape", "Pixel 7"). Optionen: VIDEO=1, CPU=4 (Prozessor 4× bremsen, prüft den Sparmodus)
+// Geräte: Namen aus Playwright (z. B. "iPhone SE landscape", "Pixel 7"). Optionen: VIDEO=1, CPU=4 (Prozessor 4× bremsen, prüft den Sparmodus), REGEL=turbo (Spaßregel aus AC.RULES)
 // Ergebnis: test-output/playtest/<name>-<modus>-<brawler>/ mit log.txt und Bildern
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -30,7 +30,7 @@ const GAST = process.env.GAST, NETQ = GAST ? (([l, j, o]) => `?local=1&lag=${l |
 async function alsGast() {
   const host = await ctx.newPage(); host.on('pageerror', e => errs.push('Gastgeber: ' + e.message));
   await host.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`); await host.waitForFunction(() => window.__ac);
-  await host.evaluate(([m, l]) => { __ac.setP({ mode: m, name: 'Gastgeber', trophies: 0 }); __ac.P.settings.lvl = l; __ac.P.settings.sound = 0; __ac.P.settings.music = 0; }, [mode, +lvl]);
+  await host.evaluate(([m, l, r]) => { __ac.setP({ mode: m, name: 'Gastgeber', trophies: 0, rule: r }); __ac.P.settings.lvl = l; __ac.P.settings.sound = 0; __ac.P.settings.music = 0; }, [mode, +lvl, process.env.REGEL || '']);
   const click = (p, s) => p.evaluate(q => document.querySelector(q).click(), s);
   await click(host, '#toFriends'); await click(host, '#createRoom'); await host.waitForFunction(() => __ac.L && __ac.L.code); const code = await host.innerText('#lCode');
   await pg.bringToFront(); await click(pg, '#toFriends'); await pg.fill('#joinCode', code); await click(pg, '#joinRoom'); await pg.waitForFunction(() => __ac.L && __ac.L.players.length > 1); await pg.waitForTimeout(400);
@@ -38,7 +38,7 @@ async function alsGast() {
   await pg.evaluate(() => { const v = __ac.S.view, W = AC.World.prototype; v.flowCache = new Map(); v.mapVer = 0; v.flow = W.flow; v.los = W.los; v.losMove = W.losMove; v.freeSpot = W.freeSpot; });   // Wegfindung für das Testgehirn
 }
 await pg.goto(`http://127.0.0.1:${PORT}/index.html${NETQ}`);
-await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(w => { window.__ac.P.seen.tut = 1; if (w) window.__ac.setP({ world: w }); }, process.env.WELT || '');   // ohne Einführung gleich in die Runde
+await pg.waitForSelector('#playBtn', { state: 'visible' }); await pg.evaluate(([w, r]) => { window.__ac.P.seen.tut = 1; if (w) window.__ac.setP({ world: w }); if (r) window.__ac.setP({ rule: r }); }, [process.env.WELT || '', process.env.REGEL || '']);   // ohne Einführung gleich in die Runde
 await pg.waitForTimeout(500);
 await pg.screenshot({ path: OUT + '01-start.png' });
 if (await pg.evaluate(() => getComputedStyle(document.getElementById('rotate')).display !== 'none')) { log('Hinweis „Handy drehen“ sichtbar → „Trotzdem spielen“'); await pg.tap('#rotOk'); await pg.waitForTimeout(250); }

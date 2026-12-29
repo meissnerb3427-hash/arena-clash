@@ -16,7 +16,7 @@
     document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
     w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
   }catch(e){}
-})(window,'4.1.0');
+})(window,'4.2.0');
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
@@ -131,7 +131,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #statBtn{position:relative;color:#fff}#statBtn .new{position:absolute;top:-10px;right:-8px;background:#e8402f;color:#fff;font-size:12px;padding:1px 6px;border-radius:8px;border:2px solid #120a33;transform:rotate(6deg)}#statBtn .new[hidden]{display:none}
 #toBrawlers{position:relative}#toBrawlers .new{position:absolute;top:-9px;right:-6px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}#toBrawlers .new[hidden]{display:none}
 /* Geschenk neben der Figur (Weihnachtszeit) */
-#giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:84px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
+#giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:196px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
 #giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}#giftBtn.party svg{filter:hue-rotate(218deg) saturate(1.1)}
 /* Truhen auf der anderen Seite: die beste, die wartet, darunter die Schlüssel für die nächste */
 #chestBtn{position:absolute;left:max(0px,calc(50% - 212px));bottom:70px;width:98px;padding:0;border:0;background:none;color:#fff;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
@@ -139,6 +139,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #chestBtn:hover .keybar,#chestBtn:focus-visible .keybar{border-color:var(--y)}#chestBtn:focus-visible{outline:none}
 .keybar{position:relative;display:block;width:100%;height:23px;border-radius:12px;overflow:hidden;background:#120a33;border:2px solid #6a55c4}.keybar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#86aefc,#3f68cf)}
 .keybar b{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:100%;font:400 14px/1 'Lilita One',system-ui;text-shadow:0 1px 2px #120a33,0 0 3px #120a33}.keybar .ci{vertical-align:0}
+/* Event des Tages, rechts neben der Figur: Zeichen der Regel, klein der Modus, darunter ein Schild (gelb = noch offen, grün mit Haken = geschafft) */
+#evBtn{position:absolute;right:max(0px,calc(50% - 212px));bottom:70px;width:98px;padding:0;border:0;background:none;color:#fff;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+#evBtn canvas{width:90px;height:90px}#evBtn.neu canvas{animation:evp 2.4s ease-in-out infinite}#evLab{display:grid;place-items:center;width:100%;height:23px;border-radius:12px;border:2px solid #120a33;background:#2f8f3a;font:400 15px/1 'Lilita One',system-ui}#evBtn.neu #evLab{background:linear-gradient(#ffe46b,var(--y2));color:var(--ink)}
+#evBtn:hover #evLab,#evBtn:focus-visible #evLab{border-color:#fff}#evBtn:focus-visible{outline:none}@keyframes evp{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 #toBrawlers .new.up{background:#2f9e3c}
 #home .bname .lvb{vertical-align:-5px;margin-left:7px;display:inline-block}
 /* Silvester: Band über der Figur mit Countdown oder Gruß */
@@ -168,8 +172,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #home .left{display:none}
   #show{max-width:210px}
   #home .bname{font-size:26px}
-  #giftBtn{width:64px;height:64px;bottom:52px;right:max(-6px,calc(50% - 128px))}
-  #chestBtn{width:72px;bottom:74px;left:max(-6px,calc(50% - 142px))}#chestBtn canvas{width:72px;height:63px}.keybar{height:20px}.keybar b{font-size:13px}
+  #giftBtn{width:60px;height:60px;bottom:172px;right:max(-6px,calc(50% - 136px))}
+  #chestBtn{width:72px;bottom:74px;left:max(-6px,calc(50% - 142px))}#evBtn{width:72px;bottom:74px;right:max(-6px,calc(50% - 142px))}#evBtn canvas{width:66px;height:66px}#evLab{height:20px;font-size:13px}#chestBtn canvas{width:72px;height:63px}.keybar{height:20px}.keybar b{font-size:13px}
 }
 /* Wenig Platz in der Kopfzeile: „Teilen“ steht auch in den Einstellungen */
 @media (max-width:700px){#shareBtn{display:none}}
@@ -186,7 +190,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #installBtn{height:44px}
   #home .main{gap:8px}#home .col{gap:8px}
   #show{max-width:min(210px,50vh)}
-  #home .bname{font-size:22px;margin-top:-6px}#giftBtn{bottom:72px}#chestBtn{bottom:92px;width:62px}#chestBtn canvas{width:62px;height:54px}
+  #home .bname{font-size:22px;margin-top:-6px}#giftBtn{bottom:172px;width:46px;height:46px}#chestBtn,#evBtn{bottom:92px;width:62px}#chestBtn canvas{width:62px;height:54px}#evBtn canvas{width:54px;height:54px}
   #home .right .btn{font-size:20px;padding:5px 16px;min-height:44px}
   #home .right .btn.big{font-size:28px;padding:4px 16px}
   #home .modebtn{min-height:48px;padding:3px 12px;font-size:19px}
@@ -201,6 +205,14 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   #home .right{width:100%;max-width:440px;margin:0 auto;gap:clamp(9px,1.7vh,14px)}
   #home .modebtn{justify-content:center}
 }
+/* Tablet hoch: Figur groß in der Mitte, darunter links Weg und Aufgaben, rechts die Knöpfe */
+@media (orientation:portrait) and (min-width:561px) and (min-height:760px){
+  #home .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:start;gap:clamp(18px,3.5vh,44px) 22px;width:min(860px,100%);margin:0 auto}
+  #home .figbox{grid-column:1/-1;grid-row:1;width:min(560px,100%);margin:0 auto}#home .left{display:flex}#home .left h1{display:none}
+  #show{max-width:min(360px,34vh)}#rankHome{width:min(340px,100%)}#home .bname{font-size:38px}
+  #home .right .btn{min-height:58px}#home .modebtn{min-height:64px}
+}
+@media (orientation:portrait) and (min-width:561px) and (max-width:660px){#home .top{gap:7px}#home .top .pill{font-size:18px;padding:3px 11px}#home .top .lvlchip{padding:1px 11px}#home .top .coins{padding-left:7px}#profBtn{max-width:132px}#pName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 /* Handys hoch: Name, Trophäen und Münzen passen in eine Reihe (langer Name wird gekürzt), darunter Bots, Aufgaben und Einstellungen */
 @media (max-width:430px) and (min-height:501px){
   #home .top{gap:8px}#home .top .pill{font-size:18px;padding:3px 11px}#home .top .lvlchip{padding:1px 11px}#home .top .coins{padding-left:7px}
@@ -210,7 +222,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:359px) and (min-height:501px){
   #home #profBtn{max-width:90px}
   #home .top{gap:6px}#home .top .pill{font-size:17px;padding:3px 10px}#home .top .lvlchip{padding:1px 11px}#home .icon-btn{width:44px;height:44px}#home .top #installBtn{font-size:0;gap:0;padding:4px 9px;height:44px}
-  #home .main{gap:8px}#home .right{gap:8px}#show{max-width:min(260px,21vh)}#home .bname{font-size:26px}#home .right .btn.big{font-size:30px;padding:6px 16px}#home .right .btn{padding:6px 16px}
+  #home .main{gap:8px}#home .right{gap:8px}#show{max-width:min(260px,21vh)}#home .bname{font-size:26px}#home .right .btn.big{font-size:30px;padding:6px 16px}#home .right .btn{padding:6px 16px}#giftBtn{width:48px;height:48px;bottom:164px}
 }
 </style>
 <div id="home" class="scr">
@@ -236,6 +248,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <div id="nyBar" hidden></div>
       <button id="newsBar" hidden></button>
       <button id="giftBtn" hidden aria-label="Weihnachtsgeschenk öffnen"><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="23" ry="4" fill="rgba(0,0,0,.35)"/><rect x="9" y="27" width="46" height="31" rx="4" fill="#e23b46" stroke="#7a0a14" stroke-width="2.5"/><rect x="5" y="18" width="54" height="13" rx="4" fill="#ff5a63" stroke="#7a0a14" stroke-width="2.5"/><path fill="#ffd23f" d="M27 18h10v40H27z"/><path fill="#ffe88a" d="M27 18h10v13H27z"/><path d="M32 18C20 17 14 11 19 6.5 24 2.5 31 9 32 18zM32 18c12-1 18-7 13-11.5C40 2.5 33 9 32 18z" fill="#ffd23f" stroke="#b37a00" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
+      <button id="evBtn"><canvas width="196" height="196" aria-hidden="true"></canvas><span id="evLab"></span></button>
       <button id="chestBtn"><canvas width="196" height="172" aria-hidden="true"></canvas><span class="badge" id="chestBadge"></span><span class="keybar" id="chestKeys"></span></button>
       <canvas id="show" class="fig" width="600" height="600"></canvas>
       <div class="bname" id="bName">Funke</div>
@@ -439,13 +452,14 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 /* Knopf „Welt“: kleines Bild, daneben der Name */
 .wbtn{margin-left:auto;display:flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 0;border:3px solid #120a33;border-radius:12px;overflow:hidden;box-shadow:0 4px 0 #120a33;background:linear-gradient(#3b2a85,#271a5e);flex:none;text-align:left}
 .wbtn canvas{width:70px;height:100%;object-fit:cover}.wbtn span{font:800 12px/1.2 system-ui;color:#cbbfff}.wbtn b{display:block;font:400 18px/1.1 'Lilita One',system-ui;color:var(--y)}
-.wbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (max-width:430px){#modes .top{flex-wrap:nowrap}#modes h2{font-size:22px}.wbtn{height:46px;gap:6px;padding-right:9px}.wbtn canvas{width:56px}.wbtn b{font-size:16px}}
-@media (max-width:389px){#modes .top{gap:8px}#modes h2{font-size:19px}}
-@media (max-width:359px){#modes .top{gap:7px}#modes .top .btn{padding:6px 10px;font-size:16px}#modes h2{font-size:18px}.wbtn canvas{width:44px}.wbtn b{font-size:15px}.wbtn span{font-size:11px}}
+.wbtn+.wbtn{margin-left:0}#ruleBtn{padding-left:8px}#ruleBtn canvas{width:38px;height:38px}.wbtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:599px){#modes .top{flex-wrap:nowrap;gap:8px}#modes h2{display:none}}@media (max-width:560px){.wbtn{height:46px;gap:7px;padding-right:9px}.wbtn canvas{width:52px}#ruleBtn canvas{width:34px;height:34px}.wbtn b{font-size:16px}}   /* Knöpfe für Regel und Welt statt der Überschrift */
+@media (max-width:389px){.wbtn canvas{width:44px}.wbtn b{font-size:15px}#modes .top .btn{padding:6px 11px;font-size:16px}}
+@media (max-width:359px){#modes .top{gap:6px}#modes .top .btn{padding:6px 8px;font-size:15px}.wbtn{gap:5px;padding-right:6px}.wbtn canvas{width:34px}#ruleBtn{padding-left:5px}#ruleBtn canvas{width:28px;height:28px}.wbtn b{font-size:14px}.wbtn span{font-size:11px}}
 .mc .new{position:absolute;top:8px;right:8px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}
 .mc{position:relative}
 @media (max-width:860px){.mc{flex-basis:calc(33.33% - 11px)}}
+@media (min-width:561px) and (max-width:760px) and (min-height:501px){.mc{padding:14px 8px}.mc .n{font-size:clamp(21px,3.7vw,26px)}#modes .top{flex-wrap:nowrap}}   /* lange Namen (Kopfgeldjagd, Trainingsplatz) passen auf die schmaleren Karten */
 @media (max-height:660px){.modes{gap:12px}.mc{flex-basis:calc(25% - 9px);padding:10px 14px}.mc canvas{width:68px;height:68px}.mc .n{font-size:25px}}
 /* Kleine Bildschirme: alle Modi ohne Scrollen. Hochformat: Bild links, Text rechts; quer: vier flache Karten je Reihe, auf sehr kleinen Handys zwei mit Bild links */
 @media (max-width:560px){.modes{gap:10px}.mc{flex:0 0 100%;display:grid;grid-template-columns:58px auto 1fr;column-gap:9px;align-items:baseline;align-content:center;text-align:left;padding:7px 12px}   /* „3 gegen 3“ steht neben dem Namen: So passen acht Karten auf einen Bildschirm */
@@ -457,7 +471,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:560px),(max-height:390px) and (min-width:561px) and (max-width:830px){.mc.neu .s{display:none}.mc .new{position:static;grid-area:1/3;justify-self:end;align-self:center;font-size:12px;line-height:14px;padding:0 7px}}
 </style>
 <div id="modes" class="scr">
-  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2><button class="wbtn" id="worldBtn"><canvas id="worldCv" aria-hidden="true"></canvas><span>Welt<b id="worldNm">Zufall</b></span></button></div>
+  <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Spielmodus</h2><button class="wbtn" id="ruleBtn"><canvas id="ruleCv" aria-hidden="true"></canvas><span>Regel<b id="ruleNm">Keine</b></span></button><button class="wbtn" id="worldBtn"><canvas id="worldCv" aria-hidden="true"></canvas><span>Welt<b id="worldNm">Zufall</b></span></button></div>
   <div class="modes" id="mgrid"></div>
 </div>
 
@@ -572,8 +586,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:359px){#result .btn.big{font-size:22px;padding:8px 15px}#rChest canvas{width:42px;height:37px}#rChest:not([hidden])~.btn{font-size:19px!important;padding:7px 12px!important}}
 /* Schmale Bildschirme: Team als farbiger Punkt statt Text, keine Zeilenumbrüche, damit die Tabelle hineinpasst */
 @media (max-width:420px),(max-height:500px) and (min-width:521px){.rt td.t0,.rt td.t1{font-size:0}.rt td.t0::before,.rt td.t1::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor}.rt th:first-child.tm{font-size:0}.rt th,.rt td{white-space:nowrap}}
-@media (max-width:420px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:3px 4px}#rCv{width:84px;height:84px}#rUnlock{font-size:18px}}
-@media (max-width:420px) and (max-height:600px){#rCv{display:none}#rRoom{font-size:12px}#rRoom:not([hidden])~.rmid{margin-top:-2px}#result:has(#rRoom:not([hidden])) #rDelta small{display:none}}
+@media (max-width:420px){.rt{font-size:11px}.rt th{font-size:10px}.rt th,.rt td{padding:3px 4px}#rCv{width:84px;height:84px}#rUnlock{font-size:18px}}@media (max-width:359px){.rt th,.rt td{padding:3px 2px 3px 3px}}
+@media (max-width:420px) and (max-height:600px){#result{gap:4px;padding-top:calc(5px + var(--st));padding-bottom:calc(5px + var(--sb))}#rUnlock{font-size:16px;line-height:1.2}#rBtns{margin-top:4px}#rTasks .task{padding:3px 12px 5px}#rTasks .rk{padding:3px 12px 5px 7px}#rCv{display:none}#rRoom{font-size:12px}#rRoom:not([hidden])~.rmid{margin-top:-2px}#result:has(#rRoom:not([hidden])) #rDelta small{display:none}}
 /* Handy quer: links Ergebnis und Knöpfe, rechts Tabelle, Rang und Aufgaben. --n = Länge der Überschrift */
 @media (max-height:500px) and (min-width:521px){
   #result{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-rows:1fr auto auto auto auto auto auto 1fr;gap:5px 14px;align-content:center;justify-items:center}#result.on{display:grid}
@@ -614,13 +628,14 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .gb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#suModes{grid-template-columns:repeat(6,minmax(0,1fr))}
 .gb button{position:relative;padding:0;border:3px solid #120a33;border-radius:12px;overflow:hidden;background:#2f2170;color:#fff;display:flex;flex-direction:column;align-items:center}
 .gb canvas{width:100%;aspect-ratio:5/3;object-fit:cover}#suModes button{padding:6px 2px 0}#suModes canvas{width:44px;height:44px;aspect-ratio:auto}
-#suModes button[data-v=mix]{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;padding:2px 8px}#suModes button[data-v=mix] canvas{width:26px;height:26px}@media (max-height:700px){#suModes button[data-v=mix]{padding:0 8px}#suModes button[data-v=mix] canvas{width:21px;height:21px}}   /* Zufall: breite Zeile unter den sechs Modi */
+#suModes button[data-v=mix],#suRule{grid-column:span 3;flex-direction:row!important;justify-content:center;gap:7px;padding:2px 6px!important;min-width:0}#suModes button[data-v=mix] canvas,#suRule canvas{width:26px!important;height:26px!important;flex:none}#suModes i{font-style:normal}#suRule.an{border-color:#ff9ad0}#suRule.an span{color:#ffc4e6}#suRule:disabled{opacity:.55}
+@media (max-height:700px){#suModes button[data-v=mix],#suRule{padding:0 6px!important}#suModes button[data-v=mix] canvas,#suRule canvas{width:21px!important;height:21px!important}}@media (max-width:640px){#suModes .lang{display:none}}@media (max-width:430px){#suModes .kurz{display:none}}   /* Zufall und Spaßregel: breite Zeile unter den sechs Modi */
 .gb span{font:800 13px/22px system-ui;white-space:nowrap}.gb button.on{border-color:var(--y);box-shadow:0 0 0 2px var(--y)}.gb button.on span{color:var(--y)}.gb button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #suNote:empty{display:none}#suNote,#suSpec{margin-top:-6px}#suSpec{text-align:center}.gb button.ext{border-style:dashed;border-color:#7fd0ff}.gb button.ext.off{border-color:#8d86ad}.gb button.ext span{color:#bfe8ff;letter-spacing:-.5px}.gb button.ext.off span{color:#cfc9e6;transform:scaleX(.93)}.lrow{display:flex;flex-direction:column;gap:10px}#setup .lvls{margin:0}
 .duo{display:flex;flex-direction:column;gap:inherit}
 @media (min-width:561px){.duo{flex-direction:row;gap:28px}.duo .tog{flex:1}#setup.room #suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media (min-width:561px) and (max-height:700px){#setup.room .box{gap:10px}#suWorlds{grid-template-columns:repeat(8,minmax(0,1fr))}.gb{gap:6px}.gb span{font-size:12px}}
-@media (max-width:560px){#suModes{grid-template-columns:repeat(3,minmax(0,1fr))}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
+@media (max-width:560px){#suModes button{grid-column:span 2}#suModes #suRule,#suModes [data-v=mix]{grid-column:span 3}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
 @media (max-width:560px) and (max-height:600px){#setup.room h2{display:none}}
 @media (max-width:560px) and (max-height:700px){.duo .tog{min-height:36px}.duo .seg button{min-height:36px;font-size:15px;padding:2px 10px}#setup .box{gap:7px}#setup h2{font-size:23px}#suNote,#setup.room #suSpec{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}#suModes button:not([data-v=mix]) canvas{width:28px;height:28px}#suModes button:not([data-v=mix]){padding-top:3px}}
 @media (max-width:359px){#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
@@ -680,6 +695,32 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 @media (max-height:500px){#move .box{width:min(620px,100%);gap:7px;padding:10px 16px 12px}#move h2{font-size:25px}#move .sub{font-size:14.5px;line-height:1.32}#moCode b{width:54px;height:56px;font-size:38px}.mopick{padding:6px 14px;font-size:21px}.mopick small{font-size:14px}#moCmp{line-height:1.3;font-size:18px;padding:5px 12px}#move .rufig{height:104px}#move .rufig .fig{width:112px;height:112px}
   #move[data-v=ask] .box{width:min(700px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 16px;align-items:center}#move[data-v=ask] #moCmp{grid-column:2;grid-row:1/4}#move[data-v=ask] .mfoot{grid-column:1/-1}#move[data-v=ask] #moSay:empty{display:none}#move[data-v=ask] .mfoot{flex-direction:row-reverse}#move[data-v=ask] .mfoot .btn{flex:1}#move .mfoot .btn{min-height:44px;padding:5px 10px}}
 @media (max-height:340px){#move{padding:6px}#move .box{gap:5px;padding:7px 14px 10px}#move h2{font-size:22px}#move .sub{font-size:13.5px;line-height:1.28}#moSay{min-height:0}#moSay:empty{display:none}#moCode b{height:48px;font-size:34px}.mopick{padding:4px 12px;font-size:19px}.mopick small{font-size:13px}#move .rufig{height:92px}#move .rufig .fig{width:100px;height:100px}#move .mfoot{bottom:-10px;margin:0 -14px -10px;padding:4px 14px 10px}#moCmp{font-size:16px}}
+/* Event des Tages und Spaßregeln, beide mit einem kleinen echten Kampf als Vorschau (demo in main.js) */
+#pauseRule{opacity:1;font-size:15px;line-height:1.35}#pauseRule b,#evTxt b,#ruTell b{color:var(--y);font-weight:800}#pauseRule[hidden]{display:none}
+.demo{width:100%;aspect-ratio:2.15;border-radius:14px;border:3px solid #120a33;background:#120a33;flex:none}
+#event .box{width:min(520px,100%);gap:10px;border-color:var(--ec,#ffd23f)}.evhead{display:flex;align-items:center;gap:12px}#evIc{width:112px;height:61px;flex:none}.evtag{display:block;font:800 13px/1.2 system-ui;letter-spacing:.6px;color:var(--ec,#ffd23f)}#event h2{font-size:32px;line-height:1.05}
+.evbody{display:flex;flex-direction:column;gap:10px;min-width:0}#evTxt{font-size:16px;line-height:1.38;opacity:1}
+.evgoal{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;background:rgba(0,0,0,.32);border-radius:12px;padding:6px 12px;min-height:46px;font-size:18px}.evgoal canvas{width:46px;height:40px;margin:-3px -4px -3px 0}.evgoal .tv{color:var(--y);font-size:17px}.evgoal.done,.evgoal.done .tv{color:#a9f5b5}
+#evPlay{font-size:30px}.evrow{display:grid;grid-template-columns:1fr 1fr;gap:9px}.evrow .btn{font-size:19px;padding:8px 6px;white-space:nowrap}.evfoot{display:flex;align-items:center;gap:12px}#evOk{min-height:42px}.evfoot .sub{flex:1;font-size:13.5px;line-height:1.3;opacity:.95}
+#rules .box{width:min(560px,100%);gap:10px}#rules .box>*,#event .box>*{flex:none}#ruTell{font-size:16px;line-height:1.36;opacity:1;min-height:2.72em}#ruGrid button{padding:5px 2px 0;border-radius:12px;min-height:44px}@media (max-width:640px){#ruGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}@media (max-width:899px){#ruGrid span{font-size:12px;letter-spacing:-.2px}}#ruGrid canvas{width:46px;height:46px;aspect-ratio:auto}#ruWhere{text-align:center;font-size:13.5px;margin:0 0 6px;opacity:.95}
+#ruEv{font:400 16px/1.2 'Lilita One',system-ui;color:#fff;background:linear-gradient(#a24bd8,#7230ab);border:3px solid #120a33;border-radius:12px;min-height:44px;padding:4px 10px;cursor:pointer}#ruEv[hidden]{display:none}#ruEv:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:400px){.evhead{gap:9px}#evIc{width:92px;height:50px}#event h2{font-size:26px}.evtag{font-size:12px}.evrow .btn{font-size:16px}#evPlay{font-size:26px}#ruGrid canvas{width:40px;height:40px}}
+@media (max-width:359px){#event .box,#rules .box{padding:12px;gap:8px}#evTxt,#ruTell{font-size:14.5px}.evgoal{font-size:16px;padding:4px 9px;min-height:42px}.evbody{gap:8px}#rules h2{font-size:25px}#rules .mfoot{bottom:-12px;margin:0 -12px -12px;padding:6px 12px 12px}}
+@media (orientation:portrait) and (max-height:700px){.demo{aspect-ratio:2.6}#event .btn{min-height:44px}#evPlay{font-size:25px;padding:7px}}
+/* Mittelgroße Handys: Im Raum kommt noch der Knopf fürs Event dazu, dann muss der Rest etwas zusammenrücken */
+@media (orientation:portrait) and (max-width:640px) and (max-height:780px){#rules .box{gap:8px}#ruGrid canvas{width:32px;height:32px}#ruGrid button{padding-top:3px}#ruGrid span{line-height:18px}#setup.room #suSpec{display:none}#setup.room .box{gap:8px}}
+@media (orientation:portrait){#rules.raum:not(.no) #ruWhere{display:none}}   /* „für alle“ steht schon in der Überschrift */
+@media (orientation:portrait) and (max-height:780px){#rules.raum .demo{aspect-ratio:2.9}}
+@media (orientation:portrait) and (max-height:700px){#rules.raum .box{gap:7px}#rules.raum #ruGrid{gap:5px}#rules.raum #ruGrid canvas{width:27px;height:27px}#rules.raum #ruGrid span{line-height:15px}#rules.raum .demo{aspect-ratio:3.2}#rules.raum .mfoot .btn{min-height:42px;padding:5px}}
+@media (max-width:380px){#suModes #suRule{gap:4px}#suRule span{letter-spacing:-.45px}}@media (max-width:359px){#suModes #suRule{gap:3px;padding:0 2px!important}#setup.room .box{gap:5px}}
+@media (orientation:portrait) and (max-height:600px){.demo{aspect-ratio:3}#rules .box{gap:6px}#rules h2{font-size:22px}#ruGrid{gap:5px}#ruGrid canvas{width:27px;height:27px}#ruGrid button{padding-top:2px}#ruGrid span{line-height:15px}#rules .mfoot .btn{min-height:42px;padding:5px}#ruWhere{font-size:12.5px;margin-bottom:3px}}
+@media (orientation:portrait) and (max-height:600px){#rules.raum .box{gap:5px}#rules.raum .demo{aspect-ratio:3.6}}
+@media (max-height:560px) and (min-width:520px),(min-width:760px){#event .box,#rules .box{width:min(900px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:8px 16px;padding:12px 16px;align-content:center}.demo{aspect-ratio:auto;min-height:0;height:100%}
+  #event .box{grid-template-rows:auto minmax(0,1fr)}#rules .box{align-content:stretch}.evbody{grid-column:2;grid-row:1/3;gap:8px;justify-content:center}#evPlay{font-size:25px;min-height:44px;padding:5px}.evrow .btn{min-height:42px;font-size:17px;padding:5px 4px}#event h2{font-size:27px}
+  #rules .box{grid-template-rows:auto minmax(80px,1fr) auto}#rules h2{font-size:24px}#ruTell{grid-column:1;min-height:4.1em}#ruGrid{grid-column:2;grid-row:1/3;align-content:center}#ruGrid canvas{width:44px;height:44px}#ruEv{grid-column:2;grid-row:3}#rules .mfoot{position:static;grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;margin:0;padding:0}#rules .mfoot .btn{flex:1;min-height:44px;padding:5px}#ruWhere{flex:1;margin:0;text-align:left}#ruEv[hidden]~.mfoot #ruWhere{flex:1}}
+@media (min-width:760px) and (min-height:561px){#event .box,#rules .box{padding:18px;gap:12px 20px}.evbody{gap:12px}#evTxt,#ruTell{font-size:17px}#event h2{font-size:36px}.demo{min-height:270px}#ruGrid canvas{width:54px;height:54px}#rules h2{font-size:30px}}
+@media (max-height:390px) and (min-width:520px){#event .box,#rules .box{padding:8px 13px;gap:6px 13px}.evbody{gap:6px}#evTxt,#ruTell{font-size:14px;line-height:1.3}#event h2{font-size:23px}.evtag{font-size:11.5px}#evIc{width:84px;height:46px}.evgoal{min-height:36px;padding:2px 10px;font-size:15.5px}.evgoal canvas{width:37px;height:32px}.evgoal .tv{font-size:14.5px}#evPlay{font-size:22px;min-height:42px}.evrow .btn{font-size:15px;min-height:40px}#evOk{min-height:41px;padding:4px 12px}.evfoot .sub{font-size:12px}#ruGrid canvas{width:32px;height:32px}#ruGrid{gap:5px}#ruGrid button{padding-top:3px;min-height:0}#ruGrid span{font-size:11px;line-height:16px}#rules h2{font-size:21px}#rules .mfoot .btn{min-height:40px;font-size:20px}#ruEv{min-height:38px;font-size:14px}}
+@media (max-height:390px) and (min-width:520px) and (max-width:640px){#ruGrid{gap:4px}#ruGrid canvas{width:22px;height:22px}#ruGrid button{padding-top:1px;border-width:2px;min-height:40px}#ruGrid span{line-height:14px}}
 #lvlWin .sub{font-size:15px;line-height:1.4;opacity:1}#lvlAuto.on{outline:3px solid #fff;outline-offset:2px}#lvlAuto:not(.on){filter:saturate(.35) brightness(.85)}#lvlAuto[hidden]{display:none}#lvlNote{min-height:2.8em;color:#cbbfff}#lvlWin .lvls{margin:0}#lvlWin .lvls button{min-height:46px}.lvls button small{display:block;font:800 11px/1 system-ui;margin-top:-1px}
 @media (max-width:430px){#lvlAuto{font-size:20px;padding:9px 6px}}
 @media (max-width:559px){#lvlWin .lvls{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}}
@@ -722,6 +763,23 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="inroom sub" id="suNote"></div>
   <div class="mfoot"><button class="btn" id="suOk">FERTIG</button></div>
 </div></div>
+<div class="modal" id="event"><div class="box">
+  <div class="evhead"><canvas id="evIc" aria-hidden="true"></canvas><div><span class="evtag">EVENT DES TAGES</span><h2 id="evTtl"></h2></div></div>
+  <canvas class="demo" id="evCv" aria-hidden="true"></canvas>
+  <div class="evbody"><div class="sub" id="evTxt"></div>
+  <div class="evgoal" id="evGoal"></div>
+  <button class="btn" id="evPlay">SPIELEN</button>
+  <div class="evrow"><button class="btn blue" id="evRoom">MIT FREUNDEN</button><button class="btn purple" id="evRules">ALLE REGELN</button></div>
+  <div class="evfoot"><button class="btn gray sm" id="evOk">ZURÜCK</button><div class="sub" id="evNext"></div></div></div>
+</div></div>
+<div class="modal" id="rules"><div class="box">
+  <h2 id="ruTtl">Spaßregel</h2>
+  <canvas class="demo" id="ruCvs" aria-hidden="true"></canvas>
+  <div class="sub" id="ruTell" role="status"></div>
+  <div class="gb" id="ruGrid" role="group" aria-label="Spaßregel"></div>
+  <button id="ruEv" hidden></button>
+  <div class="mfoot"><div class="sub" id="ruWhere"></div><button class="btn" id="ruFin">FERTIG</button></div>
+</div></div>
 <div class="modal" id="lvlWin"><div class="box">
   <h2 id="lvlTtl"></h2>
   <button class="btn blue" id="lvlAuto"></button>
@@ -730,7 +788,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <button class="btn" id="lvlOk">FERTIG</button>
 </div></div>
 <div class="modal" id="pause"><div class="box" style="text-align:center">
-  <h2>Pause</h2><div class="sub" id="pauseInfo"></div>
+  <h2>Pause</h2><div class="sub" id="pauseInfo"></div><div class="sub" id="pauseRule" hidden></div>
   <button class="btn" id="resume">WEITER SPIELEN</button>
   <button class="btn blue" id="pauseTut" hidden>EINFÜHRUNG ANSEHEN</button>
   <button class="btn red" id="quit">AUFGEBEN</button>
@@ -815,19 +873,19 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js?v=4.1.0"></script>
-<script src="data.js?v=4.1.0"></script>
-<script src="rewards.js?v=4.1.0"></script>
-<script src="progress.js?v=4.1.0"></script>
-<script src="world.js?v=4.1.0"></script>
-<script src="boss.js?v=4.1.0"></script>
-<script src="special.js?v=4.1.0"></script>
-<script src="trick.js?v=4.1.0"></script>
-<script src="audio.js?v=4.1.0"></script>
-<script src="render.js?v=4.1.0"></script>
-<script src="client.js?v=4.1.0"></script>
-<script src="net.js?v=4.1.0"></script>
-<script src="update.js?v=4.1.0"></script>
-<script src="main.js?v=4.1.0"></script>
+<script src="peerjs.min.js?v=4.2.0"></script>
+<script src="data.js?v=4.2.0"></script>
+<script src="rewards.js?v=4.2.0"></script>
+<script src="progress.js?v=4.2.0"></script>
+<script src="world.js?v=4.2.0"></script>
+<script src="boss.js?v=4.2.0"></script>
+<script src="special.js?v=4.2.0"></script>
+<script src="trick.js?v=4.2.0"></script>
+<script src="audio.js?v=4.2.0"></script>
+<script src="render.js?v=4.2.0"></script>
+<script src="client.js?v=4.2.0"></script>
+<script src="net.js?v=4.2.0"></script>
+<script src="update.js?v=4.2.0"></script>
+<script src="main.js?v=4.2.0"></script>
 </body>
 </html>

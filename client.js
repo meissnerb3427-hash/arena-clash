@@ -38,7 +38,7 @@ class NetClock{
 
 /* Kleine Nebenwelt: bewegt Geschosse mit dem Code von World, aber ohne Wirkung. Schaden, Kisten und Treffer macht nur der Gastgeber */
 function makeSim(v){
-  return Object.assign(Object.create(W),{map:v.map,MW:v.MW,MH:v.MH,mode:v.mode,teams:v.teams,units:v.units,turrets:[],bullets:[],lobs:[],zones:[],pickups:[],sched:[],events:[],tileChanges:[],
+  return Object.assign(Object.create(W),{map:v.map,MW:v.MW,MH:v.MH,mode:v.mode,teams:v.teams,units:v.units,turrets:[],bullets:[],lobs:[],zones:[],pickups:[],sched:[],events:[],tileChanges:[],ru:v.ru,
     time:0,bid:1,nid:1e6,ctx:null,ball:null,over:false,self:true,   // self: hier gilt nur, was die eigene Figur betrifft
     damage:nop,heal:nop,hitBox:nop,damageTurret:nop,knock:nop,chain:nop,blast:nop,bulletEnd:nop,reel:nop,scare:nop,toHen:nop,loseBall:nop,emerge:nop,turnBack(b){b.dead=true;}});   // Gummihaut: Die umgedrehte Kugel kommt vom Gastgeber
 }
@@ -47,8 +47,8 @@ class ClientView{
   constructor(m,now){
     this.client=true;this.now=now||(()=>performance.now());
     this.mode=m.mode;this.teams=MODES[m.mode].teams;this.MW=m.MW;this.MH=m.MH;this.map=Uint8Array.from(m.map);this.theme=m.theme;this.mapName=m.mn||'';
-    this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;
-    const HP=r=>Math.round(BR[r.type].hp*AC.power(r.lv||1));
+    this.gasStart=m.gs;this.gasDur=m.gd;this.meId=m.you;this.rule=AC.isRule(m.ru)?m.ru:'';this.ru=AC.ruleOf(this.rule);   // Spaßregel der Runde
+    const HP=r=>Math.round(BR[r.type].hp*AC.power(r.lv||1)*(BR[r.type].npc?1:this.ru.hp));
     this.units=m.roster.map(r=>({id:r.id,name:r.name,type:r.type,skin:AC.validSkin(r.type,r.skin),rk:AC.validRank(r.rk),lv:AC.validLevel(r.lv||1),pw:AC.power(r.lv||1),team:r.team,pid:r.pid,isBot:r.isBot,x:r.x,y:r.y,h:[],ex:0,ey:0,ang:0,hp:HP(r),maxHp:HP(r),
       ammo:3,sup:0,cubes:0,alive:true,dash:false,stun:false,slow:false,burning:false,inBush:false,reveal:false,shield:false,flash:0,gems:0,bounty:2,ep:0,trT:0,rub:false,ice:false,trail:false,ghost:false,hen:false,big:false,tiny:false,scared:false,dig:false,hist:null,kills:0,walk:0,vx:0,vy:0,r:BR[r.type].r||20,npc:BR[r.type].npc||0,rev:0,respawnIn:0,ctrl:{mx:0,my:0}}));
     this.byId=new Map(this.units.map(u=>[u.id,u]));this.me=this.byId.get(m.you)||this.units[0];
@@ -104,7 +104,7 @@ class ClientView{
     const a=+s.trickDir(me).toFixed(3);me.x=Math.round(me.x);me.y=Math.round(me.y);const g=s.trickGoal(me,a);if(!g)return null;
     const drop=carry&&(K.go||K.drop),n=this.act({trick:1,kick:drop?1:0}),m={t:'K',n,a,x:Math.round(g.x),y:Math.round(g.y),px:me.x,py:me.y,d:this.delay,fe:me.fe,q};
     if(drop){const B=this.ball;B.c=0;B.tx=me.x;B.ty=me.y;B.vx=B.vy=0;B.jump=true;}
-    const ev=this.predict(n,a,m.x,m.y,'K');me.trT=this.time+K.cd;m.mv=this.mvN===n?1:0;return{m,ev};
+    const ev=this.predict(n,a,m.x,m.y,'K');me.trT=this.time+K.cd*this.ru.trick;m.mv=this.mvN===n?1:0;return{m,ev};
   }
   /* Eigener Sprung mit einem Pilz oder Schritt durch ein Mondtor: sofort zeigen. Gibt die Nummer der Aktion für den Gastgeber zurück */
   ev(k,o){o.k=k;o.own=1;this.out.push(o);}
@@ -192,7 +192,7 @@ class ClientView{
       if(b&&b.team!==a[4]){b.team=b.owner.team=a[4];b.ot=0;b.sx=a[1];b.sy=a[2];}   // von einer Gummihaut abgeprallt: gehört jetzt den anderen
       if(neu){b=Object.assign({id,style:st,team:a[4],owner:{id:0,team:a[4]},dmg:0,hit:new Set(),r:7,ox:0,oy:0,ot:CATCH,sx:a[1],sy:a[2]},AC.STYLE_SIM[st]);b.r0=b.r;this.fly.set(id,b);}
       const an=a[5]/1000,sp=AC.STYLE_SPEED[st]||900;
-      b.x=a[1];b.y=a[2];b.vx=Math.cos(an)*sp;b.vy=Math.sin(an)*sp;b.dist=Math.abs(a[6]);b.max=a[7];b.dead=false;b.hit.clear();if(b.bounce!==undefined)b.bounce=4;
+      b.x=a[1];b.y=a[2];b.vx=Math.cos(an)*sp;b.vy=Math.sin(an)*sp;b.dist=Math.abs(a[6]);b.max=a[7];b.dead=false;b.hit.clear();if(b.bounce!==undefined||this.ru.bounce&&s.springy(b))b.bounce=4;
       if(st==='hook')b.owner=this.byId.get(a[8])||b.owner;   // das Seil führt zu seiner Hand
       if(b.back!==undefined){const o=this.byId.get(a[8]);b.back=o?AC.STYLE_SIM[st].back:0;b.ret=b.wall=!!o&&a[6]<0;if(o)Object.assign(b.owner,{x:o.x,y:o.y,alive:o.alive});}   // Bumerang: kehrt zu seinem Werfer zurück
       s.stepBullet(b,(base+(a[4]===me.team?0:this.lead))/1000,null);

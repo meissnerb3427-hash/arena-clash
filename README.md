@@ -1,6 +1,6 @@
 # Arena Clash
 
-Arena-Brawler für Browser und Handy: 22 Brawler (z. B. Junkie, Wirbel, Schatten) mit Super, Trick und Leveln, Truhen, 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
+Arena-Brawler für Browser und Handy: 22 Brawler (z. B. Junkie, Wirbel, Schatten) mit Super, Trick und Leveln, Truhen, 6 Spielmodi (Showdown, Edelsteinjagd, Kopfgeldjagd, Torjagd, Zonenkampf, Bosskampf), ein Event des Tages, zehn Spaßregeln, Trainingsplatz, Ränge je Brawler, 6 Welten, Bots in 10 Stufen und Multiplayer mit Freunden per Raum-Code oder Einladungslink.
 
 **Spielen und installieren:** https://meissnerb3427-hash.github.io/arena-clash/
 - Im Spiel oben auf **APP** tippen (Android/PC) oder in Safari: Teilen › *Zum Home-Bildschirm* (iPhone)
@@ -21,7 +21,7 @@ Jeder Brawler hat ein Level von 1 bis 10. Jedes Level bringt 5 % mehr Leben und 
 - Im Raum mit Freunden stellt der Gastgeber ein, ob eure Level zählen oder alle gleich stark sind.
 
 ## Truhen
-Jede Runde bringt Schlüssel, ein Sieg mehr als eine Niederlage. **Zehn Schlüssel sind eine Truhe.** Weitere Truhen gibt es alle 50 Trophäen, für alle drei Tagesaufgaben, für jeden neuen Rang und für jede neue Boss-Stufe.
+Jede Runde bringt Schlüssel, ein Sieg mehr als eine Niederlage. **Zehn Schlüssel sind eine Truhe.** Weitere Truhen gibt es alle 50 Trophäen, für den ersten Sieg im Event des Tages, für alle drei Tagesaufgaben, für jeden neuen Rang und für jede neue Boss-Stufe.
 
 | Truhe | Wie oft | Drin sind |
 |---|---|---|
@@ -54,6 +54,27 @@ Die Bots werden von selbst stärker, wenn du mehr Trophäen hast und der Rang de
 
 ## Zufall
 Wähle bei den Spielmodi **Zufall**, dann kommt nach jeder Runde ein anderer Modus. Welcher als Nächstes dran ist, steht vorher da, und du kannst dir den passenden Brawler aussuchen. Das geht auch im Raum mit Freunden.
+
+## Event des Tages
+Rechts neben deiner Figur auf dem Startbildschirm steht das **Event des Tages**: jeden Tag eine andere verrückte Runde, zum Beispiel *Turbo-Torjagd* oder *Nacht der Vampire*. Der erste Sieg am Tag bringt dir eine Truhe, mindestens Silber. Im Showdown reicht dafür Platz 2. Danach kannst du es so oft spielen, wie du willst, auch mit Freunden (dann bekommt jeder seine Truhe).
+
+## Spaßregeln
+Die Regeln aus den Events gibt es auch für deine eigenen Runden: auf der Seite *Spielmodus* oben rechts, im Raum mit Freunden unter *Runde einstellen*. Sie gelten für alle gleich, auch für die Bots. Ein kleiner Kampf zeigt dir vorher, was die Regel macht.
+
+| Regel | Was sie macht |
+|---|---|
+| **Riesen** | Alle sind riesig und halten fast doppelt so viel aus, sind aber leichter zu treffen |
+| **Winzlinge** | Alle sind winzig, flink und schwer zu treffen, halten aber weniger aus |
+| **Turbo** | Alle rennen viel schneller und laden doppelt so schnell nach |
+| **Super-Party** | Der Super ist von Anfang an voll und lädt dreimal so schnell |
+| **Trick-Fieber** | Der Trick ist nach ein paar Sekunden schon wieder bereit |
+| **Flummi** | Kugeln prallen von Mauern ab und fliegen viel weiter |
+| **Vampire** | Wer trifft, heilt sich selbst |
+| **Volle Wucht** | Jeder Treffer macht doppelten Schaden |
+| **Im Dunkeln** | Du siehst nur, was nah ist, aber wer schießt, verrät sich |
+| **Eisbahn** | Der ganze Boden ist aus Eis |
+
+Mit *Zufall* gilt jede Runde eine andere. Im Bosskampf und auf dem Trainingsplatz gibt es keine Regeln.
 
 ## Tricks
 Jeder Brawler hat neben Angriff und Super einen **Trick**. Ein Tipp genügt (Handy: türkiser Knopf, PC: Taste Q), danach braucht er eine kurze Pause. Du musst nichts freischalten.
@@ -132,4 +153,4 @@ Unter *Spielmodus* › **Trainingsplatz** oder mit **TESTEN** in der Brawler-Aus
 - Einstellungen: Stärke der Bots (auch auf dem Startbildschirm), Ton und Musik, Bildschirmwackeln, Lichtblitze (Normal oder Sanft), Farben für Farbenblinde
 
 ## Entwicklung
-Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm run all` startet alle Tests. Einzeln: `npm test`, `npm run update`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training`, `npm run truhen` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist, `node tools/mensch.cjs`, wie schwer die Bots sind, und `node tools/wirtschaft.cjs`, wie schnell man vorankommt. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).
+Reines JavaScript, kein Build. `npm start` startet einen lokalen Server, `npm run all` startet alle Tests. Einzeln: `npm test`, `npm run update`, `npm run net`, `npm run rooms`, `npm run smoke`, `npm run keys`, `npm run touch`, `npm run skins`, `npm run flash`, `npm run stats`, `npm run training`, `npm run truhen`, `npm run event` und `npm run audio` testen. `node tools/balance.cjs` misst, wie stark die Brawler gegeneinander sind, `node tools/boss.cjs`, wie schwer der Boss ist, `node tools/mensch.cjs`, wie schwer die Bots sind, und `node tools/wirtschaft.cjs`, wie schnell man vorankommt. `tests/playtest.mjs` (PC) und `tests/playtest-touch.mjs` (Handy) spielen eine ganze Runde mit echten Eingaben. Details stehen in [CLAUDE.md](CLAUDE.md).

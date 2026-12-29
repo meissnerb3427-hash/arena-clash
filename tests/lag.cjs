@@ -9,16 +9,16 @@ const SAAT = +(process.env.SAAT || AC.dayOf()), seedRandom = s => { s += SAAT * 
 const bad = (ok, msg) => { if (!ok) { console.error('  FEHLER:', msg); fail++; } };
 
 const STATE = { junkie: 'haste', gummi: 'rub', glut: 'trail', frost: 'ice', bollwerk: 'haste', buh: 'ghost' };   // so ist man, solange der Trick wirkt
-function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, secs = 40, seed = 5, lvl = 5, theme, spots = false, cactus = false }) {
+function play({ mode = 'bounty', brawler = 'nova', lag = 0, jit = 0, loss = 0, secs = 40, seed = 5, lvl = 5, theme, spots = false, cactus = false, rule = '' }) {
   seedRandom(seed);
   const ps = [{ name: 'Host', brawler: 'frost', team: 0, pid: 'host', lv: 3 }, { name: 'Gast', brawler, team: 0, pid: 'g', remote: true, lv: 1 + seed % 10 }];
   for (let i = 0; i < 4; i++) ps.push({ name: 'Bot' + i, brawler: AC.BRAWLER_KEYS[(i * 3 + seed) % AC.BRAWLER_KEYS.length], team: i < 1 ? 0 : 1, isBot: true, lv: 1 + (seed + i * 3) % 10 });
-  const w = new AC.World(mode, ps, { lvl, theme }), gu = w.units[1]; gu.lastRemote = 4; w.units[0].isBot = true;
+  const w = new AC.World(mode, ps, { lvl, theme, rule }), gu = w.units[1]; gu.lastRemote = 4; w.units[0].isBot = true;
   let T = 0; const q = [];   // Nachrichten unterwegs: [Ankunft, an, Nachricht]
   const due = { h: 0, g: 0 };
   const safe = (to, m) => { const at = Math.max(due[to], T + lag + Math.random() * jit + (Math.random() * 100 < loss ? 120 + lag * 2 : 0)); due[to] = at; q.push([at, to, JSON.parse(JSON.stringify(m))]); };
   const fast = (to, m) => { if (Math.random() * 100 >= loss) q.push([T + lag + Math.random() * jit, to, JSON.parse(JSON.stringify(m))]); };
-  const v = new AC.ClientView({ mode, MW: w.MW, MH: w.MH, map: Array.from(w.map), sp: w.spNet(), theme: w.theme, mn: '', gs: w.gasStart, gd: w.gasDur, you: gu.id, tm: 0,
+  const v = new AC.ClientView({ mode, MW: w.MW, MH: w.MH, map: Array.from(w.map), sp: w.spNet(), theme: w.theme, mn: '', ru: w.rule, gs: w.gasStart, gd: w.gasDur, you: gu.id, tm: 0,
     roster: w.units.map(u => ({ id: u.id, name: u.name, type: u.type, lv: u.lv, team: u.team, pid: u.pid, isBot: u.isBot, x: Math.round(u.x), y: Math.round(u.y) })) }, () => T);
   for (const u of w.units) bad(v.byId.get(u.id).maxHp === u.maxHp && v.byId.get(u.id).pw === u.pw, 'Level: Gast und Gastgeber sind sich beim Leben uneinig');
   const me = v.me, st = { shots: 0, supers: 0, late: 0, ammoUp: 0, supBack: 0, takes: 0, dmg: 0, jerkG: [0, 0], jerkH: [0, 0], bul: [0, 0, 0], ownJump: 0, step: [], forced: 0, spots: 0, refused: 0, airOff: 0, ice: 0, grown: 0, beside: 0, weit: 0, tricks: 0, trickNo: 0, trickLate: 0, flack: 0 };
@@ -129,6 +129,19 @@ for (const [name, net] of nets) {
   console.log(`${name.padEnd(10)} Tricks: ${s.tricks}, abgelehnt ${s.trickNo}, nicht sofort da ${s.trickLate}, flackert ${s.flack} · zurückgesetzt ${s.takes}× bei ${s.knocks} Stößen` + (process.env.LOG && wer.length ? '\n   ' + wer.join('\n   ') : ''));
   bad(s.tricks > 24, 'Gast benutzt kaum Tricks, Test sagt nichts aus'); bad(!s.trickLate, s.trickLate + ' Tricks erschienen nicht sofort'); bad(s.flack <= s.tricks * .1, 'Zustand flackert: ' + wer.join(', ')); bad(s.trickNo <= 1 + s.tricks * .08, 'Tricks werden abgelehnt: ' + wer.join(', ')); bad(s.takes <= s.knocks + 6, 'Gast wird zurückgesetzt: ' + wer.join(', '));
 }
+/* Spaßregeln (AC.RULES): Der Gast ist genauso schnell, seine Kugeln prallen genauso ab, und er wird nicht zurückgesetzt */
+{ const viel = {};
+  for (const [name, net] of nets) {
+    const o = [], b = [0, 0, 0], f = [0, 0, 0]; let mehr = 0;
+    for (const [i, rule] of AC.RULE_KEYS.entries()) { const s = { takes: 0, knocks: 0, late: 0, ammoUp: 0, supBack: 0, trickNo: 0, trickLate: 0, weit: 0, shots: 0, supers: 0, tricks: 0 }, z = viel[rule] ||= { shots: 0, supers: 0, tricks: 0 };
+      for (let k = 0; k < 2; k++) { const r = play({ ...net, rule, brawler: heroes[(i + k * 3) % 6], seed: 211 + i * 17 + k * 5, secs: 24 }), q = rule === 'flummi' ? f : b; for (const x in s) s[x] += r[x]; r.bul.forEach((n, x) => q[x] += n); }
+      const id = AC.RULES[rule].name + ', ' + name + ': '; o.push(AC.RULES[rule].name + ' ' + s.takes + '/' + s.knocks); mehr += Math.max(0, s.takes - s.knocks); for (const x in z) z[x] += s[x];
+      bad(!s.late, id + s.late + ' Schüsse erschienen nicht sofort'); bad(!s.ammoUp, id + 'Munition sprang zurück'); bad(!s.supBack, id + 'Super sprang zurück'); bad(!s.trickLate, id + 'Trick kam nicht sofort'); bad(s.trickNo <= 1 + s.tricks * .1, id + s.trickNo + ' von ' + s.tricks + ' Tricks abgelehnt');
+      bad(s.takes <= s.knocks + 4, id + 'Gast ' + s.takes + '× zurückgesetzt bei ' + s.knocks + ' Stößen'); bad(!s.weit, id + 'Gast weit zurückgesetzt'); }
+    const p = (q, i) => (q[i] / q[1] * 100).toFixed(1) + ' %'; console.log(name.padEnd(10) + ' Spaßregeln (zurückgesetzt/Stöße): ' + o.join(' · ') + ` · Kugeln ${p(b, 0)} Sprünge, ${p(b, 2)} rückwärts, bei Flummi ${p(f, 0)} und ${p(f, 2)}`);
+    bad(mehr <= 6, name + ': Gast mit Spaßregel zu oft zurückgesetzt'); bad(b[2] / b[1] < .01, 'Kugeln fliegen rückwärts'); bad(b[0] / b[1] < .04, 'Kugeln springen'); bad(f[2] / f[1] < .06 && f[0] / f[1] < .06, 'Abprallende Kugeln springen'); }
+  for (const k in viel) bad(viel[k].shots >= (k === 'dunkel' ? 4 : 20), k + ': kaum Schüsse (' + viel[k].shots + '), Test sagt nichts aus'); bad(viel.super.supers >= 10, 'Super-Party: kaum Supers (' + viel.super.supers + ')'); bad(viel.trick.tricks >= 40, 'Trick-Fieber: kaum Tricks (' + viel.trick.tricks + ')');
+  console.log('           Spaßregeln: ' + Object.keys(viel).map(k => AC.RULES[k].name + ' ' + viel[k].shots + '/' + viel[k].supers + '/' + viel[k].tricks).join(' · ') + ' (Schüsse/Supers/Tricks)'); }
 const vorgekommen = new Set();
 for (const [name, net] of nets) {
   const s = { hits: 0, unfair: 0, jump: 0, frames: 0, mid: 0, p95: 0 }, N = 5, all = new Set(), host = new Set(); for (let i = 0; i < N; i++) { const r = playBoss({ ...net, seed: 21 + i * 13 }); for (const k of ['hits', 'unfair', 'jump', 'frames']) s[k] += r[k]; s.mid += r.mid / N; s.p95 += r.p95 / N; r.states.forEach(x => all.add(x)); r.host.forEach(x => { host.add(x); vorgekommen.add(x); }); }

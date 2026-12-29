@@ -10,7 +10,7 @@ const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
    Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
   settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
 /* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
 function adopt(o){
@@ -19,7 +19,7 @@ P=o&&typeof o==='object'?o:null;
 if(P&&P.coins==null)P.coins=AC.COINS.start+Math.min(400,(P.wins||0)*15+(P.games||0)*5);
 P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P.settings||{});
 P.settings.lvl=clamp(Math.round(P.settings.lvl)||0,0,10);delete P.settings.diff;
-if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.MAP_THEMES[P.world])P.world='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0)
+if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.THEME_KEYS.includes(P.world))P.world='';if(!AC.isRule(P.rule)&&P.rule!=='*')P.rule='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0). rule: Spaßregel für die eigenen Runden, '' = keine, '*' = jede Runde eine andere. ev: Stand der Tages-Events (AC.eventWin)
 P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.skin={};if(!Array.isArray(P.gifts))P.gifts=[];
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
 if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen (v4.0): Alte Spielstände behalten ihre Brawler, und die Bots passen sich ab jetzt von selbst an
@@ -49,7 +49,7 @@ const MENU_SCREENS=['home','brawlers','modes','friends','lobby','stats','chests'
 function show(id,push=true){
   if(push&&screen&&screen!==id&&screen!=='game')navStack.push(screen);
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
-  if(id!=='friends')joining=null;
+  if(id!=='friends')joining=null;if(id==='home')roomEv=null;
   screen=id;$('toast').classList.toggle('up',toastUp(id));$('pauseBtn').style.display=$('emoBtn').style.display=id==='game'?'grid':'none';if(id!=='game'){emoPanel(false);document.body.classList.remove('training','tutor');}
   if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='chests')renderChests();if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
   if(id==='friends'){$('fName').value=P.name;$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
@@ -91,7 +91,7 @@ function dice(g,x,y,r,tilt){
   g.save();g.translate(x,y);g.rotate(tilt);g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=Math.max(3,r*.2);g.beginPath();g.roundRect(-r,-r,r*2,r*2,r*.42);g.stroke();g.fill();
   g.fillStyle='#120a33';for(const[a,b]of[[0,0],[-1,-1],[1,1],[-1,1],[1,-1]]){g.beginPath();g.arc(a*r*.52,b*r*.52,r*.2,0,7);g.fill();}g.restore();
 }
-function modeIcon(cv,mode,mix){
+function modeIcon(cv,mode,mix,rule){
   const g=cv.getContext('2d'),w=cv.width;g.clearRect(0,0,w,w);g.save();g.translate(w/2,w/2);const s=w/80;g.scale(s,s);
   g.fillStyle=(mode==='mix'?AC.MIX:MODES[mode]).color;g.beginPath();g.arc(0,0,36,0,7);g.fill();g.strokeStyle='#120a33';g.lineWidth=4;g.stroke();
   if(mode==='showdown'){g.fillStyle='#fff';g.beginPath();g.arc(0,-4,18,0,7);g.fill();g.fillRect(-10,8,20,10);g.fillStyle='#1a0f3a';g.beginPath();g.arc(-7,-4,5,0,7);g.arc(7,-4,5,0,7);g.fill();g.fillRect(-6,12,3,6);g.fillRect(3,12,3,6);}
@@ -103,7 +103,7 @@ function modeIcon(cv,mode,mix){
   else if(mode==='boss'){g.save();g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});g.restore();}
   else if(mode==='mix')dice(g,0,0,17,-.22);
   else{g.save();g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);g.restore();}
-  if(mix)dice(g,26,26,11,.2);
+  if(mix)dice(g,26,26,11,.2);if(rule)AC.drawRule(g,rule,-25,25,15);
   g.restore();
 }
 let showT=0,menuT=0,resultAnim=null;
@@ -127,7 +127,7 @@ function animPortrait(cv,type,t,o={}){
   g.filter='none';
 }
 function drawShowcase(dt){
-  showT+=dt;menuT+=dt;
+  showT+=dt;menuT+=dt;if(demoOn()){demoTick(dt);return;}   // hinter einem Fenster mit Vorschau steht alles still
   if(screen==='home'){const cv=$('show');if(cv)animPortrait(cv,P.sel,showT,{ring:1,skin:mySkin(P.sel),win:menuT<nyCheer});if(SEASON==='xmas')drawSky(dt);}
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
   else if(screen==='result'&&resultAnim){animPortrait($('rCv'),resultAnim.type,menuT,resultAnim);if(resultAnim.win)winSky(dt);}
@@ -140,12 +140,12 @@ function drawShowcase(dt){
 
 /* ================= Startbildschirm ================= */
 function renderHome(){
-  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderLevels();renderTasks();chestBtn();
+  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderLevels();renderTasks();chestBtn();eventBtn();
   $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
   $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
-  $('modeName').textContent=MODES[P.mode].name;$('modeShort').textContent=(P.mix?AC.MIX.name+' · ':'')+MODES[P.mode].short+(P.world?' · '+worldName(P.world):'');modeIcon($('modeIcon'),P.mode,P.mix);
+  $('modeName').textContent=MODES[P.mode].name;const ru=soloRule();$('modeShort').textContent=[P.mix?AC.MIX.name:'',ru?ruleName(ru):'',MODES[P.mode].short,P.world?worldName(P.world):''].filter(Boolean).join(' · ');modeIcon($('modeIcon'),P.mode,P.mix,ru);
   // Trophäenweg: der nächste Brawler oder die nächste Truhe
   const n=AC.roadNext(P),bar=elm('div','bar'),i=elm('i');i.style.width=clamp((P.trophies-n.from)/(n.at-n.from),0,1)*100+'%';bar.append(i);
   $('road').replaceChildren((n.k?BR[n.k].name+(n.chest?' und eine Truhe':''):'Nächste Truhe')+' bei '+n.at+' Trophäen',bar);
@@ -182,6 +182,91 @@ function openTasks(){
   $('tasks').classList.add('on');
 }
 $('taskBtn').onclick=$('tasksHome').onclick=openTasks;$('taskClose').onclick=()=>$('tasks').classList.remove('on');
+
+/* ================= Tages-Event und Spaßregeln =================
+   Regeln: AC.RULES (data.js). Event des Tages: AC.eventOf, der erste Sieg am Tag bringt eine Truhe (AC.eventWin in rewards.js).
+   Das Event startet sofort und ändert den eingestellten Modus nicht. Eine Regel für die eigenen Runden steht in P.rule, im Raum in L.rule */
+const okRule=k=>AC.isRule(k)||k==='*'?k:'',ruleName=k=>k==='*'?'Zufallsregel':AC.isRule(k)?AC.RULES[k].name:'Keine',soloRule=()=>AC.ruleFits(P.mode)?P.rule:'';
+/* '*' = Zufall: jede Runde eine andere Regel, nie zweimal dieselbe hintereinander */
+let lastRule='';
+function pullRule(k,mode){if(!AC.ruleFits(mode))return'';if(k==='*'){const l=AC.RULE_KEYS.filter(x=>x!==lastRule);k=l[Math.floor(Math.random()*l.length)];}lastRule=k;return k;}
+const today=()=>AC.eventOf(AC.dayOf()),evDone=()=>AC.eventDone(P);
+/* Bis Mitternacht: dann kommt das nächste Event */
+function evLeft(){const n=new Date(),m=Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/60000)),h=Math.floor(m/60);return h?h+' Std. '+(m%60?m%60+' Min.':''):plural(m,'Minute','Minuten');}
+/* Knopf rechts neben der Figur auf dem Startbildschirm */
+function eventBtn(){
+  const e=today(),b=$('evBtn'),c=b.querySelector('canvas'),g=c.getContext('2d'),x=evDone(),w=c.width;g.clearRect(0,0,w,w);AC.drawRule(g,e.rule,w*.5,w*.47,w*.4);
+  const m=elm('canvas');m.width=m.height=160;modeIcon(m,e.mode);g.drawImage(m,w*.58,w*.56,w*.42,w*.42);
+  b.classList.toggle('neu',!x);$('evLab').textContent=x?'EVENT ✓':'EVENT';b.setAttribute('aria-label','Event des Tages: '+e.name+(x?', geschafft':', noch offen'));
+}
+function openEvent(){
+  const e=today(),r=AC.RULES[e.rule],x=evDone();$('evTtl').textContent=e.name;$('evTxt').innerHTML='<b>'+MODES[e.mode].name+'</b> mit einer Spaßregel. <b>'+r.name+':</b> '+r.txt;
+  const g=$('evGoal');g.replaceChildren(elm('span','',AC.eventGoal(e.mode)),elm('span','tv',x?'heute geschafft ✓':'1 Truhe'));g.classList.toggle('done',x);if(!x){const c=elm('canvas');c.width=98;c.height=86;AC.chestPic(c,'silber');g.append(c);}
+  $('evPlay').textContent=x?'NOCHMAL SPIELEN':'SPIELEN';evNext();
+  ruleSigns($('evIc'),e.rule,e.mode);$('event').style.setProperty('--ec',r.color);$('event').classList.add('on');demoSet($('evCv'),e.mode,e.rule,e.theme);
+}
+function evNext(){const n=P.ev?P.ev.n|0:0,t='Noch '+evLeft()+' · Morgen: '+AC.eventOf(AC.dayOf()+1).name+(n>1?' · Schon '+n+' geschafft':'');if($('evNext').textContent!==t)$('evNext').textContent=t;}
+/* Um Mitternacht gibt es ein neues Event und neue Aufgaben. Wer gerade davor sitzt, sieht sie sofort (gerufen von newYearTick, fünfmal je Sekunde) */
+let dayNow=AC.dayOf();
+function dayTick(){
+  const d=AC.dayOf();if(S)return;if(d===dayNow){if(isOn('event'))evNext();return;}
+  dayNow=d;if(screen==='home')renderHome();if(isOn('event'))openEvent();if(isOn('tasks'))openTasks();
+}
+/* Zeichen von Regel und Modus nebeneinander */
+function ruleSigns(c,rule,mode){c.width=248;c.height=136;const g=c.getContext('2d');if(mode){const m=elm('canvas');m.width=m.height=160;modeIcon(m,mode);g.drawImage(m,118,10,118,118);}AC.drawRule(g,rule,mode?68:124,68,62);}
+$('evBtn').onclick=()=>openEvent();$('evOk').onclick=()=>{$('event').classList.remove('on');if(screen==='home')renderHome();};
+$('evPlay').onclick=()=>{$('event').classList.remove('on');tryFullscreen();startOffline({ev:today()});};
+$('evRoom').onclick=()=>{$('event').classList.remove('on');roomEv=today();show('friends');$('fStatus').textContent='Mach einen Raum auf, dann ist „'+roomEv.name+'“ schon eingestellt.';};
+$('evRules').onclick=()=>{$('event').classList.remove('on');openRules();};
+let roomEv=null;   // „Mit Freunden“ im Event-Fenster: Der nächste eigene Raum startet mit Modus und Regel des Events
+
+/* ----- Spaßregel aussuchen: für die eigenen Runden oder im Raum für alle ----- */
+function openRules(){
+  const host=!!(L&&L.net.isHost),cur=()=>host?L.rule:P.rule,e=today();
+  const set=k=>{if(host){L.rule=k;broadcastLobby();}else{P.rule=k;save();}tell();};
+  const mode=()=>host?L.mode:P.mode;
+  const tell=()=>{const k=cur(),r=AC.RULES[k],no=k&&!AC.ruleFits(mode());
+    $('ruTell').innerHTML='<b>'+(k?ruleName(k):'Keine Regel')+':</b> '+(r?r.txt:k==='*'?'Jede Runde gilt eine andere Regel. Welche, siehst du erst beim Start.':'Alles ist wie immer.');
+    $('ruWhere').textContent=no?'Beim Boss gilt sie nicht, sonst schon.':host?'Gilt für alle in deinem Raum.':k?'Gilt, bis du wieder „Keine“ wählst.':'Tipp an, was du ausprobieren willst.';
+    $('rules').classList.toggle('no',!!no);$('ruEv').hidden=!host||L.mode===e.mode&&L.rule===e.rule;demoSet($('ruCvs'),AC.ruleFits(mode())?mode():'bounty',k,k==='dunkel'?'night':P.world||'meadow');};
+  chooser($('ruGrid'),['',...AC.RULE_KEYS,'*'].map(k=>[k,k==='*'?'Zufall':ruleName(k),c=>{c.width=c.height=104;AC.drawRule(c.getContext('2d'),k,52,52,46);}]),cur,set);
+  $('ruEv').textContent='EVENT DES TAGES: '+e.name;$('ruEv').onclick=()=>{L.mix=0;L.mode=e.mode;L.rule=e.rule;reteam();broadcastLobby();closeRules();toast('Eingestellt: '+e.name+'. Der erste Sieg heute bringt jedem eine Truhe.');};
+  $('ruTtl').textContent=host?'Spaßregel für alle':'Spaßregel';$('rules').classList.toggle('raum',host);$('rules').classList.add('on');tell();
+}
+function closeRules(){$('rules').classList.remove('on');if(isOn('setup'))ruleRow();if(screen==='home')renderHome();if(screen==='modes')worldBtn();if(screen==='lobby')renderLobby();}
+$('ruFin').onclick=closeRules;
+/* Knopf im Fenster „Runde einstellen“, neben Zufall */
+function ruleRow(){
+  const b=$('suRule'),c=b.firstChild,no=L&&!AC.ruleFits(L.mode)&&!L.mix,k=no?'':L?L.rule:P.rule;c.width=c.height=72;AC.drawRule(c.getContext('2d'),k,36,36,32);b.lastChild.textContent=no?'Nicht beim Boss':k?ruleName(k):'Keine Spaßregel';b.classList.toggle('an',!!k);b.disabled=!!no;b.setAttribute('aria-label','Spaßregel aussuchen, gerade: '+ruleName(k));
+}
+$('ruleBtn').onclick=openRules;
+
+/* ----- Vorschau: ein kleiner echter Kampf, an dem man sofort sieht, was eine Regel macht. Dieselbe Welt, dieselben Bots und dasselbe Bild wie im Spiel, nur ohne Ton ----- */
+let demo=null;
+const QUIET={play(){}},demoOn=()=>isOn('event')||isOn('rules');
+function demoSet(cv,mode,rule,theme){
+  if(mode==='showdown')mode='bounty';   // die große Karte dauert zu lange, und auf die Regel kommt es an
+  const key=[mode,rule,theme].join();if(demo&&demo.cv===cv&&demo.key===key)return;
+  if(rule==='*'){const l=AC.RULE_KEYS;rule=l[Math.floor(Math.random()*l.length)];}
+  const used=[P.sel],bot=t=>{const l=AC.BRAWLER_KEYS.filter(k=>!used.includes(k)),k=l[Math.floor(Math.random()*l.length)];used.push(k);return{name:'',brawler:k,team:t,isBot:true};};
+  const w=new AC.World(mode,[{name:'',brawler:P.sel,skin:mySkin(P.sel),team:0,isBot:true},bot(0),bot(1),bot(1),bot(1)].slice(0,mode==='bounty'?4:5),{lvl:6,theme,rule,special:false});
+  const r=demo&&demo.cv===cv?demo.r:new AC.Renderer(cv),cx=w.MW*T/2,cy=w.MH*T/2,X=w.MW>>1,Y=w.MH>>1;
+  for(let y=Y-2;y<=Y+2;y++)for(let x=X-4;x<=X+4;x++)w.setTile(y*w.MW+x,w.bare);w.tileChanges.length=0;   // in der Mitte ist Platz zum Kämpfen
+  demo={cv,key,w,r,fx:new AC.FX(),me:w.units[0],cam:{x:cx,y:cy,scale:1},cx,cy,lone:0,wahl:rule,next:7};w.units.forEach(demoPut);r.setMap(w);demoSize();demoTick(0);
+}
+/* Alle kämpfen in der Mitte: Team 0 links, Team 1 rechts */
+function demoPut(u,i){const d=demo,n=d.w.units.filter(o=>o.team===u.team).indexOf(u);d.w.respawn(u,d.cx+(u.team?1:-1)*(130+Math.random()*50),d.cy+(n-.5)*82);u.shieldUntil=0;u.ang=u.team?Math.PI:0;u._spawnT=performance.now()/1000;u.dT=0;}
+function demoSize(){const d=demo,b=d.cv.getBoundingClientRect(),k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<9||d.cv.width===w&&d.cv.height===h&&d.r.dpr===k)return;d.cv.width=w;d.cv.height=h;d.r.dpr=k;d.cam.scale=Math.max(b.width/620,b.height/290);d.r.setMap(d.w);}
+function demoTick(dt){
+  const d=demo;if(!d||d.cv.clientWidth<9)return;const w=d.w,me=d.me;demoSize();
+  if(dt){w.timeLeft=90;w.score[0]=w.score[1]=0;w.countdown=null;w.update(dt);const ev=w.events.splice(0);d.fx.process(ev,w,null,QUIET);d.fx.trauma=d.fx.hitstop=0;d.fx.update(dt);if(w.tileChanges.length){w.tileChanges.length=0;d.r.buildMini();}}
+  w.units.forEach((u,i)=>{if(!u.alive&&w.time>(u.dT||(u.dT=w.time+1.3)))demoPut(u,i);});
+  // Haben sich alle verlaufen, geht es in der Mitte von vorn los
+  const foe=w.units.filter(u=>u.team!==me.team&&u.alive).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0],far=!foe||Math.hypot(foe.x-me.x,foe.y-me.y)>520;d.lone=far?d.lone+dt:0;if(d.lone>2.5){d.lone=0;w.units.forEach(demoPut);}
+  if(w.over||d.key.includes('*')&&w.time>d.next){const[m,k,th]=d.key.split(',');d.key='';demoSet(d.cv,m,k,th);return;}
+  const tx=foe&&!far?me.x*.62+foe.x*.38:me.x,ty=foe&&!far?me.y*.62+foe.y*.38:me.y,q=Math.min(1,dt*4);d.cam.x+=(tx-d.cam.x)*q;d.cam.y+=(ty-d.cam.y)*q;
+  d.r.draw(w,me,d.fx,d.cam,null,w.time);
+}
 
 /* ================= Ränge und Statistik ================= */
 const RANKS=AC.RANKS,elm=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;};
@@ -416,7 +501,7 @@ function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');b.hidden
 const mfw=new AC.Fireworks();let mfwT=0;mfw.onPop=()=>popAt(S?.2:.4);
 function newYearTick(dt){
   if(mfwT>0){mfwT-=dt;const[g,w,h]=skyOn('nyCv');if(mfwT<=0)$('nyCv').hidden=true;else{if(S){g.fillStyle=`rgba(14,8,52,${.34*Math.min(1,(14-mfwT)/.9,mfwT/1.6)})`;g.fillRect(0,0,w,h);}mfw.step(dt,w,h,mfwT<2.5?9:AC.lowFx?1.1:.55);mfw.draw(g,S?.8:.85);}}   // in der Runde dämmert es leicht, sonst sähe man die Funken auf hellen Karten nicht
-  if((nyT-=dt)>0)return;nyT=.2;const home=!S&&screen==='home',y=AC.newYear();if(y!==YEAR){YEAR=y;if(home)renderHome();}
+  if((nyT-=dt)>0)return;nyT=.2;dayTick();const home=!S&&screen==='home',y=AC.newYear();if(y!==YEAR){YEAR=y;if(home)renderHome();}
   const t=newYearBar(),was=nyLast;nyLast=t;if(!t||t===was)return;
   if(t.startsWith('Noch')){if(!home&&/^Noch (10|\d) Sek/.test(t)){toast(t,1400);Audio.play('tick',.6);}return;}
   if(!was.startsWith('Noch'))return;
@@ -549,21 +634,22 @@ function renderModes(){
 /* ================= Welt aussuchen, im Raum auch Modus, Bot-Stufe und freie Plätze ================= */
 const worldName=k=>AC.MAP_THEMES[k]?AC.MAP_THEMES[k].name:'Zufall';
 const drawWorld=(c,k)=>{const p=AC.worldPic(k);c.width=p.width;c.height=p.height;c.getContext('2d').drawImage(p,0,0);};
-function worldBtn(){drawWorld($('worldCv'),P.world);$('worldNm').textContent=worldName(P.world);$('worldBtn').setAttribute('aria-label','Welt aussuchen, gerade: '+worldName(P.world));}
+function worldBtn(){{const k=P.rule,c=$('ruleCv');c.width=c.height=72;AC.drawRule(c.getContext('2d'),k,36,36,32);$('ruleNm').textContent=k==='*'?'Zufall':ruleName(k);$('ruleBtn').setAttribute('aria-label','Spaßregel aussuchen, gerade: '+ruleName(k));}drawWorld($('worldCv'),P.world);$('worldNm').textContent=worldName(P.world);$('worldBtn').setAttribute('aria-label','Welt aussuchen, gerade: '+worldName(P.world));}
 /* Bilder zum Antippen: l = [[Wert, Name, zeichnen(canvas)]], cur() = gewählter Wert */
 function chooser(box,l,cur,pick){
-  const mark=()=>{for(const b of box.children){const on=b.dataset.v===cur();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}};
+  const mark=()=>{for(const b of box.children){if(b.dataset.v===undefined)continue;const on=b.dataset.v===cur();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}};
   box.replaceChildren(...l.map(([v,name,draw])=>{const b=elm('button'),c=elm('canvas');draw(c);b.append(c,elm('span','',name));b.dataset.v=v;b.onclick=()=>{pick(v);mark();};return b;}));mark();
 }
 function openSetup(){
   const host=!!(L&&L.net.isHost);$('setup').classList.toggle('room',host);$('suTitle').textContent=host?'Runde einstellen':'Welt aussuchen';
-  chooser($('suModes'),[...AC.MODE_KEYS,'mix'].map(k=>[k,k==='mix'?'':MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L&&L.mix?'mix':L?L.mode:'',k=>{L.mix=k==='mix'?1:0;L.mode=L.mix?nextMode(L.mode):k;reteam();broadcastLobby();setupBots();setupSpec();mixText();});mixText();
+  chooser($('suModes'),[...AC.MODE_KEYS,'mix'].map(k=>[k,k==='mix'?'':MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L&&L.mix?'mix':L?L.mode:'',k=>{L.mix=k==='mix'?1:0;L.mode=L.mix?nextMode(L.mode):k;reteam();broadcastLobby();setupBots();setupSpec();mixText();ruleRow();});
+  const ru=elm('button','rul');ru.id='suRule';ru.append(elm('canvas'),elm('span'));ru.onclick=openRules;$('suModes').append(ru);mixText();
   chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>P.world,k=>{P.world=k;save();setupSpec();if(L)broadcastLobby();});
   const x=elm('button','ext'),c=elm('canvas');c.width=T*5;c.height=T*3;x.append(c,elm('span'));x.id='suSpBtn';x.onclick=()=>{P.special=P.special?0:1;save();setupSpec();if(L)broadcastLobby();};$('suWorlds').append(x);
-  setupSpec();setupBots();$('setup').classList.add('on');
+  setupSpec();setupBots();ruleRow();$('setup').classList.add('on');
 }
 /* Die breite Zeile „Zufall“ unter den sechs Modi sagt auch, welcher als Nächstes dran ist */
-function mixText(){$('suModes').lastChild.lastChild.textContent=AC.MIX.name+(L&&L.mix?' · jetzt '+MODES[L.mode].name:': jede Runde ein anderer Modus');}
+function mixText(){$('suModes').querySelector('[data-v=mix] span').innerHTML=AC.MIX.name+(L&&L.mix?'<i class="kurz"> · jetzt</i> '+MODES[L.mode].name:'<i class="lang">: jede Runde ein anderer Modus</i>');}
 /* Extras der Welten (Sprungpilze, Mondtore …): Schalter neben den Welten und ein Satz, was es in der gewählten gibt */
 function setupSpec(){
   const on=!!P.special,x=$('suSpBtn'),s=AC.SPECIALS[P.world];AC.drawExtras(x.firstChild,on);x.lastChild.textContent=on?'Extras an':'Extras aus';x.classList.toggle('off',!on);x.setAttribute('aria-pressed',on);
@@ -640,7 +726,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={rules:'ruFin',event:'evOk',lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -765,17 +851,18 @@ function doSuper(aim){if(!S||!S.me||!aim||!S.me.alive||S.paused||cantAct())retur
 let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
 const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
-  S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0},extra);
+  S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0,evDay:AC.dayOf()},extra);const ru=AC.RULES[view.rule];   // evDay: Für das Tages-Event zählt der Tag, an dem die Runde begann
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const k='w_'+view.theme,n=P.seen[k]||0,t=AC.SPECIALS[view.theme].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
+  if(ru){const k='r_'+view.rule,n=P.seen[k]||0;P.seen[k]=n+1;if(n<3)fx.tips.unshift({text:ru.tip,life:5,max:5});}
   trickTip(me.type,view.mode==='training');
   ui.tut=ui.noTrick=false;ui.glow=null;S.trickReady=true;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=trickTouch=null;keys.clear();mouse.down=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const sm='m_'+view.mode,first=(P.seen[sm]||0)<2||view.mode!=='training'&&!!(L?L.mix:P.mix);P.seen[sm]=(P.seen[sm]||0)+1;   // Die ersten zwei Runden je Modus und immer bei Zufall steht beim Start die Aufgabe statt des Kartennamens
-  ui.banner={text:'LOS!',sub:first?MODES[view.mode].goal:view.mapName||'',color:'#ffd23f',life:first?3:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
+  ui.banner=ru?{text:ru.name.toUpperCase()+'!',sub:first?MODES[view.mode].goal:ru.short,color:ru.color,life:3.2,max:3.2,rule:view.rule}:{text:'LOS!',sub:first?MODES[view.mode].goal:view.mapName||'',color:'#ffd23f',life:first?3:2.2};ui.hint=!P.seen.controls;P.seen.controls=1;save();
   show('game');Audio.play('start');Music.setIntensity(0);Music.play('battle',{theme:view.theme});requestWake();
 }
 /* In den ersten drei Runden mit einem Brawler steht unten, was sein Trick macht. Kommen mehrere Tipps zusammen, stehen sie nacheinander da */
@@ -896,14 +983,14 @@ function botPlayers(n,team,taken=[],usedB=[]){const out=[];const names=[...AC.BO
 const pickTheme=()=>P.world||(SEASON==='xmas'&&Math.random()<.4?'snow':undefined);
 function startOffline(opt={}){
   if(!isUnlocked(P.sel))P.sel='funke';
-  const mode=P.mode,lvl=botLvl(mode),me={name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),lv:AC.levelOf(P,P.sel),team:0,pid:'me'};let players;
+  const ev=opt.ev||null,mode=ev?ev.mode:P.mode,rule=ev?ev.rule:pullRule(P.rule,mode),lvl=botLvl(mode),me={name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),lv:AC.levelOf(P,P.sel),team:0,pid:'me'};let players;
   const taken=[P.name],usedB=[P.sel];
   if(MODES[mode].coop)players=[me,...botPlayers(2,0,taken,usedB)];   // Bosskampf: alle in einem Team
   else if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
   else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=AC.botLevel(lvl,me.lv);
-  const w=new AC.World(mode,players,{lvl,theme:opt.theme||pickTheme(),special:!!P.special});
-  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',localActs(w));
+  const w=new AC.World(mode,players,{lvl,theme:opt.theme||(ev?ev.theme:pickTheme()),special:!!P.special,rule});
+  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{ev,...localActs(w)});
 }
 const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},trick(){return w.trick(this.me,w.trickDir(this.me));},emote(i){w.emote(this.me,i);}});
 
@@ -977,6 +1064,7 @@ onTap($('tutSkip'),()=>{if(!S||!S.tut)return;const first=S.tut.first;P.seen.tut=
 $('pauseBtn').onclick=()=>openPause();
 function openPause(){if(!S)return;
   $('pauseInfo').textContent=S.kind==='offline'?'Das Spiel ist angehalten.':'Im Mehrspielermodus läuft das Spiel weiter.';
+  const ru=AC.RULES[S.view.rule];$('pauseRule').hidden=!ru;if(ru)$('pauseRule').innerHTML='<b>'+ru.name+':</b> '+ru.txt;
   const tr=S.view.mode==='training';$('pauseTut').hidden=!tr||!!S.tut;
   $('quit').textContent=tr?'TRAINING BEENDEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
   if(S.kind==='offline')S.paused=true;$('pause').classList.add('on');Music.duck(true);}
@@ -998,6 +1086,7 @@ $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const
 /* ================= Ergebnis ================= */
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0');
 function applyTrophies(type,d){P.trophies=Math.max(0,P.trophies+d);P.bt[type]=Math.max(0,(P.bt[type]||0)+d);save();}
+let evAgain=null;   // Die letzte Runde war das Tages-Event: NOCHMAL spielt es noch einmal
 function showResult(res){
   const meId=S.me.id,kind=S.kind,me=res.units.find(u=>u.id===meId)||{team:0,rank:6,type:S.me.type},lvl=res.boss?res.boss.lvl:kind==='client'?L&&L.lvl||1:S.view.lvl;
   // Leichtere Bots als die eigene Stufe: weniger Trophäen und Schlüssel. Ohne Bots und gegen den Boss zählt alles voll
@@ -1006,6 +1095,7 @@ function showResult(res){
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
   else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe '+b.lvl+' · '+(win?'in '+mmss(b.sec):'Groll hatte noch '+b.hp+' %');}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
+  if(AC.isRule(res.rule))sub+=' · '+ruleName(res.rule);
   P.games++;if(win)P.wins++;P.news=0;if(d>0)d=Math.max(1,Math.round(d*easy));
   const t0=P.trophies;applyTrophies(me.type,d);d=P.trophies-t0;   // echte Änderung (unter 0 kann man nicht fallen)
   $('rSub').textContent=sub;$('rTitle').textContent=title;$('rTitle').style.setProperty('--n',title.length);$('rTitle').style.color=win?'#ffd23f':title==='UNENTSCHIEDEN'?'#fff':'#ff8a8a';
@@ -1014,13 +1104,14 @@ function showResult(res){
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,lvl,friends);
   const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
   // Schlüssel, Truhen und neue Brawler
-  const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec}),nc=got.chests.length;heroQ.push(...got.neu);save();
+  const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;
+  const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec,ev:evNew}),nc=got.chests.length;heroQ.push(...got.neu);save();
   keepSafe();
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' '+CUP+'</span> · <span class="co">+'+coins+' '+COIN+'</span>'+(got.keys?' · <span class="ke">+'+got.keys+' '+KEYS+'</span>':'')+'<small><i>gesamt </i>'+P.trophies+' '+CUP+' · '+num(P.coins)+' '+COIN+' · '+(P.keys|0)+' / '+AC.KEYS.chest+' '+KEYS+(easy<1?' · leichte Bots: '+pct(easy):'')+'</small>';
   const rt=$('rTasks');rt.textContent='';rt.append(rankRow(me.type,rank));for(const t of day.list)if(t.moved)rt.append(taskRow(t));
   if(day.all){const a=document.createElement('span');a.className='task done fresh';a.innerHTML='<span>Alle drei Tagesaufgaben geschafft!</span><span class="tv">+'+AC.COINS.allTasks+' '+COIN+' und Truhe</span>';rt.append(a);}
   setTimeout(()=>Audio.play(day.coins?'task':'coin'),win?1150:900);
-  $('rUnlock').textContent=(rec&&rec.first?'Stufe '+res.boss.lvl+' zum ersten Mal besiegt: +'+rec.coins+' Münzen! ':rec&&rec.fast?'Neue Bestzeit auf Stufe '+res.boss.lvl+' (vorher '+mmss(rec.old)+')! ':'')+(nc?nc>1?nc+' neue Truhen! ':'Neu: '+AC.CHESTS[got.chests[0].kind].name+'! ':'')+(mvp&&mvp.id===meId?'⭐ Bester Spieler!':'');
+  $('rUnlock').textContent=(evNew?'Event geschafft! ':isEv&&!AC.eventDone(P,evDay)?'Event noch offen! ':'')+(rec&&rec.first?'Stufe '+res.boss.lvl+' zum ersten Mal besiegt: +'+rec.coins+' Münzen! ':rec&&rec.fast?'Neue Bestzeit auf Stufe '+res.boss.lvl+' (vorher '+mmss(rec.old)+')! ':'')+(nc?nc>1?nc+' neue Truhen! ':'Neu: '+AC.CHESTS[got.chests[0].kind].name+'! ':'')+(mvp&&mvp.id===meId?'⭐ Bester Spieler!':'');
   const tb=$('rTable');tb.textContent='';
   const isBall=res.mode==='ball',isZone=res.mode==='zone';
   const hr=document.createElement('tr');for(const h of res.boss?['Name','Brawler','Schaden','Gerettet','Tode']:[res.mode==='showdown'?'Platz':'Team','Name','Brawler',...(isBall?['Tore']:isZone?['Zone']:[]),'Besiegt','Tode',...(isBall||isZone?[]:['Schaden'])])hr.append(Object.assign(document.createElement('th'),{textContent:h,className:h==='Team'?'tm':''}));tb.append(hr);
@@ -1030,7 +1121,7 @@ function showResult(res){
     if(!res.boss)tr.append(c0);const nm=u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':'');
     for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
   // Zufall: Der nächste Modus steht gleich fest und auf dem Knopf
-  const mix=kind==='offline'?P.mix:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
+  const mix=kind==='offline'?P.mix&&!evAgain:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
   $('rAgain').replaceChildren(...mix?['WEITER',elm('small','',MODES[kind==='host'?L.mode:P.mode].name)]:['NOCHMAL']);
   $('rAgain').style.display=kind==='client'?'none':'';   // im Raum startet der Gastgeber gleich die nächste Runde
   $('rNext').textContent=kind==='offline'?'MENÜ':kind==='host'?'LOBBY':'ZUR LOBBY';
@@ -1049,7 +1140,7 @@ function keepSafe(){if(keepAsked||window.Capacitor||/firefox/i.test(navigator.us
 function resChest(){const b=$('rChest'),k=bestChest();b.hidden=!k;if(!k)return;AC.chestPic(b.firstChild,k);b.lastChild.textContent=P.chests.length;b.setAttribute('aria-label',plural(P.chests.length,'Truhe','Truhen')+' öffnen');}
 $('rChest').onclick=()=>afterRank(()=>openBox());
 const leaveResult=()=>{if(L){if(L.net.isHost)broadcastLobby();show('lobby',false);renderLobby();}else{show('home',false);navStack.length=0;}};
-$('rAgain').onclick=()=>afterRank(()=>{if(!L)startOffline();else if(L.net.isHost&&!startBlock())hostStart();else leaveResult();});
+$('rAgain').onclick=()=>afterRank(()=>{if(!L)startOffline({ev:evAgain});else if(L.net.isHost&&!startBlock())hostStart();else leaveResult();});
 $('rNext').onclick=()=>afterRank(leaveResult);
 
 /* ================= Multiplayer ================= */
@@ -1073,12 +1164,12 @@ function startBlock(){
 }
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
-  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;modeIcon($('lModeIcon'),m,L.mix);
+  $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;const lr=AC.ruleFits(m)?L.rule:'';modeIcon($('lModeIcon'),m,L.mix,lr);
   $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams&&!MODES[m].coop?'':'none';$('lMix').hidden=!(host&&MODES[m].teams&&!MODES[m].coop&&L.players.length>2);
   const list=$('plist');list.textContent='';list.classList.toggle('teams',!!MODES[m].teams&&!MODES[m].coop);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
-  $('lModeShort').textContent=[L.mix?AC.MIX.name:'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
+  $('lModeShort').textContent=[L.mix?AC.MIX.name:'',lr?ruleName(lr):'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
   const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
   for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
     if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
@@ -1091,7 +1182,7 @@ function renderLobby(){
   $('lStatus').textContent=why||(host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':fill?'Freie Plätze bekommen Bots.':'Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
 }
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
 function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 /* Teams nur in Modi mit zwei Teams prüfen. In Showdown und Bosskampf bleiben sie gemerkt, damit danach wieder dieselben zusammenspielen */
@@ -1099,7 +1190,7 @@ function reteam(){if(!MODES[L.mode].teams||MODES[L.mode].coop)return;const c=[0,
   if(!L.fill&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
 
 let creating=false;
-/* again={code,mode,mix,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
+/* again={code,mode,mix,rule,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
 async function createRoom(again){
   if(creating||L)return;creating=true;joining=null;P.name=cleanName($('fName').value);save();
   const st=t=>{$('fStatus').textContent=t;};let net=null,code=null,err='Kein freier Code gefunden. Versuch es nochmal.';
@@ -1111,12 +1202,13 @@ async function createRoom(again){
   }
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
-  L={net,code,mode:again?again.mode:P.mode,mix:(again?again.mix:P.mix)?1:0,fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),team:0,host:true}],myPid:'host'};
+  const from=again||roomEv||P;roomEv=null;
+  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),team:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
   if(again)toast('Dein Raum ist wieder offen.');
 }
-const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,fill:L.fill,eq:L.eq,tally:L.tally,host:1,t:Date.now()});};
+const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,fill:L.fill,eq:L.eq,tally:L.tally,host:1,t:Date.now()});};
 function friendlyErr(e){const m=String(e&&e.message||e);if(/browser-incompatible|webrtc/i.test(m))return'Dein Browser unterstützt keine Direktverbindung.';
   if(/network|server/i.test(m))return'Keine Verbindung zum Vermittlungsserver. Bist du online?';return m;}
 /* Kennung dieses Geräts für die laufende Sitzung: Damit erkennt der Gastgeber jemanden wieder, der kurz rausgeflogen ist */
@@ -1252,7 +1344,7 @@ function hostLeave(pid,silent){
 }
 const tellWho=u=>{if(L)L.net.broadcast({t:'who',id:u.id,name:u.name,isBot:u.isBot,rk:u.rk});};   // Namensschild bei allen ändern
 function startMsg(w,u,how){
-  return{t:'start',how,you:u.id,mode:w.mode,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),sp:w.spNet(),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
+  return{t:'start',how,you:u.id,mode:w.mode,ru:w.rule,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),sp:w.spNet(),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
     roster:w.units.map(x=>({id:x.id,name:x.name,type:x.type,skin:x.skin,rk:x.rk,lv:x.lv,team:x.team,pid:x.pid,isBot:x.isBot,x:Math.round(x.x),y:Math.round(x.y)}))};
 }
 /* Jemand kommt mitten in der Runde: Er bekommt seine Figur zurück oder übernimmt einen Bot (im Team mit weniger echten Spielern) */
@@ -1277,7 +1369,7 @@ function hostStart(){
     players=[...humans,...bots(3-c[0],0,taken,usedB),...bots(3-c[1],1,taken,usedB)];}
   else{players=[...humans,...bots(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=L.eq?1:AC.botLevel(lvl,mid);
-  const w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special});
+  const w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special,rule:pullRule(L.rule,mode)});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host'){uOf[u.pid]=u;u.tok=(L.players.find(p=>p.pid===u.pid)||{}).tok;u.lastRemote=4;}
   for(const pid in uOf)L.net.send(pid,startMsg(w,uOf[pid]));
   beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,pendEv:[],pendTC:[],
@@ -1433,7 +1525,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.MAP_THEMES[m.th]?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
@@ -1458,7 +1550,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move','event','rules'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;

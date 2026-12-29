@@ -130,6 +130,18 @@ AC.playedRound=function(P,m,day=AC.dayOf()){
   return{list,coins,all};
 };
 
+/* ================= Tages-Event =================
+   Modus, Spaßregel und Welt des Tages stehen in AC.EVENTS (data.js). Wer die Runde schafft, bekommt einmal am Tag eine Truhe (AC.roundGifts), auch im Raum mit Freunden, wenn Modus und Regel passen.
+   P.ev = {d: Tag, an dem man es zuletzt geschafft hat, n: so oft insgesamt}. day ist der Tag, an dem die Runde angefangen hat: Wer kurz vor Mitternacht startet, bekommt seine Truhe trotzdem */
+AC.eventGoal=mode=>mode==='showdown'?'Werde Erster oder Zweiter':'Gewinne die Runde';
+AC.eventWon=(res,u)=>res.mode==='showdown'?u.rank<=(res.units.length>3?2:1):AC.wonRound(res,u);
+AC.isEvent=(mode,rule,day=AC.dayOf())=>{const e=AC.eventOf(day);return e.mode===mode&&e.rule===rule;};
+AC.eventDone=(P,day=AC.dayOf())=>!!P.ev&&P.ev.d===day;
+AC.eventWin=function(P,res,me,day=AC.dayOf()){
+  if(AC.eventDone(P,day)||!AC.isEvent(res.mode,res.rule,day)||!AC.eventWon(res,me))return false;
+  P.ev={d:day,n:(P.ev?P.ev.n|0:0)+1};return true;
+};
+
 /* ================= Jahreszeiten ================= */
 /* 'xmas' vom 1. Dezember bis 6. Januar. AC.forceSeason (Tests, ?season=xmas oder ?season=none) hat Vorrang */
 AC.forceSeason=null;

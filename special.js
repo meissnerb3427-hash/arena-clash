@@ -47,6 +47,8 @@ Object.assign(AC.World.prototype,{
   /* Linkes oberes Viertel ohne Mittellinien: kleinste Zeile (in den Arenen gehören die ersten vier den Startplätzen), größte Spalte und Zeile */
   spArea(){return{y0:this.mode==='showdown'?2:5,x1:Math.floor(this.MW/2)-1,y1:Math.floor(this.MH/2)-1};},
 
+  /* Spaßregel Eisbahn: Der ganze Boden ist Eis (nur in den Büschen findet man Halt) */
+  iceRink(){this.sp={k:'ice',floor:true,list:[]};for(let i=0;i<this.map.length;i++)if(this.map[i]===0)this.map[i]=ICE;},
   /* Winter: rundliche Eisflächen */
   make_ice(){
     const A=this.spArea(),n=this.mode==='showdown'?Math.max(3,Math.round(6*this.few)):3;
