@@ -1,0 +1,54 @@
+# Vorübergehend: Woran friert das nachgestellte Android 14 beim Truhenfenster ein? (tools/android/versuch.mjs)
+name: Emulator-Versuch
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/versuch.yml']
+permissions: {}
+jobs:
+  versuch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    permissions: { contents: read, actions: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: wie bisher, gpu: swiftshader_indirect }
+          - { name: wie bisher zweites Mal, gpu: swiftshader_indirect }
+          - { name: swangle, gpu: swangle_indirect }
+          - { name: swiftshader neu, gpu: swiftshader }
+          - { name: guest, gpu: guest }
+          - { name: ohne CSS-Filter, gpu: swiftshader_indirect, css: '*,*::before,*::after{filter:none!important}' }
+          - { name: ohne alle Filter, gpu: swiftshader_indirect, css: '*,*::before,*::after{filter:none!important}', zwei: '1' }
+          - { name: ohne Fotos, gpu: swiftshader_indirect, bild: '0' }
+    env:
+      ABBILD: system-images;android-34;google_apis;x86_64
+      ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@v4
+        with: { name: ArenaClash-apk, run-id: 51472071488, github-token: '${{ github.token }}' }
+      - name: Werkzeuge
+        run: |
+          npm install --no-audit --no-fund &
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$ABBILD" > /dev/null
+          wait; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/emulator/emulator" -version | head -2; "$ANDROID_HOME/emulator/emulator" -help-gpu | head -40
+      - name: Android starten
+        run: |
+          sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n handy -k "$ABBILD" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -cores 4 -memory 4096 > emulator.txt 2>&1 &
+          for i in $(seq 200); do if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "bereit nach $SECONDS s"; adb shell input keyevent 82; exit 0; fi; sleep 1; done
+          tail -40 emulator.txt; exit 1
+      - name: Truhe immer wieder
+        run: node tools/android/versuch.mjs
+        env: { NAME: '${{ matrix.name }}', CSS: '${{ matrix.css }}', ZWEI: '${{ matrix.zwei }}', BILD: '${{ matrix.bild }}', N: '12' }
+      - name: Was macht der Emulator gerade
+        if: failure()
+        run: |
+          grep -i "gles\|renderer\|adapter\|gpu\|ERROR\|FATAL" emulator.txt | head -30; P=$(pgrep -f qemu-system | head -1); echo "qemu: $P"; ps -L -o lwp,stat,pcpu,comm -p "$P" | sort -k3 -nr | head -25
+          sudo apt-get install -y gdb > /dev/null 2>&1; sudo timeout 90 gdb -p "$P" -batch -ex "set pagination off" -ex "thread apply all bt 14" 2>/dev/null | grep -v "^\[New\|warning" | cut -c1-190 | head -420

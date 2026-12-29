@@ -1,0 +1,22 @@
+// Vorübergehend: Woran friert das nachgestellte Android 14 beim Truhenfenster ein? Öffnet die Truhe immer wieder und meldet, wie oft es gut geht. Kommt wieder weg.
+import { createRequire } from 'module';
+import { execFileSync } from 'child_process';
+const { _android } = createRequire(import.meta.url)('playwright'), PKG = 'de.meiss.arenaclash', V = process.env, N = +V.N || 12, sleep = ms => new Promise(r => setTimeout(r, ms));
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 27, timeout: 25000 }), sh = c => adb('shell', c).toString().trim();
+const t0 = Date.now(), sag = m => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4) + ' s  ' + m); let n = 0, wo = 'Start';
+try {
+  sh('cmd connectivity airplane-mode enable'); sh('settings put global hide_error_dialogs 1'); sh('settings put secure immersive_mode_confirmations confirmed'); await sleep(12000);
+  execFileSync('adb', ['install', '-r', 'ArenaClash.apk'], { timeout: 120000 }); sh('am start -W -n ' + PKG + '/.MainActivity'); const [dev] = await _android.devices();
+  let w; for (let i = 0; i < 60 && !w; i++) { w = dev.webViews().find(x => x.pkg() === PKG); await sleep(500); } const pg = await w.page(); await pg.waitForFunction(() => window.__ac, null, { timeout: 60000 });
+  await pg.evaluate(([css, two]) => { if (css) { const s = document.createElement('style'); s.textContent = css; document.head.append(s); } if (two) Object.defineProperty(CanvasRenderingContext2D.prototype, 'filter', { get: () => 'none', set() {} }); __ac.setP({ name: 'Kim', trophies: 80, games: 5, own: { flora: 1, volt: 1 } }); __ac.P.seen.tut = 1; }, [V.CSS || '', V.ZWEI || '']);
+  const links = await pg.evaluate(() => 0), st = await pg.evaluate(() => devicePixelRatio), [k, l] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number).sort((a, b) => a - b), rand = l - Math.round(await pg.evaluate(() => innerWidth) * st);
+  const tipp = async s => { const q = await pg.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); sh('input tap ' + Math.round(rand + q[0] * st) + ' ' + Math.round(q[1] * st)); }, bild = () => { if (V.BILD !== '0') adb('exec-out', 'screencap', '-p'); };
+  const da = async (id, an = true) => pg.waitForFunction(([i, an]) => document.getElementById(i).classList.contains('on') === an, [id, an], { timeout: 15000 });
+  for (n = 0; n < N; n++) {
+    wo = 'Truhen'; await pg.evaluate(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); const p = __ac.P; p.own = { flora: 1, volt: 1 }; p.chests = ['kristall', 'holz']; p.pity = 29; p.lv = {}; p.xp = { junkie: 30 }; p.coins = 500; __ac.show('home', false); });
+    await tipp('#chestBtn'); await da('chests'); await sleep(500); bild(); wo = 'Öffnen'; await tipp('#cGrid [data-k=kristall]'); await da('open'); await sleep(1700); bild(); wo = 'Neuer Brawler'; await da('hero'); await sleep(700); bild(); sh('input keyevent KEYCODE_BACK'); await da('hero', false); await sleep(400); bild();
+    wo = 'Zurück'; sh('input keyevent KEYCODE_BACK'); await da('open', false); sh('input keyevent KEYCODE_BACK'); await da('home'); wo = 'Brawler'; await pg.evaluate(() => { __ac.P.sel = 'junkie'; __ac.show('brawlers', false); }); await sleep(400); await tipp('#bgrid [data-k=junkie]'); await sleep(900); bild();
+    sag('Runde ' + (n + 1) + ' geschafft');
+  }
+  console.log('ERGEBNIS ' + V.NAME + ': ' + N + ' Runden ohne Hänger'); process.exit(0);
+} catch (e) { console.log('ERGEBNIS ' + V.NAME + ': hängt in Runde ' + (n + 1) + ' bei „' + wo + '“ nach ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s: ' + String(e.message).split('\n')[0]); process.exit(1); }
