@@ -4,15 +4,19 @@
 # emulator.sh pruefen Die App durchspielen. Ist das nachgestellte Handy danach tot („device offline“), fängt alles
 #                     mit einem neuen von vorn an, höchstens zweimal. Grün wird es nur, wenn ein ganzer Durchlauf ohne Fehler ist. Lebt das Handy noch,
 #                     gibt es keinen zweiten Versuch. Ein FEHL kurz vor dem Absturz zählt nicht: Ein eingefrorenes Handy besteht keine Prüfung mehr
-# Die Grafik rechnet Mesa (llvmpipe) auf einem unsichtbaren Bildschirm (Xvfb), nicht die eingebaute Grafik des Emulators (swiftshader_indirect): Die stürzt mit
-# Android 13 bis 15 nach etwa einer Minute ab, wenn eine Seite viele Bilder auf einmal zeichnet (Dezember 2026, „Failed to find ColorBuffer“), mit Mesa nicht.
+# GRAFIK legt fest, wer die Bilder des nachgestellten Handys rechnet (Dezember 2026 ausprobiert):
+#   host                  Mesa (llvmpipe) auf einem unsichtbaren Bildschirm (Xvfb). Für Android 13 bis 15: Mit der eingebauten Grafik stürzt dort nach etwa einer Minute
+#                         der ganze Emulator ab, sobald eine Seite viele Bilder auf einmal zeichnet („Failed to find ColorBuffer“)
+#   swiftshader_indirect  die eingebaute Grafik. Für Android 17: Mit Mesa kommt die Prüfung dort nicht vom Fleck
 WERK="$ANDROID_HOME/cmdline-tools/latest/bin"
 starten() {
   sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
   echo no | "$WERK/avdmanager" create avd --force -n handy -k "$ABBILD" -d pixel_6
-  export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-  pgrep -x Xvfb > /dev/null || { Xvfb :7 -screen 0 1280x2400x24 > /dev/null 2>&1 & sleep 2; }
-  nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu host -cores 4 -memory 4096 > emulator.txt 2>&1 &
+  if [ "$GRAFIK" = host ]; then
+    export DISPLAY=:7 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+    pgrep -x Xvfb > /dev/null || { Xvfb :7 -screen 0 1280x2400x24 > /dev/null 2>&1 & sleep 2; }
+  fi
+  nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${GRAFIK:-swiftshader_indirect}" -cores 4 -memory 4096 > emulator.txt 2>&1 &
   local pid=$! t0=$SECONDS
   for _ in $(seq 240); do
     kill -0 $pid 2>/dev/null || break
