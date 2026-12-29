@@ -14,19 +14,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: kleine Bilder ohne Grafikspeicher, gpu: swiftshader_indirect, grenze: '90000' }
-          - { name: kleine Bilder ohne Grafikspeicher zweites Mal, gpu: swiftshader_indirect, grenze: '90000' }
-          - { name: alle Bilder ohne Grafikspeicher, gpu: swiftshader_indirect, grenze: '99000000' }
-          - { name: Schalter im Browser, gpu: swiftshader_indirect, schalter: '--disable-accelerated-2d-canvas' }
-          - { name: Spiel 4.0, gpu: swiftshader_indirect, alt: '1' }
-          - { name: lavapipe, gpu: lavapipe }
-          - { name: neuester Emulator, gpu: swiftshader_indirect, kanal: '3' }
-          - { name: zwei Kerne, gpu: swiftshader_indirect, kerne: '2' }
+          - { name: App 4.1 mit Spiel 4.0, web: alt }
+          - { name: App 4.0 mit Spiel 4.1, web: neu, alt: '1' }
+          - { name: App 4.1 mit Spiel 4.1 untergeschoben, web: neu }
+          - { name: main.js aus 4.0, web: main }
+          - { name: Truhenbild laeuft weiter, web: neu, tausch: immer }
+          - { name: Truhenbild laeuft weiter zweites Mal, web: neu, tausch: immer }
+          - { name: Truhenfenster versteckt, web: neu, tausch: versteckt }
+          - { name: Truhenfenster versteckt zweites Mal, web: neu, tausch: versteckt }
+          - { name: kleine Figur, web: neu, tausch: klein }
     env:
       ABBILD: system-images;android-34;google_apis;x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git worktree add --detach alt af6d937 && git worktree add --detach neu a938091
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - uses: actions/download-artifact@v4
@@ -42,12 +45,12 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm && mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force -n handy -k "$ABBILD" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -cores ${{ matrix.kerne || '4' }} -memory 4096 > emulator.txt 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd handy -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores ${{ matrix.kerne || '4' }} -memory 4096 > emulator.txt 2>&1 &
           for i in $(seq 200); do if [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then echo "bereit nach $SECONDS s"; adb shell input keyevent 82; exit 0; fi; sleep 1; done
           tail -40 emulator.txt; exit 1
       - name: Truhe immer wieder
         run: node tools/android/versuch.mjs
-        env: { NAME: '${{ matrix.name }}', GRENZE: '${{ matrix.grenze }}', SCHALTER: '${{ matrix.schalter }}', N: '14' }
+        env: { NAME: '${{ matrix.name }}', WEB: '${{ matrix.web }}', TAUSCH: '${{ matrix.tausch }}', N: '9' }
       - name: Was der Emulator dazu sagt
         if: always()
         run: grep -v "^INFO.*androidboot" emulator.txt | tail -25
