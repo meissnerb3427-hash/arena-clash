@@ -269,6 +269,8 @@ function demoPut(u){const d=demo,l=d.w.units.filter(o=>o.team===u.team);u.spawn=
 function demoSize(){const d=demo,b=d.cv.getBoundingClientRect(),k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<9)return;d.cam.scale=d.box?Math.min(b.width/572,b.height/286):Math.max(b.width/620,b.height/290);if(d.cv.width===w&&d.cv.height===h&&d.r.dpr===k)return;d.cv.width=w;d.cv.height=h;d.r.dpr=k;d.r.setMap(d.w);}
 function demoTick(dt){
   const d=demo;if(!d||d.cv.clientWidth<9)return;const w=d.w,me=d.me;demoSize();
+  if(dt&&d.box&&w.ru.dark)for(const u of w.units){   // Im Dunkeln liefen sie sonst oft lange aneinander vorbei: Wer niemanden sieht, sucht den nächsten Gegner
+    if(!u.alive||u.ai.tgt||u.ai.seen)continue;const o=w.units.filter(o=>o.alive&&o.team!==u.team).sort((a,b)=>dist(a.x,a.y,u.x,u.y)-dist(b.x,b.y,u.x,u.y))[0];if(o)u.ai.seen={x:o.x,y:o.y,vx:0,vy:0,t:w.time,u:o};}
   if(dt){w.timeLeft=90;w.score[0]=w.score[1]=0;w.countdown=null;w.update(dt);const ev=w.events.splice(0);d.fx.process(ev,w,null,QUIET);d.fx.trauma=d.fx.hitstop=0;d.fx.update(dt);if(w.tileChanges.length){w.tileChanges.length=0;d.r.buildMini();}}
   w.units.forEach(u=>{if(!u.alive&&w.time>(u.dT||(u.dT=w.time+1.3)))demoPut(u);u.gems=Math.min(u.gems||0,2);});
   if(d.box)for(const u of w.units)if(u.alive&&!u.dash&&!u.air&&(Math.abs(u.x-d.cx)>5.5*T||Math.abs(u.y-d.cy)>2.5*T))demoPut(u);   // durch die Mauer gegraben oder gesprungen: zurück in die Arena

@@ -1,5 +1,6 @@
 // Tricks (trick.js): Tut jeder genau das, was sein Text sagt? Pausen, wann es nicht geht, Ball, Busch, Boss und Bots.
-// Aufruf: node tests/tricks.cjs   (Gast und Gastgeber prüft tests/lag.cjs)
+// Aufruf: node tests/tricks.cjs   (Gast und Gastgeber prüft tests/lag.cjs, SAAT=5 nimmt für die Runden der Bots andere Zufallszahlen, LOG=1 zeigt, wie oft ein Trick nichts brachte)
+let zufall = Math.random; Math.random = () => zufall();   // vor dem Laden: Die Spieldateien merken sich Math.random
 globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick']) require('../' + f + '.js');
 const AC = globalThis.AC, assert = require('assert'), T = AC.T, TR = AC.TRICKS, K = AC.BRAWLER_KEYS, BR = AC.BRAWLERS, DT = 1 / 60, dist = (a, b) => AC.dist(a.x, a.y, b.x, b.y);
 let fail = 0; const ok = (t, s) => console.log('ok  ' + t + (s ? ': ' + s : ''));
@@ -150,20 +151,20 @@ test('Boss: lässt sich nicht verschieben, Schaden zählt, Eis hält alles ab', 
 });
 
 test('Bots setzen jeden Trick ein, aber nicht ins Leere; Stufe 1 gar nicht', () => {
-  const n = {}, zeit = {}, gut = {}, neben = {}; let s = 77; const alt = Math.random; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const n = {}, zeit = {}, gut = {}, neben = {}; let s = +process.env.SAAT || 77; const alt = zufall; zufall = () => (s = s * 16807 % 2147483647) / 2147483647;
   try {
     for (let r = 0; r < 55; r++) {
       const w = new AC.World(['bounty', 'gems', 'ball', 'zone', 'showdown'][r % 5], [...Array(6)].map((_, i) => ({ name: 'B' + i, brawler: K[(r * 6 + i) % K.length], team: r % 5 === 4 ? i : i % 2, isBot: true })), { lvl: 7 });
       const wirkt = { funke: 1, nova: 1, junkie: 1, mira: 1, bumm: 1, bollwerk: 1, buddel: 1, kasimir: 1 };
       while (!w.over && w.time < 75) { w.update(DT);
         for (const e of w.events) if (e.k === 'trick') { const u = w.units.find(o => o.id === e.id), da = r => w.units.some(o => (o.alive || w.events.some(q => q.k === 'die' && q.id === o.id)) && o.team !== u.team && dist(o, u) < r + 30); n[e.t] = (n[e.t] || 0) + 1;
-          const g = wirkt[e.t] ? 1 : e.t === 'volt' || e.t === 'buh' ? u.hp < u.maxHp : e.t === 'gummi' || e.t === 'kiwi' && w.events.some(q => q.k === 'spark') ? e.t === 'kiwi' || w.bullets.some(b => b.team !== u.team && dist(b, u) < 330) : e.t === 'frost' || e.t === 'rex' || e.t === 'flora' ? w.units.some(o => o.team === u.team && o.hp < o.maxHp) : da({ brocken: 165 + TR.brocken.push, glut: 340, wirbel: 270, schatten: 200, stachel: 215, hein: 175, kiwi: 310, plopp: 205 }[e.t]); if (g) gut[e.t] = (gut[e.t] || 0) + 1; else neben[e.t] = (neben[e.t] || 0) + 1; }
+          const g = wirkt[e.t] ? 1 : e.t === 'volt' || e.t === 'buh' ? u.hp < u.maxHp : e.t === 'gummi' || e.t === 'kiwi' && w.events.some(q => q.k === 'spark') ? e.t === 'kiwi' || w.bullets.some(b => b.team !== u.team && dist(b, u) < 330) : e.t === 'rex' ? w.events.some(q => q.k === 'heal' && q.id === e.id && q.v >= TR.rex.heal / 2) : e.t === 'frost' || e.t === 'flora' ? w.units.some(o => o.team === u.team && o.hp < o.maxHp) : da({ brocken: 165 + TR.brocken.push, glut: 340, wirbel: 270, schatten: 200, stachel: 215, hein: 175, kiwi: 310, plopp: 205 }[e.t]); if (g) gut[e.t] = (gut[e.t] || 0) + 1; else neben[e.t] = (neben[e.t] || 0) + 1; }
         w.events.length = 0; w.tileChanges.length = 0; }
       for (const u of w.units) zeit[u.type] = (zeit[u.type] || 0) + w.time;
     }
     for (const k of K) { assert(n[k] >= 5, k + ' setzt seinen Trick kaum ein: ' + (n[k] || 0)); assert((gut[k] || 0) >= n[k] * .9, k + ' oft ins Leere: ' + neben[k] + ' von ' + n[k]); }
     const w = new AC.World('bounty', K.slice(0, 6).map((b, i) => ({ name: 'B' + i, brawler: b, team: i % 2, isBot: true })), { lvl: 1 }); while (!w.over && w.time < 60) w.update(DT); assert(w.units.every(u => !u.trN), 'Stufe 1 benutzt keine Tricks');
-  } finally { Math.random = alt; }
+  } finally { zufall = alt; if (process.env.LOG) console.log(K.map(k => k + ' ' + (neben[k] || 0) + '/' + n[k]).join(', ')); }
   return 'je Minute ' + K.map(k => BR[k].name + ' ' + (n[k] / zeit[k] * 60).toFixed(1)).join(', ');
 });
 

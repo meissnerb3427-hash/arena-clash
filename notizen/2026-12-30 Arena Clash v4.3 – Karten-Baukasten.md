@@ -36,6 +36,8 @@ Eigene Karten sind das, was man Freunden am liebsten zeigt: „Komm, spiel mal a
 ## Gelernt
 - **Eine Taste kann zwei Knöpfe drücken.** Mit Enter im Einfüge-Fenster ging das Kartenfenster auf, und dieselbe Taste drückte dort gleich SPIELEN. Nur der Test mit echter Tastatur hat das gefunden. Abhilfe: Wer mit Enter ein Fenster öffnet, muss der Taste sagen, dass sie fertig ist (`preventDefault`).
 - **Unsichtbare Zeichen gehören aus Namen heraus.** Es gibt Zeichen, die Text rückwärts laufen lassen. In einem Kartennamen hätten sie die halbe Lobby durcheinandergebracht.
+- **Einen seltenen Testfehler nie einfach wiederholen.** Kurz vor der Veröffentlichung schlugen zwei Tests fehl, die vorher immer gut waren. Einer hatte recht: In der Vorschau der Regel „Im Dunkeln“ liefen die Kämpfer in einem Viertel der Fälle aneinander vorbei, ohne sich je zu finden. Jetzt suchen sie sich, der erste Treffer fällt nach spätestens 4 Sekunden. Der andere Test zählte falsch: Rex war nach seiner Reparatur wieder ganz gesund, und das galt als „hat nichts gebracht“.
+- **Fester Zufall muss vor dem Laden da sein.** Die Spieldateien merken sich die Zufallsfunktion beim Laden. Wer sie danach austauscht, bekommt jedes Mal andere Runden und merkt es nicht.
 - **Sofort speichern statt „Speichern?“ fragen.** Jeder Strich ist gleich gesichert, und mit dem Pfeil lässt er sich zurücknehmen. So kann nichts verloren gehen, auch wenn das Handy das Spiel beendet.
 
 ## Ideen für später
