@@ -20,7 +20,7 @@ AC.mapFits=mode=>{const m=AC.MODES[mode];return !!m&&!!m.teams&&!m.coop&&mode!==
 AC.mapNew=w=>({w:AC.MAP_THEMES[w]?w:'meadow',c:new Uint8Array(N),f:1});
 AC.mapCopy=m=>({w:m.w,c:Uint8Array.from(m.c),f:m.f});
 AC.mapEmpty=m=>!m.c.some(v=>v);
-AC.mapName=s=>[...String(s||'').replace(/[<>&"'\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim()].slice(0,AC.MAP.nameLen).join('').trim();
+AC.mapName=s=>[...String(s||'').replace(/[<>&"'\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim()].slice(0,AC.MAP.nameLen).join('').trim();
 
 /* Ein Feld setzen. Liefert 1 geändert, 0 war schon so, -1 geht hier nicht, -2 davon passen nicht mehr auf die Karte */
 AC.mapPut=(m,x,y,v)=>{

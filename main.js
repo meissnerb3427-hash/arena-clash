@@ -161,7 +161,9 @@ $('chestBtn').onclick=()=>show('chests');
 $('toModes').onclick=()=>show('modes');
 $('statBtn').onclick=$('rankHome').onclick=()=>show('stats');
 $('toFriends').onclick=()=>show('friends');
-$('playBtn').onclick=()=>{tryFullscreen();if(P.games||P.trophies||P.seen.tut)startOffline();else startTraining({tut:1,first:1});};   // beim allerersten Mal zuerst die kurze Einführung
+/* Eine Runde allein (o wie bei startOffline). Beim allerersten Mal kommt zuerst die kurze Einführung, danach geht es genau dort weiter */
+const playSolo=(o={})=>{tryFullscreen();if(P.games||P.trophies||P.seen.tut)startOffline(o);else startTraining({tut:1,next:o});};
+$('playBtn').onclick=()=>playSolo();
 $('profBtn').onclick=()=>openSettings();
 $('setBtn').onclick=()=>openSettings();
 
@@ -220,7 +222,7 @@ function dayTick(){
 /* Zeichen von Regel und Modus nebeneinander */
 function ruleSigns(c,rule,mode){c.width=248;c.height=136;const g=c.getContext('2d');if(mode){const m=elm('canvas');m.width=m.height=160;modeIcon(m,mode);g.drawImage(m,118,10,118,118);}AC.drawRule(g,rule,mode?68:124,68,62);}
 $('evBtn').onclick=()=>openEvent();$('evOk').onclick=()=>{$('event').classList.remove('on');if(screen==='home')renderHome();};
-$('evPlay').onclick=()=>{$('event').classList.remove('on');tryFullscreen();startOffline({ev:today()});};
+$('evPlay').onclick=()=>{$('event').classList.remove('on');playSolo({ev:today()});};
 $('evRoom').onclick=()=>{$('event').classList.remove('on');roomEv=today();show('friends');$('fStatus').textContent='Mach einen Raum auf, dann ist „'+roomEv.name+'“ schon eingestellt.';};
 $('evRules').onclick=()=>{$('event').classList.remove('on');openRules();};
 let roomEv=null;   // „Mit Freunden“ im Event- oder Kartenfenster: Der nächste eigene Raum startet mit diesem Modus, dieser Regel und dieser Karte
@@ -688,6 +690,8 @@ let mapMode='',mapsRoom=false;   // mapMode: in diesem Modus wurde zuletzt eine 
 const mapModeNow=()=>mapMode||(MAP_MODES.includes(P.mode)?P.mode:'gems'),fixMap=c=>AC.MAPS.find(o=>o.c===c),ownMap=c=>P.maps.find(o=>o.c===c);
 /* Karte des Raums: {c,n} oder null. roomMap: die, auf der die nächste Runde wirklich läuft (nicht jeder Modus kennt eigene Karten) */
 const okMap=o=>{const m=o&&typeof o.c==='string'&&AC.mapFrom(o.c);return m?{c:o.c,n:AC.mapName(o.n)||'Karte'}:null;},roomMap=()=>L&&L.map&&AC.mapFits(L.mode)?L.map:null;
+/* Jede vierte zufällige Runde läuft auf einer der fertigen Karten (passend zur ausgesuchten Welt), damit jeder sie kennenlernt */
+const luckMap=mode=>{if(!AC.mapFits(mode)||!P.special||Math.random()>=.25)return null;const l=AC.MAPS.filter(o=>!P.world||AC.mapFrom(o.c).w===P.world);return l[Math.floor(Math.random()*l.length)]||null;};
 const mapFull=()=>{if(P.maps.length<MAP.keep)return false;toast('Du hast schon '+MAP.keep+' Karten. Lösch erst eine.',3200);return true;};
 /* Freier Name: „Karte 3“, oder für eine Kopie „Pilzburg 2“ */
 function mapNewName(n){const b=n?n.replace(/ \d+$/,''):'Karte',used=P.maps.map(o=>o.n);for(let i=n?2:1;;i++){const x=[...b].slice(0,MAP.nameLen-1-String(i).length).join('').trim()+' '+i;if(!used.includes(x))return x;}}
@@ -727,7 +731,7 @@ function renderMaps(){
 $('mpGet').onclick=()=>{$('mgIn').value='';$('mgSay').textContent='';$('mapGet').classList.add('on');$('mgIn').focus();};
 $('mgBack').onclick=()=>$('mapGet').classList.remove('on');
 $('mgGo').onclick=()=>{const k=AC.mapLink($('mgIn').value);if(!k){$('mgSay').textContent=$('mgIn').value.trim()?'Darin steckt keine Karte. Ist der Link vollständig kopiert?':'Füg erst den Link ein.';return;}$('mapGet').classList.remove('on');gotMap(k);};
-$('mgIn').onkeydown=e=>{if(e.key==='Enter')$('mgGo').click();};
+$('mgIn').onkeydown=e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();$('mgGo').click();}};   // preventDefault: Sonst drückt dieselbe Taste gleich SPIELEN im Kartenfenster, das hier aufgeht
 $('mgIn').oninput=()=>{$('mgSay').textContent='';};
 /* Eine Karte ist angekommen (Link oder eingefügt). Gibt es sie hier schon, ist es die eigene */
 function gotMap(k){const o=ownMap(k.c),f=fixMap(k.c);openMap(o||f||{c:k.c,n:k.n||'Karte'},o?'own':f?'fix':'got');}
@@ -753,7 +757,7 @@ function mwName(){if(!mw||mw.kind!=='own'||$('mwName').hidden)return;const n=AC.
 $('mwName').onchange=mwName;$('mwName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};$('mwBack').onclick=closeMap;
 $('mwPlay').onclick=()=>{if(L&&!L.net.isHost)return closeMap();const o=mw.o,mode=mapModeNow(),m={c:o.c,n:o.n};mwName();m.n=o.n;
   if(L){L.map=m;if(!AC.mapFits(L.mode)||mw.mode&&mw.mode!==L.mode){L.mix=0;L.mode=mode;reteam();}broadcastLobby();closeMap();if(screen==='maps')back();else renderLobby();toast('Ihr spielt jetzt auf „'+m.n+'“.');return;}
-  closeMap();tryFullscreen();startOffline({map:m,mode});};
+  closeMap();playSolo({map:m,mode});};
 $('mwRoom').onclick=()=>{mwName();const o=mw.o;roomEv={mode:mapModeNow(),rule:P.rule,map:{c:o.c,n:o.n}};closeMap();show('friends');$('fStatus').textContent='Mach einen Raum auf, dann spielt ihr auf „'+o.n+'“.';};
 $('mwKeep').onclick=()=>{if(mapFull())return;const o={c:mw.o.c,n:mw.o.n};P.maps.unshift(o);save();if(screen==='maps')renderMaps();if(L){closeMap();toast('„'+o.n+'“ liegt jetzt bei deinen Karten.');return;}openMap(o,'own');toast('Behalten! Du findest sie unter Modus, dann Karten.',3200);};
 $('mwEdit').onclick=()=>{const o=mw.o,own=mw.kind==='own';if(!own&&mapFull())return;mwName();closeMap();openBuild(own?{e:o,c:o.c,n:o.n}:{c:o.c,n:mapNewName(o.n)});};
@@ -1243,17 +1247,17 @@ function startOffline(opt={}){
   else if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
   else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=AC.botLevel(lvl,me.lv);
-  const w=new AC.World(mode,players,{lvl,theme:opt.theme||(ev?ev.theme:pickTheme()),special:!!P.special,rule,map:map&&map.c,mn:map&&map.n});
-  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{ev,map,test:opt.test?1:0,...localActs(w)});
+  const on=map||(ev||opt.theme?null:luckMap(mode)),w=new AC.World(mode,players,{lvl,theme:opt.theme||(ev?ev.theme:pickTheme()),special:!!P.special,rule,map:on&&on.c,mn:on&&on.n});
+  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{ev,map:on,own:!!map,test:opt.test?1:0,...localActs(w)});
 }
 const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},trick(){return w.trick(this.me,w.trickDir(this.me));},emote(i){w.emote(this.me,i);}});
 
 /* ----- Trainingsplatz ----- */
-/* k = Brawler (auch gesperrte), skin = Skin-Nummer, tut = mit Einführung, first = kam über SPIELEN (danach geht es gleich in die erste Runde) */
+/* k = Brawler (auch gesperrte), skin = Skin-Nummer, tut = mit Einführung, next = kam über SPIELEN: Danach geht es gleich in diese Runde (wie bei startOffline) */
 function startTraining(o={}){
   const k=o.k||P.sel,w=new AC.World('training',[{name:P.name,brawler:k,skin:o.skin??mySkin(k),rk:AC.rankOf(P,k),lv:AC.levelOf(P,k),team:0,pid:'me'}],{lvl:5,theme:o.theme||pickTheme()||'meadow'});
   beginGame(w,w.units[0],'offline',localActs(w));
-  if(o.tut)tutStart(!!o.first);else{ui.banner={text:'TRAINING',sub:'Du testest '+BR[k].name,color:'#ffd23f',life:2};ui.hint=true;}
+  if(o.tut)tutStart(o.next);else{ui.banner={text:'TRAINING',sub:'Du testest '+BR[k].name,color:'#ffd23f',life:2};ui.hint=true;}
 }
 /* Zurück dorthin, wo man herkam. In der Brawler-Auswahl ist dann der zuletzt getestete Brawler offen */
 function endTraining(){
@@ -1288,8 +1292,8 @@ const TUT=[
 ];
 /* Funke hat in der Einführung keine Schüsse mehr, damit man sieht, was der Trick bringt */
 const trickSays=k=>(k==='funke'?'Keine Schüsse mehr? ':'')+'Jeder Brawler hat einen Trick: '+BR[k].name+' '+AC.TRICKS[k].txt+'.';
-function tutStart(first){
-  fx.tip=null;fx.tips=[];S.tut={i:-1,first,wait:1.5,n:0};ui.tut=true;ui.tutH=0;ui.hint=false;document.body.classList.add('tutor');
+function tutStart(next){
+  fx.tip=null;fx.tips=[];S.next=next;S.tut={i:-1,wait:1.5,n:0};ui.tut=true;ui.tutH=0;ui.hint=false;document.body.classList.add('tutor');
   ui.banner={text:'WILLKOMMEN!',sub:'Vier kurze Schritte, dann geht es los',color:'#ffd23f',life:1.9};
 }
 function tutText(){
@@ -1310,9 +1314,9 @@ function tutDone(){
   $('doneTxt').innerHTML=(got?'Dafür bekommst du <b>'+AC.COINS.tut+'</b> '+COIN+' und eine <b>Silbertruhe</b>, sie wartet im Menü. ':'')+'Noch zwei Tipps: Im <b>Busch</b> sehen dich die Gegner nicht. Rote <b>Pilze</b> heilen dich.';
   $('doneGo').textContent=P.games?'RUNDE SPIELEN':'ERSTE RUNDE SPIELEN';$('done').classList.add('on');Audio.play(got?'gift':'win');
 }
-$('doneGo').onclick=()=>{$('done').classList.remove('on');S=null;startOffline();};
+$('doneGo').onclick=()=>{$('done').classList.remove('on');const o=S&&S.next||{};S=null;startOffline(o);};
 $('doneStay').onclick=()=>{$('done').classList.remove('on');if(S)S.paused=false;};
-onTap($('tutSkip'),()=>{if(!S||!S.tut)return;const first=S.tut.first;P.seen.tut=1;save();tutHide();if(first){S=null;startOffline();}else ui.hint=true;});
+onTap($('tutSkip'),()=>{if(!S||!S.tut)return;const o=S.next;P.seen.tut=1;save();tutHide();if(o){S=null;startOffline(o);}else ui.hint=true;});
 
 /* ----- Pause ----- */
 $('pauseBtn').onclick=()=>openPause();
@@ -1360,7 +1364,7 @@ function showResult(res){
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,lvl,friends);
   const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
   // Schlüssel, Truhen und neue Brawler
-  const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;mapAgain=S.map&&kind==='offline'?{map:S.map,mode:res.mode}:null;
+  const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;mapAgain=S.own&&kind==='offline'?{map:S.map,mode:res.mode}:null;
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec,ev:evNew}),nc=got.chests.length;heroQ.push(...got.neu);save();
   keepSafe();
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' '+CUP+'</span> · <span class="co">+'+coins+' '+COIN+'</span>'+(got.keys?' · <span class="ke">+'+got.keys+' '+KEYS+'</span>':'')+'<small><i>gesamt </i>'+P.trophies+' '+CUP+' · '+num(P.coins)+' '+COIN+' · '+(P.keys|0)+' / '+AC.KEYS.chest+' '+KEYS+(easy<1?' · leichte Bots: '+pct(easy):'')+'</small>';
@@ -1632,7 +1636,7 @@ function hostStart(){
     players=[...humans,...bots(3-c[0],0,taken,usedB),...bots(3-c[1],1,taken,usedB)];}
   else{players=[...humans,...bots(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=L.eq?1:AC.botLevel(lvl,mid);
-  const map=roomMap(),w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special,rule:pullRule(L.rule,mode),map:map&&map.c,mn:map&&map.n});
+  const map=roomMap()||luckMap(mode),w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special,rule:pullRule(L.rule,mode),map:map&&map.c,mn:map&&map.n});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host'){uOf[u.pid]=u;u.tok=(L.players.find(p=>p.pid===u.pid)||{}).tok;u.lastRemote=4;}
   for(const pid in uOf)L.net.send(pid,startMsg(w,uOf[pid]));
   beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,map,pendEv:[],pendTC:[],

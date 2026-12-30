@@ -5,8 +5,10 @@
   "description": "Arena Clash: Arena-Brawler im Browser und als Handy-App mit 22 Brawlern, Leveln, Truhen, 6 Modi, Bots in 10 Stufen und Multiplayer",
   "scripts": {
     "start": "node tests/serve.cjs 8080",
-    "test": "node tests/version.cjs && node tests/sim.cjs && node tests/worlds.cjs && node tests/tricks.cjs && node tests/regeln.cjs && node tests/brawler.cjs && node tests/rewards.cjs && node tests/progress.cjs && node tests/lag.cjs",
+    "test": "node tests/version.cjs && node tests/sim.cjs && node tests/worlds.cjs && node tests/maps.cjs && node tests/tricks.cjs && node tests/regeln.cjs && node tests/brawler.cjs && node tests/rewards.cjs && node tests/progress.cjs && node tests/lag.cjs",
     "worlds": "node tests/worlds.cjs",
+    "maps": "node tests/maps.cjs",
+    "karten": "node tests/karten.mjs",
     "tricks": "node tests/tricks.cjs",
     "regeln": "node tests/regeln.cjs",
     "event": "node tests/event.mjs",
