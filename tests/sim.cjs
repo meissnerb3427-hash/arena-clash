@@ -161,11 +161,11 @@ for (const k of AC.BRAWLER_KEYS) {
 // Torjagd: Torwart steht vor dem Tor und hält Schüsse, bei Gleichstand gibt es eine Verlängerung, in der das nächste Tor zählt
 {
   const bad = m => { console.error('Torjagd: ' + m); fail++; }, T = AC.T, mk = lvl => new AC.World('ball', AC.BRAWLER_KEYS.slice(0, 6).map((k, i) => ({ name: 'B' + i, brawler: k, team: i % 2, isBot: true })), { lvl });
-  // Ein Mensch schießt aus 330 Punkten Entfernung, mal in die Mitte, mal in die Ecken
-  const gehalten = lvl => { let n = 0; for (let r = 0; r < 40; r++) { const w = mk(lvl), k = w.keeperOf(0), s = w.units[1], B = w.ball, g = w.ownGoal(0); s.isBot = false; k.type = 'funke';
+  // Ein Mensch schießt aus 330 Punkten Entfernung, mal in die Mitte, mal in die Ecken. 160 Schüsse je Stufe: Wirklich hält er 75 % (Stufe 1) und 89 % (Stufe 10), mit 40 Schüssen lag der Test jedes zwanzigste Mal daneben
+  const gehalten = lvl => { let n = 0; for (let r = 0; r < 160; r++) { const w = mk(lvl), k = w.keeperOf(0), s = w.units[1], B = w.ball, g = w.ownGoal(0); s.isBot = false; k.type = 'funke';
       for (const u of w.units) if (u !== k && u !== s) { u.alive = false; u.respawnAt = 1e9; } for (let i = 0; i < w.map.length; i++) if (!w.isBorder(i % w.MW, i / w.MW | 0)) w.map[i] = 0; w.mapVer++; w.flowCache.clear();
       for (let i = 0; i < 90; i++) { s.x = g.x + (r % 3 - 1) * 90; s.y = g.y - 330; s.hp = s.maxHp; B.carrier = s; w.update(1 / 60); }
-      w.kick(s, Math.atan2(w.MH * T - s.y, g.x + (r % 5 - 2) * 45 - s.x), false); for (let i = 0; i < 90 && !w.score[1] && B.carrier !== k; i++) w.update(1 / 60); if (!w.score[1]) n++; } return n / 40; };
+      w.kick(s, Math.atan2(w.MH * T - s.y, g.x + (r % 5 - 2) * 45 - s.x), false); for (let i = 0; i < 90 && !w.score[1] && B.carrier !== k; i++) w.update(1 / 60); if (!w.score[1]) n++; } return n / 160; };
   const lo = gehalten(1), hi = gehalten(10); console.log('Torwart   hält auf Stufe 1', Math.round(lo * 100) + ' %, auf Stufe 10', Math.round(hi * 100) + ' % der Schüsse'); if (hi < .5 || hi <= lo) bad('Torwart hält zu wenig');
   const w = mk(5); w.score = [1, 1]; w.timeLeft = .01; w.update(1 / 60); if (w.over || !w.extra || w.keeperOf(0) || !w.events.some(e => e.k === 'extra')) bad('keine Verlängerung bei Gleichstand'); w.goal(1); if (!w.over || w.result.winTeam !== 1) bad('Tor in der Verlängerung beendet die Runde nicht');
   const v = mk(5); v.score = [1, 0]; v.timeLeft = .01; v.update(1 / 60); if (!v.over || v.result.winTeam !== 0) bad('Führung nach Ablauf muss gewinnen');

@@ -28,9 +28,10 @@ ok(await wait(B, () => window.__ac.L.net.hostConn._ok) && await wait(A, () => [.
 await A.click('#lStart'); ok(await wait(B, () => window.__ac.S && window.__ac.S.kind === 'client' && window.__ac.S.view.snapN > 20), 'Spiel startet beim Gast, Schnappschüsse kommen an');
 ok(!(await B.evaluate(() => JSON.stringify(__ac.L.players).includes('tok'))), 'Geheime Kennungen werden nicht verteilt');
 // Laufen und schießen
-const u0 = await unit(A, 'Ben'); await B.keyboard.down('KeyW'); await B.waitForTimeout(250); await B.keyboard.up('KeyW'); await B.keyboard.down('KeyD'); await B.waitForTimeout(500); await B.keyboard.up('KeyD'); await B.waitForTimeout(200);
+const u0 = await unit(A, 'Ben'), x0 = await B.evaluate(() => __ac.S.me.x); await B.keyboard.down('KeyW'); await B.waitForTimeout(250); await B.keyboard.up('KeyW');
+await B.keyboard.down('KeyD'); await wait(B, x => __ac.S.me.x > x + 80, x0, 6000); await B.keyboard.up('KeyD'); await B.waitForTimeout(200);   // nach Strecke, nicht nach Zeit: Auf einem zähen Rechner läuft das Spiel langsamer (höchstens 50 ms je Bild)
 const u1 = await unit(A, 'Ben'), g1 = await B.evaluate(() => ({ x: __ac.S.me.x, y: __ac.S.me.y }));
-ok(Math.hypot(u1.x - u0.x, u1.y - u0.y) > 40 && Math.hypot(u1.x - g1.x, u1.y - g1.y) < 12, `Gast läuft, der Gastgeber sieht ihn am selben Ort (${Math.hypot(u1.x - g1.x, u1.y - g1.y).toFixed(1)} px Unterschied)`);
+ok(Math.hypot(u1.x - u0.x, u1.y - u0.y) > 40 && Math.hypot(u1.x - g1.x, u1.y - g1.y) < 12, `Gast läuft (${Math.hypot(u1.x - u0.x, u1.y - u0.y).toFixed(0)} px), der Gastgeber sieht ihn am selben Ort (${Math.hypot(u1.x - g1.x, u1.y - g1.y).toFixed(1)} px Unterschied)`);
 await B.mouse.move(600, 200); await B.mouse.down(); await B.mouse.up(); const now = await B.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(__ac.S.view.pred.size + __ac.S.view.sim.sched.length)))));
 ok(now > 0, 'Eigener Schuss ist sofort zu sehen'); ok(await wait(B, () => window.__ac.S.view.pend.length === 0), 'Gastgeber bestätigt den Schuss');
 // Spät einsteigen

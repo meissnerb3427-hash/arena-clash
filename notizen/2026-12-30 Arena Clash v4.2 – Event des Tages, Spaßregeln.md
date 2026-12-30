@@ -50,3 +50,12 @@ Riesen, Winzlinge, Turbo, Super-Party, Trick-Fieber, Flummi (Kugeln prallen ab),
 - Eigene Karten bauen und mit Freunden spielen
 - Zweiter Boss
 - Turnier im Raum
+
+## Nachtrag 4.2.1 (gleicher Tag)
+- **Kopfzeile auf dem Handy:** Vorher brach sie je nach Name und Breite anders um, das Zahnrad stand mal allein in einer zweiten oder dritten Reihe. Jetzt sind es hochkant immer zwei feste Reihen: oben Name, Aufgaben, Einstellungen, darunter Trophäen, Münzen und Bots. Ein langer Name wird gekürzt.
+- **Figur auf hohen Handys größer**, der leere Platz darüber ist weg.
+- **Vorschau der Spaßregeln:** Auf der großen Karte liefen die Kämpfer oft aus dem Bild. Jetzt kämpfen sie in einer kleinen Arena mit Mauern, bei der Torjagd auf einem kurzen Feld mit beiden Toren.
+  - Gemessen (je Regel 20 Sekunden): In der Arena sind 0 bis 1 % der Figuren außerhalb des Bilds. Bei der Torjagd war vorher in 17 bis 34 % der Bilder gar niemand zu sehen, jetzt praktisch nie.
+- **Gelernt:** Eine Vorschau braucht ihren eigenen kleinen Schauplatz. Nur die Kamera nachzuführen reicht nicht.
+- **Gelernt (Kamera):** Wer auf die Mitte zwischen Ball und Spieler zielt, zeigt bei weiten Schüssen keinen von beiden. Besser: Der nächste Spieler bleibt immer im Bild, und die Kamera schaut von ihm aus zum Ball.
+- **Gelernt (Tests):** Der Torwart-Test verglich zwei Stufen mit nur 40 Schüssen und lag jedes zwanzigste Mal daneben. Mit 600 Schüssen nachgemessen hält er 75 % (Stufe 1) und 89 % (Stufe 10), der Test nimmt jetzt 160.

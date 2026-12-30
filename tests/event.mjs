@@ -9,7 +9,7 @@ const start = require('./serve.cjs');
 const OUT = 'test-output/event/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const PORT = 9800 + Math.floor(Math.random() * 90), srv = await start(PORT), browser = await chromium.launch(), errs = [];
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FEHL ') + msg); if (!cond) fails++; };
-const seen = { tut: 1, controls: 1, trick: 1, skins: 1, stats: 1 }, RANG = { k: 0, d: 0, dmg: 0, sup: 0, best: 0, sec: 0, run: 0, runMax: 0, kMax: 0, b: { funke: { p: 40, n: 3, w: 1 } }, m: {} };   // mitten in Bronze: sonst käme zwischendurch eine Truhe für den Rang
+const seen = { tut: 1, controls: 1, trick: 1, skins: 1, stats: 1 }, RANG = { k: 0, d: 0, dmg: 0, sup: 0, best: 0, sec: 0, run: 0, runMax: 0, kMax: 0, b: { funke: { p: 600, n: 30, w: 15 } }, m: {} };   // mitten in Platin: sonst käme zwischendurch eine Truhe für den Rang
 const open = async (ctx, prof = {}, q = '?season=none') => {
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push('Seitenfehler: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.addInitScript(p => { if (!sessionStorage.getItem('da')) { sessionStorage.setItem('da', 1); localStorage.setItem('arenaclash2_profile', JSON.stringify(p)); } }, { name: 'Eventtest', trophies: 160, top: 160, coins: 0, games: 20, wins: 10, sel: 'funke', mode: 'gems', st: RANG, own: { flora: 1, volt: 1, gummi: 1 }, seen, giftY: 2026, ver: '99.0', settings: { sound: 0, music: 0, lvl: 3 }, ...prof });
@@ -76,7 +76,7 @@ await Promise.all([
   (async () => {
     const GR = [[320, 568], [360, 640], [390, 844], [412, 732], [568, 320], [667, 375], [844, 390], [600, 960], [768, 1024], [1280, 720]], bad = [];
     const teil = async l => {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); await uhr(ctx, '2026-12-29T10:00:00'); const pg = await open(ctx, { giftY: 0, trophies: 123456, top: 123456, coins: 123456, chests: ['gold', 'holz'], sel: 'bollwerk', own: Object.fromEntries('flora volt gummi glut frost rex bumm stachel hein mira wirbel bollwerk buddel'.split(' ').map(k => [k, 1])) }, '?local=1&season=xmas');
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); await uhr(ctx, '2026-12-29T10:00:00'); const pg = await open(ctx, { giftY: 0, trophies: 123456, top: 123456, coins: 123456, chests: ['gold', 'holz'], sel: 'bollwerk', st: { ...RANG, b: { bollwerk: { p: 600, n: 30, w: 15 } } }, own: Object.fromEntries('flora volt gummi glut frost rex bumm stachel hein mira wirbel bollwerk buddel'.split(' ').map(k => [k, 1])) }, '?local=1&season=xmas');
       for (const [W, H] of l) {
         const mal = async (was, sel, knopf, hoch = 39) => {
           await pg.waitForTimeout(220); const f = await pg.evaluate(([sel, knopf, hoch]) => {
@@ -105,6 +105,19 @@ await Promise.all([
       } await ctx.close();
     };
     await Promise.all([teil(GR.slice(0, 5)), teil(GR.slice(5)), raum(GR)]); ok(!bad.length, 'Zehn Bildschirme: Start, Event, Modi, Regeln, Pause, Ergebnis und Raum passen' + (bad.length ? '\n       ' + bad.join('\n       ') : ''));
+  })(),
+  /* ===== 5) Vorschau: Bei jedem der zwanzig Events sind Kämpfer im Bild, und es wird gekämpft (je 5 s, schnell durchgerechnet) ===== */
+  (async () => {
+    const teil = async (t, sel) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), pg = await open(ctx, { sel, own: { flora: 1, volt: 1, gummi: 1, buddel: 1 } }); await pg.click('#toModes'); await pg.click('#ruleBtn');
+      const l = await pg.evaluate(t => Array.from({ length: 20 }, (_, i) => AC.eventOf(i)).filter((_, i) => i % 2 === t).map(e => {
+        __ac.P.mode = e.mode; document.querySelector(`#ruGrid [data-v=${e.rule}]`).click(); let n = 0, weg = 0, leer = 0, dmg = 0;
+        for (let i = 0; i < 300; i++) { const d = __ac.demo, hp = d.w.units.map(u => u.hp); __ac.demoStep(1); const s = __ac.demo; if (s !== d) continue; const b = s.cv.clientWidth / s.cam.scale / 2, h = s.cv.clientHeight / s.cam.scale / 2; let da = 0; s.w.units.forEach((u, j) => { if (!u.alive) return; n++; if (Math.abs(u.x - s.cam.x) < b && Math.abs(u.y - s.cam.y) < h) da++; else weg++; dmg += Math.max(0, hp[j] - u.hp); }); if (!da) leer++; }
+        return { name: e.name, mode: e.mode, rule: __ac.demo.w.rule === e.rule, weg: weg / n, leer: leer / 300, dmg };
+      }), t); await pg.screenshot({ path: `${OUT}9-vorschau-${t}.png` }); await ctx.close(); return l;
+    };
+    const l = (await Promise.all([teil(0, 'volt'), teil(1, 'buddel')])).flat(), bad = l.filter(e => !e.rule || e.leer > .1 || e.mode !== 'ball' && (e.weg > .06 || !e.dmg)), d = l.reduce((s, e) => s + e.dmg, 0);
+    ok(l.length === 20 && !bad.length && d > 20000, `Vorschau: in allen ${l.length} Events sind Kämpfer im Bild, und es geht zur Sache (${Math.round(d / 100)} Schaden je Sekunde)` + bad.map(e => `\n       ${e.name}: ${Math.round(e.weg * 100)} % außerhalb, ${Math.round(e.leer * 100)} % leer, Schaden ${Math.round(e.dmg)}`).join(''));
   })()
 ]).catch(e => { console.log('ABBRUCH ' + e.stack); fails++; });
 await browser.close(); srv.close(); if (errs.length) { console.log('Fehler im Spiel:\n' + [...new Set(errs)].join('\n')); fails++; }

@@ -140,7 +140,7 @@ function drawShowcase(dt){
 
 /* ================= Startbildschirm ================= */
 function renderHome(){
-  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderLevels();renderTasks();chestBtn();eventBtn();
+  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);$('statBtn').parentNode.classList.toggle('eng',(P.trophies+num(P.coins)).length>10);renderLevels();renderTasks();chestBtn();eventBtn();
   $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
   $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
@@ -250,21 +250,26 @@ function demoSet(cv,mode,rule,theme){
   if(rule==='*'){const l=AC.RULE_KEYS;rule=l[Math.floor(Math.random()*l.length)];}
   const used=[P.sel],bot=t=>{const l=AC.BRAWLER_KEYS.filter(k=>!used.includes(k)),k=l[Math.floor(Math.random()*l.length)];used.push(k);return{name:'',brawler:k,team:t,isBot:true};};
   const w=new AC.World(mode,[{name:'',brawler:P.sel,skin:mySkin(P.sel),team:0,isBot:true},bot(0),bot(1),bot(1),bot(1)].slice(0,mode==='bounty'?4:5),{lvl:6,theme,rule,special:false});
-  const r=demo&&demo.cv===cv?demo.r:new AC.Renderer(cv),cx=w.MW*T/2,cy=w.MH*T/2,X=w.MW>>1,Y=w.MH>>1;
-  for(let y=Y-2;y<=Y+2;y++)for(let x=X-4;x<=X+4;x++)w.setTile(y*w.MW+x,w.bare);w.tileChanges.length=0;   // in der Mitte ist Platz zum Kämpfen
-  demo={cv,key,w,r,fx:new AC.FX(),me:w.units[0],cam:{x:cx,y:cy,scale:1},cx,cy,lone:0,wahl:rule,next:7};w.units.forEach(demoPut);r.setMap(w);demoSize();demoTick(0);
+  if(w.ball){   // Torjagd: ein kurzes Feld mit beiden Toren (15 statt 33 Reihen), und wie in der Verlängerung ohne Torwarte. So drängeln sich alle um den Ball
+    const l=[0,1,2,3,13,14,15,16,17,18,19,29,30,31,32],m=new Uint8Array(l.length*w.MW);l.forEach((y,j)=>m.set(w.map.slice(y*w.MW,(y+1)*w.MW),j*w.MW));w.map=m;w.MH=l.length;w.mapVer++;w.ball.y=w.MH*T/2;w.healSpots.length=0;w.extra=true;}
+  const r=demo&&demo.cv===cv?demo.r:new AC.Renderer(cv),cx=w.MW*T/2,cy=w.MH*T/2,X=w.MW>>1,Y=w.MH>>1,box=!w.ball;
+  // Kleine Kampfarena: 11 × 5 Felder, ringsum eine Mauer, zwei Blöcke darin. So sind immer alle im Bild. Bei der Torjagd folgt es dem Ball
+  for(let y=-3;y<=3;y++)for(let x=-6;x<=6;x++)w.setTile((Y+y)*w.MW+X+x,box&&(Math.abs(y)===3||Math.abs(x)===6||x*y===-2&&Math.abs(x)===2)?1:w.bare);w.tileChanges.length=0;if(box)w.healSpots.length=0;if(w.hold)w.hold.left=1e6;if(box&&w.ru.dark)w.ru=Object.assign({},w.ru,{dark:120});   // die Arena ist klein, der Lichtkreis also auch
+  demo={cv,key,w,r,box,fx:new AC.FX(),me:w.units[0],cam:{x:cx,y:cy,scale:1},cx,cy,wahl:rule,next:7,aus:0};w.units.forEach(demoPut);r.setMap(w);demoSize();demoTick(0);
 }
-/* Alle kämpfen in der Mitte: Team 0 links, Team 1 rechts */
-function demoPut(u,i){const d=demo,n=d.w.units.filter(o=>o.team===u.team).indexOf(u);d.w.respawn(u,d.cx+(u.team?1:-1)*(130+Math.random()*50),d.cy+(n-.5)*82);u.shieldUntil=0;u.ang=u.team?Math.PI:0;u._spawnT=performance.now()/1000;u.dT=0;}
-function demoSize(){const d=demo,b=d.cv.getBoundingClientRect(),k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<9||d.cv.width===w&&d.cv.height===h&&d.r.dpr===k)return;d.cv.width=w;d.cv.height=h;d.r.dpr=k;d.cam.scale=Math.max(b.width/620,b.height/290);d.r.setMap(d.w);}
+/* Alle kämpfen in der Mitte: Team 0 links, Team 1 rechts (bei der Torjagd unten und oben) */
+function demoPut(u){const d=demo,l=d.w.units.filter(o=>o.team===u.team);u.spawn=d.box?{x:d.cx+(u.team?1:-1)*(150+Math.random()*60),y:d.cy+(l.indexOf(u)-(l.length-1)/2)*76}:{x:d.cx+(l.indexOf(u)-(l.length-1)/2)*96,y:d.cy+(u.team?-1:1)*(80+Math.random()*50)};d.w.respawn(u);u.shieldUntil=0;if(d.box)u.ang=u.team?Math.PI:0;u._spawnT=performance.now()/1000;u.dT=0;}
+function demoSize(){const d=demo,b=d.cv.getBoundingClientRect(),k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*k),h=Math.round(b.height*k);if(w<9)return;d.cam.scale=d.box?Math.min(b.width/572,b.height/286):Math.max(b.width/620,b.height/290);if(d.cv.width===w&&d.cv.height===h&&d.r.dpr===k)return;d.cv.width=w;d.cv.height=h;d.r.dpr=k;d.r.setMap(d.w);}
 function demoTick(dt){
   const d=demo;if(!d||d.cv.clientWidth<9)return;const w=d.w,me=d.me;demoSize();
   if(dt){w.timeLeft=90;w.score[0]=w.score[1]=0;w.countdown=null;w.update(dt);const ev=w.events.splice(0);d.fx.process(ev,w,null,QUIET);d.fx.trauma=d.fx.hitstop=0;d.fx.update(dt);if(w.tileChanges.length){w.tileChanges.length=0;d.r.buildMini();}}
-  w.units.forEach((u,i)=>{if(!u.alive&&w.time>(u.dT||(u.dT=w.time+1.3)))demoPut(u,i);});
-  // Haben sich alle verlaufen, geht es in der Mitte von vorn los
-  const foe=w.units.filter(u=>u.team!==me.team&&u.alive).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0],far=!foe||Math.hypot(foe.x-me.x,foe.y-me.y)>520;d.lone=far?d.lone+dt:0;if(d.lone>2.5){d.lone=0;w.units.forEach(demoPut);}
-  if(w.over||d.key.includes('*')&&w.time>d.next){const[m,k,th]=d.key.split(',');d.key='';demoSet(d.cv,m,k,th);return;}
-  const tx=foe&&!far?me.x*.62+foe.x*.38:me.x,ty=foe&&!far?me.y*.62+foe.y*.38:me.y,q=Math.min(1,dt*4);d.cam.x+=(tx-d.cam.x)*q;d.cam.y+=(ty-d.cam.y)*q;
+  w.units.forEach(u=>{if(!u.alive&&w.time>(u.dT||(u.dT=w.time+1.3)))demoPut(u);u.gems=Math.min(u.gems||0,2);});
+  if(d.box)for(const u of w.units)if(u.alive&&!u.dash&&!u.air&&(Math.abs(u.x-d.cx)>5.5*T||Math.abs(u.y-d.cy)>2.5*T))demoPut(u);   // durch die Mauer gegraben oder gesprungen: zurück in die Arena
+  if(w.over)d.aus+=dt;   // Tor! Kurz jubeln, dann geht es von vorn los
+  if(d.aus>1.2||d.key.includes('*')&&w.time>d.next){const[m,k,th]=d.key.split(',');d.key='';demoSet(d.cv,m,k,th);return;}
+  if(w.ball){   // auf den Ball, aber wer ihm am nächsten ist, bleibt immer im Bild. Nicht über den Spielfeldrand hinaus
+    const B=w.ball,n=w.units.filter(u=>u.alive).sort((a,b)=>dist(a.x,a.y,B.x,B.y)-dist(b.x,b.y,B.x,B.y))[0]||B,to=(k,max,view)=>{const v=clamp(B[k],n[k]-view/2+45,n[k]+view/2-45);return max>view?clamp(v,view/2,max-view/2):max/2;},q=Math.min(1,dt*6),c=d.cam;
+    c.x+=(to('x',w.MW*T,d.cv.clientWidth/c.scale)-c.x)*q;c.y+=(to('y',w.MH*T,d.cv.clientHeight/c.scale)-c.y)*q;}
   d.r.draw(w,me,d.fx,d.cam,null,w.time);
 }
 
@@ -1698,7 +1703,7 @@ setTimeout(()=>{if(!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,
+window.__ac={get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();
