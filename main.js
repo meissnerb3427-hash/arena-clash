@@ -133,7 +133,7 @@ function drawShowcase(dt){
   showT+=dt;menuT+=dt;if(demoOn()){demoTick(dt);return;}   // hinter einem Fenster mit Vorschau steht alles still
   if(screen==='home'){const cv=$('show');if(cv)animPortrait(cv,P.sel,showT,{ring:1,skin:mySkin(P.sel),win:menuT<nyCheer});if(SEASON==='xmas')drawSky(dt);}
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
-  else if(screen==='maps')mapStep();
+  else if(screen==='maps'||screen==='lobby')mapStep();
   else if(screen==='build')bdTick(dt);
   else if(screen==='result'&&resultAnim){animPortrait($('rCv'),resultAnim.type,menuT,resultAnim);if(resultAnim.win)winSky(dt);}
   if(isOn('gift'))drawGift($('giftCv'),menuT-giftT);
@@ -223,7 +223,7 @@ $('evBtn').onclick=()=>openEvent();$('evOk').onclick=()=>{$('event').classList.r
 $('evPlay').onclick=()=>{$('event').classList.remove('on');tryFullscreen();startOffline({ev:today()});};
 $('evRoom').onclick=()=>{$('event').classList.remove('on');roomEv=today();show('friends');$('fStatus').textContent='Mach einen Raum auf, dann ist „'+roomEv.name+'“ schon eingestellt.';};
 $('evRules').onclick=()=>{$('event').classList.remove('on');openRules();};
-let roomEv=null;   // „Mit Freunden“ im Event-Fenster: Der nächste eigene Raum startet mit Modus und Regel des Events
+let roomEv=null;   // „Mit Freunden“ im Event- oder Kartenfenster: Der nächste eigene Raum startet mit diesem Modus, dieser Regel und dieser Karte
 
 /* ----- Spaßregel aussuchen: für die eigenen Runden oder im Raum für alle ----- */
 function openRules(){
@@ -654,18 +654,22 @@ function chooser(box,l,cur,pick){
 }
 function openSetup(){
   const host=!!(L&&L.net.isHost);$('setup').classList.toggle('room',host);$('suTitle').textContent=host?'Runde einstellen':'Welt aussuchen';
-  chooser($('suModes'),[...AC.MODE_KEYS,'mix'].map(k=>[k,k==='mix'?'':MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L&&L.mix?'mix':L?L.mode:'',k=>{L.mix=k==='mix'?1:0;L.mode=L.mix?nextMode(L.mode):k;reteam();broadcastLobby();setupBots();setupSpec();mixText();ruleRow();});
+  chooser($('suModes'),[...AC.MODE_KEYS,'mix'].map(k=>[k,k==='mix'?'':MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>L&&L.mix?'mix':L?L.mode:'',k=>{L.mix=k==='mix'?1:0;L.mode=L.mix?nextMode(L.mode):k;reteam();broadcastLobby();setupBots();setupWorlds();mixText();ruleRow();});
   const ru=elm('button','rul');ru.id='suRule';ru.append(elm('canvas'),elm('span'));ru.onclick=openRules;$('suModes').append(ru);mixText();
-  chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>P.world,k=>{P.world=k;save();setupSpec();if(L)broadcastLobby();});
+  setupWorlds();setupBots();ruleRow();$('setup').classList.add('on');
+}
+/* Welten und Extras. Ist im Raum eine Karte ausgesucht, gilt deren Welt. Eine Welt antippen heißt dann: wieder Zufallskarten */
+function setupWorlds(){
+  chooser($('suWorlds'),['',...AC.THEME_KEYS].map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>roomMap()?'-':P.world,k=>{const o=roomMap();P.world=k;save();if(o){L.map=null;toast('Wieder Zufallskarten statt „'+o.n+'“.');}setupSpec();if(L)broadcastLobby();});
   const x=elm('button','ext'),c=elm('canvas');c.width=T*5;c.height=T*3;x.append(c,elm('span'));x.id='suSpBtn';x.onclick=()=>{P.special=P.special?0:1;save();setupSpec();if(L)broadcastLobby();};$('suWorlds').append(x);
-  setupSpec();setupBots();ruleRow();$('setup').classList.add('on');
+  setupSpec();
 }
 /* Die breite Zeile „Zufall“ unter den sechs Modi sagt auch, welcher als Nächstes dran ist */
 function mixText(){$('suModes').querySelector('[data-v=mix] span').innerHTML=AC.MIX.name+(L&&L.mix?'<i class="kurz"> · jetzt</i> '+MODES[L.mode].name:'<i class="lang">: jede Runde ein anderer Modus</i>');}
 /* Extras der Welten (Sprungpilze, Mondtore …): Schalter neben den Welten und ein Satz, was es in der gewählten gibt */
 function setupSpec(){
   const on=!!P.special,x=$('suSpBtn'),s=AC.SPECIALS[P.world];AC.drawExtras(x.firstChild,on);x.lastChild.textContent=on?'Extras an':'Extras aus';x.classList.toggle('off',!on);x.setAttribute('aria-pressed',on);
-  $('suSpec').textContent=L&&MODES[L.mode].coop?'Im Bosskampf gibt es keine Extras.':!on?'Ohne Extras spielen sich alle Welten gleich.':s?s.tip:'Jede Welt hat etwas Eigenes, zum Beispiel Sprungpilze oder Mondtore.';
+  $('suSpec').textContent=roomMap()?'Ihr spielt auf der Karte „'+L.map.n+'“. Eine Welt antippen heißt: wieder Zufallskarten.':L&&MODES[L.mode].coop?'Im Bosskampf gibt es keine Extras.':!on?'Ohne Extras spielen sich alle Welten gleich.':s?s.tip:'Jede Welt hat etwas Eigenes, zum Beispiel Sprungpilze oder Mondtore.';
 }
 /* Bot-Stufe und „Freie Plätze: Bots / leer“ (nur im Raum) */
 function setupBots(){
@@ -682,6 +686,8 @@ $('worldBtn').onclick=openSetup;$('suOk').onclick=()=>{$('setup').classList.remo
 const MAP=AC.MAP,MAP_MODES=AC.MODE_KEYS.filter(AC.mapFits),NOBODY={id:-1,team:0,alive:false,x:-999,y:-999,type:'funke'};
 let mapMode='',mapsRoom=false;   // mapMode: in diesem Modus wurde zuletzt eine Karte angesehen, mapsRoom: Die Liste ist offen, um eine Karte für den Raum auszusuchen
 const mapModeNow=()=>mapMode||(MAP_MODES.includes(P.mode)?P.mode:'gems'),fixMap=c=>AC.MAPS.find(o=>o.c===c),ownMap=c=>P.maps.find(o=>o.c===c);
+/* Karte des Raums: {c,n} oder null. roomMap: die, auf der die nächste Runde wirklich läuft (nicht jeder Modus kennt eigene Karten) */
+const okMap=o=>{const m=o&&typeof o.c==='string'&&AC.mapFrom(o.c);return m?{c:o.c,n:AC.mapName(o.n)||'Karte'}:null;},roomMap=()=>L&&L.map&&AC.mapFits(L.mode)?L.map:null;
 const mapFull=()=>{if(P.maps.length<MAP.keep)return false;toast('Du hast schon '+MAP.keep+' Karten. Lösch erst eine.',3200);return true;};
 /* Freier Name: „Karte 3“, oder für eine Kopie „Pilzburg 2“ */
 function mapNewName(n){const b=n?n.replace(/ \d+$/,''):'Karte',used=P.maps.map(o=>o.n);for(let i=n?2:1;;i++){const x=[...b].slice(0,MAP.nameLen-1-String(i).length).join('').trim()+' '+i;if(!used.includes(x))return x;}}
@@ -732,9 +738,9 @@ let mw=null;
 function openMap(o,kind){
   mw={o,kind,m:AC.mapFrom(o.c)};if(!mw.m)return;const host=!!(L&&L.net.isHost),guest=!!L&&!host,own=kind==='own',s=AC.SPECIALS[mw.m.w],has=s.k==='fire'?mw.m.f:mw.m.c.some(v=>v>3);
   $('mwTtl').textContent=o.n;$('mwTtl').hidden=own&&!L;$('mwName').hidden=!own||!!L;$('mwName').value=o.n;
-  $('mwTxt').innerHTML='Welt: <b>'+worldName(mw.m.w)+'</b>'+(has?' · '+s.name:'')+'<br>'+(kind==='got'&&!guest?'Behalte die Karte, dann kannst du sie auch weiterbauen.'+(/android/i.test(navigator.userAgent)&&!window.Capacitor&&!standalone()?' In der App holst du sie über <b>Karten</b>, dann <b>Link einfügen</b>.':''):guest?'Diese Karte hat der Gastgeber ausgesucht.':'');
+  $('mwTxt').innerHTML='Welt: <b>'+worldName(mw.m.w)+'</b>'+(has?' · '+s.name:'')+'<br>'+(kind==='got'&&!guest?'Behalte die Karte, dann kannst du sie auch weiterbauen.'+(/android/i.test(navigator.userAgent)&&!window.Capacitor&&!standalone()?' In der App holst du sie über <b>Karten</b>, dann <b>Link einfügen</b>.':''):guest?'Darauf spielt ihr. '+(kind==='own'?'Du hast sie schon.':kind==='fix'?'Du findest sie bei den fertigen Karten.':'Behalte sie, dann kannst du sie auch weiterbauen.'):'');
   const vis=(id,on,txt)=>{const b=$(id);b.hidden=!on;if(txt)b.textContent=txt;return on;};
-  vis('mwPlay',!guest,host?'KARTE NEHMEN':'SPIELEN');
+  vis('mwPlay',!guest,host?'KARTE NEHMEN':'SPIELEN');vis('mwRoom',!L);$('mwPlay').classList.toggle('wide',host);
   const n=vis('mwKeep',kind==='got'||guest&&kind!=='own'&&kind!=='fix')+vis('mwEdit',!L&&kind!=='got',own?'BEARBEITEN':'KOPIE BAUEN')+vis('mwShare',!L&&kind!=='got')+vis('mwDel',!L&&own);
   $('mwBack').classList.toggle('wide',n%2===0);
   chooser($('mwModes'),MAP_MODES.map(k=>[k,MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),mapModeNow,k=>{mapMode=mw.mode=k;mwDraw();});
@@ -745,9 +751,10 @@ function mwDraw(){const c=$('mwCv'),p=mapShot(mw.m,mapModeNow(),24);c.width=p.wi
 function closeMap(){if(!mw)return;$('mapWin').classList.remove('on');mwName();mw=null;if(screen==='maps')renderMaps();}
 function mwName(){if(!mw||mw.kind!=='own'||$('mwName').hidden)return;const n=AC.mapName($('mwName').value);if(n&&n!==mw.o.n&&P.maps.includes(mw.o)){mw.o.n=n;save();}$('mwName').value=mw.o.n;}
 $('mwName').onchange=mwName;$('mwName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};$('mwBack').onclick=closeMap;
-$('mwPlay').onclick=()=>{const o=mw.o,mode=mapModeNow(),m={c:o.c,n:o.n};mwName();m.n=o.n;
+$('mwPlay').onclick=()=>{if(L&&!L.net.isHost)return closeMap();const o=mw.o,mode=mapModeNow(),m={c:o.c,n:o.n};mwName();m.n=o.n;
   if(L){L.map=m;if(!AC.mapFits(L.mode)||mw.mode&&mw.mode!==L.mode){L.mix=0;L.mode=mode;reteam();}broadcastLobby();closeMap();if(screen==='maps')back();else renderLobby();toast('Ihr spielt jetzt auf „'+m.n+'“.');return;}
   closeMap();tryFullscreen();startOffline({map:m,mode});};
+$('mwRoom').onclick=()=>{mwName();const o=mw.o;roomEv={mode:mapModeNow(),rule:P.rule,map:{c:o.c,n:o.n}};closeMap();show('friends');$('fStatus').textContent='Mach einen Raum auf, dann spielt ihr auf „'+o.n+'“.';};
 $('mwKeep').onclick=()=>{if(mapFull())return;const o={c:mw.o.c,n:mw.o.n};P.maps.unshift(o);save();if(screen==='maps')renderMaps();if(L){closeMap();toast('„'+o.n+'“ liegt jetzt bei deinen Karten.');return;}openMap(o,'own');toast('Behalten! Du findest sie unter Modus, dann Karten.',3200);};
 $('mwEdit').onclick=()=>{const o=mw.o,own=mw.kind==='own';if(!own&&mapFull())return;mwName();closeMap();openBuild(own?{e:o,c:o.c,n:o.n}:{c:o.c,n:mapNewName(o.n)});};
 const mapUrl=o=>APP_URL+'?name='+encodeURIComponent(o.n).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16))+'&karte='+o.c+(localTest?'&local=1':'');   // der Code steht hinten: Er besteht nur aus Buchstaben und Ziffern, daran schneidet kein Programm etwas ab
@@ -1418,7 +1425,7 @@ function renderLobby(){
   const list=$('plist');list.textContent='';list.classList.toggle('teams',!!MODES[m].teams&&!MODES[m].coop);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
-  $('lModeShort').textContent=[L.mix?AC.MIX.name:'',lr?ruleName(lr):'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras'].filter(Boolean).join(' · ');$('lChg').hidden=!host;$('lMode').disabled=!host;
+  $('lModeShort').textContent=[L.mix?AC.MIX.name:'',lr?ruleName(lr):'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',...roomMap()?[]:[th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras']].filter(Boolean).join(' · ');lobbyMap(host);$('lChg').hidden=!host;$('lMode').disabled=!host;
   const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
   for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
     if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
@@ -1430,8 +1437,15 @@ function renderLobby(){
   const humans=L.players.length,why=host?startBlock():'';$('lStart').disabled=!!why;
   $('lStatus').textContent=why||(host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':fill?'Freie Plätze bekommen Bots.':'Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
 }
+/* Zeile „Karte“: Der Gastgeber sucht hier eine aus, die anderen sehen sie sich an und können sie behalten */
+function lobbyMap(host){
+  const b=$('lMap'),o=roomMap(),c=$('lMapCv');b.hidden=!(o||host&&AC.mapFits(L.mode));if(b.hidden)return;
+  $('lMapName').textContent=o?o.n:'Zufallskarte';$('lMapSub').textContent=o?'Karte · '+worldName(AC.mapFrom(o.c).w):'Jede Runde eine andere';$('lMapGo').textContent=host?'ÄNDERN':'ANSEHEN';b.setAttribute('aria-label',(o?'Karte '+o.n:'Zufallskarte')+(host?', ändern':', ansehen'));
+  if(o)mapThumb(c,o.c);else{c.width=c.height=80;dice(c.getContext('2d'),40,40,25,-.2);}
+}
+$('lMap').onclick=()=>{if(!L)return;const o=roomMap();if(L.net.isHost)openMaps(true);else if(o)openMap(o,ownMap(o.c)?'own':fixMap(o.c)?'fix':'got');};
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,mp:L.map,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
 function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 /* Teams nur in Modi mit zwei Teams prüfen. In Showdown und Bosskampf bleiben sie gemerkt, damit danach wieder dieselben zusammenspielen */
@@ -1439,7 +1453,7 @@ function reteam(){if(!MODES[L.mode].teams||MODES[L.mode].coop)return;const c=[0,
   if(!L.fill&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
 
 let creating=false;
-/* again={code,mode,mix,rule,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
+/* again={code,mode,mix,rule,map,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
 async function createRoom(again){
   if(creating||L)return;creating=true;joining=null;P.name=cleanName($('fName').value);save();
   const st=t=>{$('fStatus').textContent=t;};let net=null,code=null,err='Kein freier Code gefunden. Versuch es nochmal.';
@@ -1452,12 +1466,12 @@ async function createRoom(again){
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
   const from=again||roomEv||P;roomEv=null;
-  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),team:0,host:true}],myPid:'host'};
+  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),team:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
   if(again)toast('Dein Raum ist wieder offen.');
 }
-const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,fill:L.fill,eq:L.eq,tally:L.tally,host:1,t:Date.now()});};
+const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally:L.tally,host:1,t:Date.now()});};
 function friendlyErr(e){const m=String(e&&e.message||e);if(/browser-incompatible|webrtc/i.test(m))return'Dein Browser unterstützt keine Direktverbindung.';
   if(/network|server/i.test(m))return'Keine Verbindung zum Vermittlungsserver. Bist du online?';return m;}
 /* Kennung dieses Geräts für die laufende Sitzung: Damit erkennt der Gastgeber jemanden wieder, der kurz rausgeflogen ist */
@@ -1593,7 +1607,7 @@ function hostLeave(pid,silent){
 }
 const tellWho=u=>{if(L)L.net.broadcast({t:'who',id:u.id,name:u.name,isBot:u.isBot,rk:u.rk});};   // Namensschild bei allen ändern
 function startMsg(w,u,how){
-  return{t:'start',how,you:u.id,mode:w.mode,ru:w.rule,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,map:Array.from(w.map),sp:w.spNet(),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
+  return{t:'start',how,you:u.id,mode:w.mode,ru:w.rule,MW:w.MW,MH:w.MH,theme:w.theme,mn:w.mapName,mc:w.own?AC.mapCode(w.own):undefined,map:Array.from(w.map),sp:w.spNet(),gs:w.gasStart,gd:w.gasDur,tm:+w.time.toFixed(2),
     roster:w.units.map(x=>({id:x.id,name:x.name,type:x.type,skin:x.skin,rk:x.rk,lv:x.lv,team:x.team,pid:x.pid,isBot:x.isBot,x:Math.round(x.x),y:Math.round(x.y)}))};
 }
 /* Jemand kommt mitten in der Runde: Er bekommt seine Figur zurück oder übernimmt einen Bot (im Team mit weniger echten Spielern) */
@@ -1618,10 +1632,10 @@ function hostStart(){
     players=[...humans,...bots(3-c[0],0,taken,usedB),...bots(3-c[1],1,taken,usedB)];}
   else{players=[...humans,...bots(6-humans.length,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=L.eq?1:AC.botLevel(lvl,mid);
-  const w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special,rule:pullRule(L.rule,mode)});
+  const map=roomMap(),w=new AC.World(mode,players,{lvl,theme:pickTheme(),special:!!P.special,rule:pullRule(L.rule,mode),map:map&&map.c,mn:map&&map.n});
   const uOf={};for(const u of w.units)if(u.pid&&u.pid!=='host'){uOf[u.pid]=u;u.tok=(L.players.find(p=>p.pid===u.pid)||{}).tok;u.lastRemote=4;}
   for(const pid in uOf)L.net.send(pid,startMsg(w,uOf[pid]));
-  beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,pendEv:[],pendTC:[],
+  beginGame(w,w.units.find(u=>u.pid==='host'),'host',{uOf,map,pendEv:[],pendTC:[],
     ...localActs(w)});
 }
 let frameT=performance.now();   // Zeitpunkt des aktuellen Bildes: Zeitstempel der Schnappschüsse
@@ -1774,7 +1788,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
@@ -1801,7 +1815,7 @@ function clientStart(m){
   const v=new AC.ClientView(m),me=v.me;
   for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
-  beginGame(v,me,'client',{q:0,
+  beginGame(v,me,'client',{q:0,map:okMap({c:m.mc,n:m.mn}),
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
       a=+a.toFixed(3);me.ang=a;me._kickT=performance.now()/1000;const n=v.act(carry?{kick:1}:{ammo:1});send('f',n,a,x,y);
       if(carry){v.predictKick(a,false);Audio.play('kick',1);return;}

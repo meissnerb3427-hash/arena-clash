@@ -594,34 +594,36 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .pl .n{font-size:19px}
 .pl .s{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
 .pl.empty{opacity:.45}
-#lMode{align-self:center;max-width:100%}#lMode:disabled{cursor:default;opacity:1}.chg{margin-left:8px;flex:none;font:800 12px/1 system-ui;color:var(--ink);background:var(--y);border-radius:8px;padding:6px 8px}.chg[hidden]{display:none}
+.lmr{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#lMap[hidden]{display:none}#lMapCv{object-fit:cover;object-position:50% 22%;border-radius:8px}
+#lMode,#lMap{align-self:center;max-width:100%}#lMode:disabled{cursor:default;opacity:1}.chg{margin-left:8px;flex:none;font:800 12px/1 system-ui;color:var(--ink);background:var(--y);border-radius:8px;padding:6px 8px}.chg[hidden]{display:none}
 .lbtns{justify-content:center;flex-wrap:wrap}.lbtns i{font-style:normal}#lMix{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}
 #lStart{position:sticky;bottom:0;z-index:2}#lStart:disabled{filter:grayscale(1) brightness(.75)}   /* passt doch einmal nicht alles hinein, bleibt START trotzdem sichtbar */
 /* Handys: Spieler in zwei Spalten (Teams: links Blau, rechts Rot), kurze Knöpfe, damit alles ohne Scrollen passt */
 @media (max-width:560px),(max-height:500px){
   .lob{gap:8px}.codebox{gap:7px}.codebox .sub{display:none}.codebox .c{font-size:32px;line-height:1.05;letter-spacing:5px;padding:4px 10px 3px 14px;text-shadow:0 3px 0 #7a4a00;text-align:center}
   .codebox .c::before{content:'RAUM-CODE';display:block;font:800 9px/1 system-ui;letter-spacing:.6px;color:#fff;opacity:.75;text-shadow:none}
-  #lMode{width:100%;min-height:50px;padding:5px 12px;font-size:20px}#lMode .chg{margin-left:auto}#lModeIcon{width:36px;height:36px}
+  .lmr{gap:7px}#lMode,#lMap{width:100%;min-height:50px;padding:5px 12px;font-size:20px}#lMode .chg,#lMap .chg{margin-left:auto}#lModeIcon,#lMapCv{width:36px;height:36px}#lMap{min-height:46px;padding:3px 12px;font-size:18px}#lMap small{font-size:11.5px}
   .plist{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.plist.teams{grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}
   .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 7px;padding:4px 7px 4px 5px;border-left-width:5px;border-radius:11px;min-height:44px}.pl.empty{display:flex;font-size:14px;min-height:0;padding:7px 9px}
   .pl canvas.pic{grid-row:1/3;width:33px;height:33px}.pl>div{display:contents}.pl .n{grid-column:2/4;font-size:16px}.pl .s{grid-column:2;font-size:11px}.pl .n,.pl .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pl{position:relative}.pl .pe{grid-column:3;grid-row:2}.pl .pe .rb{position:absolute;left:1px;bottom:1px;width:20px!important;height:20px!important}.rw{font-size:13px;gap:2px}.rw svg{width:13px;height:13px}
   .lbtns{gap:7px;flex-wrap:nowrap}.lbtns i{display:none}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:5px 8px}.lbtns #lMix{flex:0 0 48px}#lStart{font-size:28px;padding:6px 20px}#lStatus{font-size:12px;min-height:0}
 }
-@media (max-width:359px),(max-height:500px) and (max-width:640px){.codebox .c{font-size:28px;letter-spacing:3px;padding:4px 8px 3px 11px}.codebox .btn{font-size:16px;padding:5px 11px}.lbtns{gap:5px}.lbtns .btn{font-size:14px;padding:5px 6px}.lbtns #lMix{flex-basis:44px}#lMode{gap:8px;padding:5px 9px}#lMode .chg{font-size:11px;padding:6px;margin-left:auto}}
-@media (max-height:500px) and (max-width:640px){#copyCode{font-size:14px;padding:5px 8px}#lModeIcon{width:30px;height:30px}#lMode small{font-size:11px}}
+@media (max-width:359px),(max-height:500px) and (max-width:640px){.codebox .c{font-size:28px;letter-spacing:3px;padding:4px 8px 3px 11px}.codebox .btn{font-size:16px;padding:5px 11px}.lbtns{gap:5px}.lbtns .btn{font-size:14px;padding:5px 6px}.lbtns #lMix{flex-basis:44px}#lMode,#lMap{gap:8px;padding:5px 9px}#lMap{padding:3px 9px;min-height:44px}#lMode .chg,#lMap .chg{font-size:11px;padding:6px;margin-left:auto}}
+@media (max-height:500px) and (max-width:640px){#copyCode{font-size:14px;padding:5px 8px}#lModeIcon,#lMapCv{width:30px;height:30px}#lMode small,#lMap small{font-size:11px}#lMap{font-size:17px}}
 /* Handy hoch mit etwas mehr Platz: größere Karten */
 @media (max-width:560px) and (min-height:620px){.lob{gap:12px}.pl{min-height:54px;font-size:15px}.pl canvas.pic{width:41px;height:41px}.pl .n{font-size:17px}.pl .s{font-size:12px}.pl.empty{padding:12px 10px}.pl .pe .rb{width:23px!important;height:23px!important}#lStart{font-size:32px;padding:9px 20px}#lStatus{font-size:13px}}
 /* Handy quer: links Code, Modus und START, rechts die Spieler */
 @media (max-height:500px) and (min-width:521px){
   .lob{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 14px;align-items:center}
-  .codebox{grid-column:1;grid-row:1}#lMode{grid-column:1;grid-row:2}#lStart{grid-column:1;grid-row:3}#lStatus{grid-column:1;grid-row:4}.plist{grid-column:2;grid-row:1/3}.lbtns{grid-column:2;grid-row:3/5;align-self:start}
+  .lmr{display:contents}.codebox{grid-column:1;grid-row:1}#lMode{grid-column:1;grid-row:2}#lStart{grid-column:1;grid-row:3}#lStatus{grid-column:1;grid-row:4}.plist{grid-column:2;grid-row:1/3}.lbtns{grid-column:2;grid-row:3;align-self:start}#lMap{grid-column:2;grid-row:4}
 }
 </style>
 <div id="lobby" class="scr">
   <div class="lob">
     <div class="codebox"><span class="sub">Raum-Code</span><span class="c" id="lCode">-----</span><button class="btn sm gray" id="copyCode">KOPIEREN</button><button class="btn sm green" id="inviteBtn">FREUNDE EINLADEN</button></div>
-    <button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span><b class="chg" id="lChg">ÄNDERN</b></button>
+    <div class="lmr"><button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span><b class="chg" id="lChg">ÄNDERN</b></button>
+    <button class="modebtn" id="lMap" hidden><canvas id="lMapCv" width="80" height="80"></canvas><span><span id="lMapName"></span><small id="lMapSub"></small></span><b class="chg" id="lMapGo"></b></button></div>
     <div class="plist" id="plist"></div>
     <div class="row lbtns">
       <button class="btn purple sm" id="lBrawler">BRAWLER<i> WECHSELN</i></button>
@@ -870,7 +872,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <h2 id="mwTtl"></h2><input type="text" id="mwName" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Name der Karte">
   <div class="sub" id="mwTxt"></div>
   <div class="gb" id="mwModes" role="group" aria-label="Modus"></div>
-  <div class="mwb"><button class="btn wide" id="mwPlay"></button><button class="btn green" id="mwKeep">BEHALTEN</button><button class="btn blue" id="mwEdit"></button><button class="btn green" id="mwShare">TEILEN</button><button class="btn red" id="mwDel">LÖSCHEN</button><button class="btn gray" id="mwBack">ZURÜCK</button></div>
+  <div class="mwb"><button class="btn" id="mwPlay"></button><button class="btn blue" id="mwRoom">MIT FREUNDEN</button><button class="btn green" id="mwKeep">BEHALTEN</button><button class="btn purple" id="mwEdit"></button><button class="btn green" id="mwShare">TEILEN</button><button class="btn red" id="mwDel">LÖSCHEN</button><button class="btn gray" id="mwBack">ZURÜCK</button></div>
 </div></div>
 <div class="modal" id="bdSet"><div class="box">
   <h2>Karte einstellen</h2>
