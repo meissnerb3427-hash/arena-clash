@@ -25,6 +25,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-24 Arena Clash v4.0 – Level, Truhen, neue Brawler.md
 - 2026-12-24 Arena Clash v4.1 – Spielstand mitnehmen.md
 - 2026-12-30 Arena Clash v4.2 – Event des Tages, Spaßregeln.md
+- 2026-12-30 Arena Clash v4.3 – Karten-Baukasten.md
 
 ## Schon im Vault
 - (noch keine)

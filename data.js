@@ -3,10 +3,11 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 7;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '4.2.1';
+AC.VERSION = '4.3.0';
 AC.T = 48;
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
+  {v:'4.3', t:['Bau deine eigenen Karten! Tipp bei Spielmodus auf Karten und setz Mauern, Büsche, Wasser und Sprungpilze.','Mit TESTEN spielst du sofort auf deiner Karte. Testrunden kosten keine Trophäen.','Schick deine Karte als Link an Freunde, oder spielt im Raum gemeinsam darauf.','Hast du einen Link bekommen? In der App holst du die Karte mit LINK EINFÜGEN.','Sechs fertige Karten sind schon dabei. Du triffst sie ab und zu auch in normalen Runden.']},
   {v:'4.2', t:['Neu: das Event des Tages. Jeden Tag gibt es eine andere verrückte Runde, und der erste Sieg bringt dir eine Truhe.','Zehn Spaßregeln: Riesen, Winzlinge, Turbo, Flummi, Vampire, Im Dunkeln und mehr.','Die Regeln gibt es auch für deine eigenen Runden: auf der Seite Spielmodus oben rechts.','Mit Freunden suchst du sie bei Runde einstellen aus, oder ihr spielt zusammen das Event.','Der Startbildschirm ist auf Handys und Tablets aufgeräumter, und deine Figur ist größer.']},
   {v:'4.1', t:['Neues Handy? Mit Einstellungen, Spielstand umziehen nimmst du deinen ganzen Fortschritt mit.','Das geht auch vom Browser in die Android-App. Du brauchst nur einen Code mit vier Zeichen.','Bei den Brawlern siehst du jetzt auf jeder Karte, wie viele Trophäen du mit ihm hast.','Auf Tablets und kleinen Handys ist bei den Brawlern nichts mehr abgeschnitten.','Ab Januar gibt es zwei neue Tagesaufgaben: Sammle Schlüssel und besiege fünf Gegner in einer Runde.']},
   {v:'4.0', t:['Truhen! Jede Runde bringt Schlüssel, zehn sind eine Truhe mit Münzen, XP und mit Glück einem neuen Brawler.','Jeder Brawler hat jetzt ein Level von 1 bis 10. Mit XP und Münzen machst du ihn stärker.','Sechs neue Brawler: Hein, Buddel, Kiwi, Buh, Kasimir und Plopp. Damit sind es 22.','Neue Brawler gibt es für Trophäen, für Aufgaben oder aus Truhen. Was du erspielt hast, bleibt deins.','Die Bots werden mit deinen Trophäen stärker. Von Hand einstellen geht weiter.']},

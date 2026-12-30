@@ -1,7 +1,7 @@
 // Spieltest wie ein Mensch am PC: Menü per Klick, dann eine ganze Runde mit echter Tastatur (WASD) und Maus (zielen, klicken).
 // Ein „Gehirn“ liest nur den Spielzustand (so wie ein Mensch den Bildschirm) und entscheidet, wohin gelaufen und geschossen wird.
 // Aufruf: node tests/playtest.mjs <modus> <brawler> <breite> <höhe> <botstufe> <name>   z. B.  node tests/playtest.mjs gems mira 1024 600 5 laptop
-// Optionen (Umgebungsvariablen): VIDEO=1 (Video aufnehmen), HOLD=1 (Maustaste halten = Dauerfeuer), SUPKEY=right (Super per Rechtsklick), WELT=night (Welt festlegen: meadow, desert, snow, autumn, night, volcano), REGEL=turbo (Spaßregel aus AC.RULES, geht auch mit GAST)
+// Optionen (Umgebungsvariablen): VIDEO=1 (Video aufnehmen), HOLD=1 (Maustaste halten = Dauerfeuer), SUPKEY=right (Super per Rechtsklick), WELT=night (Welt festlegen: meadow, desert, snow, autumn, night, volcano), REGEL=turbo (Spaßregel aus AC.RULES, geht auch mit GAST), KARTE=1 (fertige Karte 1 bis 6 oder der Code einer eigenen)
 // Ergebnis: test-output/playtest/<name>-<modus>-<brawler>/ mit log.txt, Bildern (Start, Spiel, besiegt, Ergebnis) und ggf. stuck-N.png
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -63,7 +63,12 @@ log('Menü:', JSON.stringify(homeInfo));
 await pg.evaluate(() => { const f = window.__ptf = { n: 0, slow: 0, worst: 0, last: performance.now(), sum: 0 };
   const tick = t => { const d = t - f.last; f.last = t; if (d < 1000) { f.n++; f.sum += d; if (d > 50) f.slow++; if (d > f.worst) f.worst = d; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
 const t0 = Date.now();
-if (GAST) await alsGast(); else await pg.click('#playBtn');
+const KARTE = process.env.KARTE;
+if (GAST) await alsGast(); else if (KARTE) {   // auf einer Karte aus dem Baukasten: 1 bis 6 = fertige Karte, sonst der Code einer eigenen. Der Weg führt durch das Menü
+  if (!/^[1-6]$/.test(KARTE)) await pg.evaluate(c => window.__ac.setP({ maps: [{ c, n: 'Eigene Karte' }] }), KARTE);
+  await pg.click('#toModes'); await pg.waitForTimeout(250); await pg.click('.mc2 .mc:last-child'); await pg.waitForTimeout(400); await pg.screenshot({ path: OUT + '05-karten.png' });
+  const f = pg.locator(/^[1-6]$/.test(KARTE) ? `#mpFix .mapc:nth-child(${KARTE})` : '#mpOwn .mapc:nth-child(2)'); await f.scrollIntoViewIfNeeded(); await f.click(); await pg.waitForTimeout(250); await pg.click(`#mwModes [data-v=${mode}]`); await pg.screenshot({ path: OUT + '06-karte.png' }); await pg.click('#mwPlay');
+} else await pg.click('#playBtn');
 await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view, null, { timeout: 5000 });
 log('Spielstart nach', Date.now() - t0, 'ms');
 

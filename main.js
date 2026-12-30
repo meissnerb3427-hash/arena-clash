@@ -1109,7 +1109,7 @@ let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
 const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0,evDay:AC.dayOf()},extra);const ru=AC.RULES[view.rule];   // evDay: Für das Tages-Event zählt der Tag, an dem die Runde begann
-  fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
+  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt

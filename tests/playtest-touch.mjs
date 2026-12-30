@@ -1,7 +1,7 @@
 // Handy-Spieltest mit echten Touch-Gesten (CDP Input.dispatchTouchEvent): Menü per Tippen, linker Daumen = laufen,
 // rechter Daumen = ziehen und loslassen (Schuss), kurz tippen = Auto-Ziel, Stern-Knopf ziehen = Super.
 // Aufruf: node tests/playtest-touch.mjs <modus> <brawler> "<gerät>" <botstufe> <name>   z. B.  node tests/playtest-touch.mjs gems junkie "Pixel 7 landscape" 4 handy
-// Geräte: Namen aus Playwright (z. B. "iPhone SE landscape", "Pixel 7"). Optionen: VIDEO=1, CPU=4 (Prozessor 4× bremsen, prüft den Sparmodus), REGEL=turbo (Spaßregel aus AC.RULES)
+// Geräte: Namen aus Playwright (z. B. "iPhone SE landscape", "Pixel 7"). Optionen: VIDEO=1, CPU=4 (Prozessor 4× bremsen, prüft den Sparmodus), REGEL=turbo (Spaßregel aus AC.RULES), KARTE=1 (fertige Karte 1 bis 6 oder der Code einer eigenen)
 // Ergebnis: test-output/playtest/<name>-<modus>-<brawler>/ mit log.txt und Bildern
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -78,7 +78,12 @@ await pg.evaluate(() => { const f = window.__ptf = { n: 0, slow: 0, worst: 0, la
   const tick = t => { const d = t - f.last; f.last = t; if (d < 1000) { f.n++; f.sum += d; if (d > 50) f.slow++; if (d > f.worst) f.worst = d; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
 if (process.env.CPU) { const c0 = await ctx.newCDPSession(pg); await c0.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); log('CPU gebremst x' + process.env.CPU); }
 const t0 = Date.now();
-if (GAST) await alsGast(); else await pg.tap('#playBtn');
+const KARTE = process.env.KARTE;
+if (GAST) await alsGast(); else if (KARTE) {   // auf einer Karte aus dem Baukasten: 1 bis 6 = fertige Karte, sonst der Code einer eigenen. Der Weg führt durch das Menü
+  if (!/^[1-6]$/.test(KARTE)) await pg.evaluate(c => window.__ac.setP({ maps: [{ c, n: 'Eigene Karte' }] }), KARTE);
+  await pg.tap('#toModes'); await pg.waitForTimeout(250); await pg.tap('.mc2 .mc:last-child'); await pg.waitForTimeout(400); await pg.screenshot({ path: OUT + '05-karten.png' });
+  const f = pg.locator(/^[1-6]$/.test(KARTE) ? `#mpFix .mapc:nth-child(${KARTE})` : '#mpOwn .mapc:nth-child(2)'); await f.scrollIntoViewIfNeeded(); await f.tap(); await pg.waitForTimeout(250); await pg.tap(`#mwModes [data-v=${mode}]`); await pg.screenshot({ path: OUT + '06-karte.png' }); await pg.tap('#mwPlay');
+} else await pg.tap('#playBtn');
 await pg.waitForFunction(() => window.__ac.S && window.__ac.S.view, null, { timeout: 8000 });
 log('Spielstart nach', Date.now() - t0, 'ms');
 setTimeout(async () => { try { log('Nach 20 s: lowFx', await pg.evaluate(() => !!AC.lowFx), 'Zoom', await pg.evaluate(() => +window.__ac.cam.scale.toFixed(3)), 'sichtbar', await pg.evaluate(() => Math.round(innerWidth / window.__ac.cam.scale) + '×' + Math.round(innerHeight / window.__ac.cam.scale) + ' Weltpixel')); } catch (e) {} }, 20000);
