@@ -19,7 +19,7 @@ Eigene Karten sind das, was man Freunden am liebsten zeigt: „Komm, spiel mal a
 - *AUSWÜRFELN* macht einen Vorschlag, den man weiterbauen kann.
 - *TEILEN* schickt einen Link. Wer ihn öffnet, sieht die Karte, kann sie spielen, behalten und weiterbauen. In der App: *LINK EINFÜGEN*, da reicht die ganze kopierte Nachricht.
 - *MIT FREUNDEN* macht einen Raum auf, in dem alle auf dieser Karte spielen.
-- Sechs fertige Karten sind dabei: Pilzburg, Pulvermühle, Zugefrorener See, Laubsturm, Mondhof, Lavakessel. Jede vierte zufällige Runde läuft auf einer davon.
+- Sechs fertige Karten sind dabei: Pilzburg, Pulvermühle, Eissee, Laubsturm, Mondhof, Lavakessel. Jede vierte zufällige Runde läuft auf einer davon.
 
 ## Wichtige Entscheidungen
 - **Spiegeln statt frei bauen.** Frei gebaute Karten wären fast immer unfair. So muss niemand darauf achten, und es ist nur ein Viertel der Arbeit.
