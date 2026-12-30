@@ -10,7 +10,7 @@ const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
    Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,maps:[],games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
   settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
 /* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
 function adopt(o){
@@ -19,7 +19,7 @@ P=o&&typeof o==='object'?o:null;
 if(P&&P.coins==null)P.coins=AC.COINS.start+Math.min(400,(P.wins||0)*15+(P.games||0)*5);
 P=Object.assign(defaults(),P||{});P.settings=Object.assign(defaults().settings,P.settings||{});
 P.settings.lvl=clamp(Math.round(P.settings.lvl)||0,0,10);delete P.settings.diff;
-if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.THEME_KEYS.includes(P.world))P.world='';if(!AC.isRule(P.rule)&&P.rule!=='*')P.rule='';   // world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0). rule: Spaßregel für die eigenen Runden, '' = keine, '*' = jede Runde eine andere. ev: Stand der Tages-Events (AC.eventWin)
+if(!BR[P.sel])P.sel='funke';if(!AC.MODE_KEYS.includes(P.mode))P.mode='showdown';if(!Array.isArray(P.bag))P.bag=[];if(!AC.THEME_KEYS.includes(P.world))P.world='';if(!AC.isRule(P.rule)&&P.rule!=='*')P.rule='';P.maps=AC.cleanMaps(P.maps);   // maps: eigene Karten (maps.js). world: ausgesuchte Welt, '' = Zufall. special: Extras der Welten an (1) oder aus (0). rule: Spaßregel für die eigenen Runden, '' = keine, '*' = jede Runde eine andere. ev: Stand der Tages-Events (AC.eventWin)
 P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.skin={};if(!Array.isArray(P.gifts))P.gifts=[];
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
 if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen (v4.0): Alte Spielstände behalten ihre Brawler, und die Bots passen sich ab jetzt von selbst an
@@ -37,7 +37,7 @@ const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-
 const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro'),GIFT=ICON('gift').replace('ci"','ci gi"');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 /* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
-addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes'].includes(screen))show(screen,false);});
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes','maps'].includes(screen))show(screen,false);});
 const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;};applySettings();
 const isUnlocked=k=>AC.owns(P,k);
 const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
@@ -45,13 +45,14 @@ const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spi
 let touchMode=!!window.Capacitor||matchMedia('(pointer:coarse)').matches,rotDismissed=false;
 /* ================= UI-Helfer ================= */
 let screen='home';const navStack=[];
-const MENU_SCREENS=['home','brawlers','modes','friends','lobby','stats','chests'];   // hier läuft die Menü-Musik
+const MENU_SCREENS=['home','brawlers','modes','friends','lobby','stats','chests','maps','build'];   // hier läuft die Menü-Musik
 function show(id,push=true){
   if(push&&screen&&screen!==id&&screen!=='game')navStack.push(screen);
+  if(bd&&id!=='build'&&id!=='game')bdEnd();
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   if(id!=='friends')joining=null;if(id==='home')roomEv=null;
   screen=id;$('toast').classList.toggle('up',toastUp(id));$('pauseBtn').style.display=$('emoBtn').style.display=id==='game'?'grid':'none';if(id!=='game'){emoPanel(false);document.body.classList.remove('training','tutor');}
-  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='chests')renderChests();if(id==='modes')renderModes();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
+  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='chests')renderChests();if(id==='modes')renderModes();if(id==='maps')renderMaps();if(id==='build')bdShow();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
   if(id==='friends'){$('fName').value=P.name;$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
   if(MENU_SCREENS.includes(id))Music.play('menu');if(id!=='game')Music.duck(false);
   checkRotate();guard();
@@ -73,7 +74,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('
   for(const m of all)m.firstElementChild.tabIndex=-1;
   const ob=new MutationObserver(()=>{const m=all.filter(x=>x.classList.contains('on')).pop()||null;if(m===top)return;
     const a=document.activeElement,tippt=!!m&&a.tagName==='INPUT'&&m.contains(a);if(m&&!top)from=tippt?null:a;top=m;guard();for(const x of all)x.inert=!!m&&x!==m;$('toast').classList.toggle('up',toastUp(screen));behind().forEach(e=>e.inert=!!m);
-    if(tippt)return;if(m){const b=m.id==='settings'?null:[...m.querySelectorAll('.btn')].find(x=>!x.hidden&&!x.disabled&&x.style.display!=='none'&&!x.classList.contains('red'));(b||m.firstElementChild).focus({preventScroll:true});}
+    if(tippt)return;if(m){const b=m.id==='settings'?null:m.querySelector('[data-zuerst]')||[...m.querySelectorAll('.btn')].find(x=>!x.hidden&&!x.disabled&&x.style.display!=='none'&&!x.classList.contains('red'));(b||m.firstElementChild).focus({preventScroll:true});}
     else if(from&&from.isConnected&&from.offsetParent)from.focus({preventScroll:true});});
   for(const m of all)ob.observe(m,{attributes:true,attributeFilter:['class']});}
 
@@ -91,9 +92,10 @@ function dice(g,x,y,r,tilt){
   g.save();g.translate(x,y);g.rotate(tilt);g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=Math.max(3,r*.2);g.beginPath();g.roundRect(-r,-r,r*2,r*2,r*.42);g.stroke();g.fill();
   g.fillStyle='#120a33';for(const[a,b]of[[0,0],[-1,-1],[1,1],[-1,1],[1,-1]]){g.beginPath();g.arc(a*r*.52,b*r*.52,r*.2,0,7);g.fill();}g.restore();
 }
+const MAPCARD={name:'Karten',short:'Selbst bauen',color:'#e0662f'};   // kein Modus, teilt sich auf der Modus-Seite ein Feld mit dem Trainingsplatz
 function modeIcon(cv,mode,mix,rule){
   const g=cv.getContext('2d'),w=cv.width;g.clearRect(0,0,w,w);g.save();g.translate(w/2,w/2);const s=w/80;g.scale(s,s);
-  g.fillStyle=(mode==='mix'?AC.MIX:MODES[mode]).color;g.beginPath();g.arc(0,0,36,0,7);g.fill();g.strokeStyle='#120a33';g.lineWidth=4;g.stroke();
+  g.fillStyle=(mode==='mix'?AC.MIX:mode==='maps'?MAPCARD:MODES[mode]).color;g.beginPath();g.arc(0,0,36,0,7);g.fill();g.strokeStyle='#120a33';g.lineWidth=4;g.stroke();
   if(mode==='showdown'){g.fillStyle='#fff';g.beginPath();g.arc(0,-4,18,0,7);g.fill();g.fillRect(-10,8,20,10);g.fillStyle='#1a0f3a';g.beginPath();g.arc(-7,-4,5,0,7);g.arc(7,-4,5,0,7);g.fill();g.fillRect(-6,12,3,6);g.fillRect(3,12,3,6);}
   else if(mode==='gems'){g.fillStyle='#fff';g.beginPath();g.moveTo(0,-22);g.lineTo(16,-6);g.lineTo(0,22);g.lineTo(-16,-6);g.closePath();g.fill();g.fillStyle='#e2c4ff';g.beginPath();g.moveTo(0,-22);g.lineTo(16,-6);g.lineTo(0,-6);g.closePath();g.fill();}
   else if(mode==='bounty'){g.fillStyle='#fff';AC.star(g,0,0,22);g.fill();}
@@ -102,6 +104,7 @@ function modeIcon(cv,mode,mix,rule){
   else if(mode==='training'){for(const[r,c]of[[24,'#fff'],[17.5,'#e8402f'],[11,'#fff'],[5,'#e8402f']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();}
   else if(mode==='boss'){g.save();g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});g.restore();}
   else if(mode==='mix')dice(g,0,0,17,-.22);
+  else if(mode==='maps'){g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.roundRect(-21,-21,42,42,6);g.fill();g.stroke();for(const[a,b,c]of['102','023','310'].flatMap((r,y)=>[...r].map((v,x)=>[x,y,+v]))){if(!c)continue;g.fillStyle=['','#8d6bd8','#3fae4a','#46b4ff'][c];g.fillRect(-18+a*12.4,-18+b*12.4,11.2,11.2);}}
   else{g.save();g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);g.restore();}
   if(mix)dice(g,26,26,11,.2);if(rule)AC.drawRule(g,rule,-25,25,15);
   g.restore();
@@ -130,6 +133,8 @@ function drawShowcase(dt){
   showT+=dt;menuT+=dt;if(demoOn()){demoTick(dt);return;}   // hinter einem Fenster mit Vorschau steht alles still
   if(screen==='home'){const cv=$('show');if(cv)animPortrait(cv,P.sel,showT,{ring:1,skin:mySkin(P.sel),win:menuT<nyCheer});if(SEASON==='xmas')drawSky(dt);}
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
+  else if(screen==='maps')mapStep();
+  else if(screen==='build')bdTick(dt);
   else if(screen==='result'&&resultAnim){animPortrait($('rCv'),resultAnim.type,menuT,resultAnim);if(resultAnim.win)winSky(dt);}
   if(isOn('gift'))drawGift($('giftCv'),menuT-giftT);
   if(op&&isOn('open')&&!(op.done&&isOn('hero')))drawOpen(dt);   // hinter dem Fenster „Neuer Brawler“ steht das Bild still, das spart auf schwachen Handys viel
@@ -624,16 +629,18 @@ function wayBtn(k){
 const nextMode=last=>{const k=AC.drawMode(P.bag,last);save();return k;};
 function renderModes(){
   const g=$('mgrid');g.textContent='';worldBtn();
-  for(const k of[...AC.MODE_KEYS,'mix','training']){const m=k==='mix'?AC.MIX:MODES[k],d=document.createElement('div');d.className='mc'+(k===(P.mix?'mix':P.mode)?' sel':'');d.tabIndex=0;
+  const two=elm('div','mc2');
+  for(const k of[...AC.MODE_KEYS,'mix','training','maps']){const m=k==='mix'?AC.MIX:k==='maps'?MAPCARD:MODES[k],half=k==='training'||k==='maps',d=document.createElement('div');d.className='mc'+(k===(P.mix?'mix':P.mode)?' sel':'');d.tabIndex=0;
     d.style.background=`linear-gradient(${m.color},${m.color}aa 60%,#2a1d63)`;
     const cv=document.createElement('canvas');cv.width=180;cv.height=180;d.append(cv);modeIcon(cv,k);
-    const n=document.createElement('div');n.className='n';n.textContent=m.name;const s=document.createElement('div');s.className='s';s.textContent=m.short;
-    if((k==='boss'||k==='training'||k==='mix')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.classList.add('neu');d.append(w);}
-    const p=document.createElement('p'),top=k==='boss'?Math.max(0,...Object.keys(P.boss||{}).map(Number)):0;p.textContent=m.desc+(top?' Geschafft bis Stufe '+top+'.':'');d.append(n,s,p);
+    const n=document.createElement('div');n.className='n';n.textContent=k==='training'?'Training':m.name;const s=document.createElement('div');s.className='s';s.textContent=k==='training'?'In Ruhe üben':m.short;
+    if((k==='boss'||half||k==='mix')&&!P.seen['m_'+k]){const w=document.createElement('span');w.className='new';w.textContent='NEU';d.classList.add('neu');d.append(w);}
+    const p=document.createElement('p'),top=k==='boss'?Math.max(0,...Object.keys(P.boss||{}).map(Number)):0;p.textContent=m.desc+(top?' Geschafft bis Stufe '+top+'.':'');d.append(n,s);if(!half)d.append(p);
     d.setAttribute('role','button');d.setAttribute('aria-label',m.name+': '+m.short);
-    d.onclick=()=>{if(k==='training'){tryFullscreen();startTraining();return;}
+    d.onclick=()=>{if(k==='training'){tryFullscreen();startTraining();return;}if(k==='maps'){openMaps();return;}
       if(k==='mix'){P.mode=nextMode(P.mode);P.mix=P.seen.m_mix=1;}else{P.mode=k;P.mix=0;}
-      save();back();};g.append(d);}
+      save();back();};(half?two:g).append(d);}
+  g.append(two);
 }
 
 /* ================= Welt aussuchen, im Raum auch Modus, Bot-Stufe und freie Plätze ================= */
@@ -668,6 +675,240 @@ function setupBots(){
   $('suNote').textContent=L.fill?'':MODES[L.mode].coop?'Nur ihr gegen den Boss.':'Nur echte Spieler, zum Beispiel für ein Duell 1 gegen 1.';
 }
 $('worldBtn').onclick=openSetup;$('suOk').onclick=()=>{$('setup').classList.remove('on');if(screen==='modes')worldBtn();if(screen==='lobby')renderLobby();};
+
+/* ================= Karten =================
+   Eigene Karten bauen, ansehen, teilen und spielen. Woraus eine Karte besteht, wie ihr Code aussieht und was das Spiel daraus macht: maps.js.
+   P.maps = [{c: Code, n: Name}], die neueste zuerst. Es gibt sie in den vier Team-Modi (AC.mapFits), im Raum liegt die ausgesuchte in L.map */
+const MAP=AC.MAP,MAP_MODES=AC.MODE_KEYS.filter(AC.mapFits),NOBODY={id:-1,team:0,alive:false,x:-999,y:-999,type:'funke'};
+let mapMode='',mapsRoom=false;   // mapMode: in diesem Modus wurde zuletzt eine Karte angesehen, mapsRoom: Die Liste ist offen, um eine Karte für den Raum auszusuchen
+const mapModeNow=()=>mapMode||(MAP_MODES.includes(P.mode)?P.mode:'gems'),fixMap=c=>AC.MAPS.find(o=>o.c===c),ownMap=c=>P.maps.find(o=>o.c===c);
+const mapFull=()=>{if(P.maps.length<MAP.keep)return false;toast('Du hast schon '+MAP.keep+' Karten. Lösch erst eine.',3200);return true;};
+/* Freier Name: „Karte 3“, oder für eine Kopie „Pilzburg 2“ */
+function mapNewName(n){const b=n?n.replace(/ \d+$/,''):'Karte',used=P.maps.map(o=>o.n);for(let i=n?2:1;;i++){const x=[...b].slice(0,MAP.nameLen-1-String(i).length).join('').trim()+' '+i;if(!used.includes(x))return x;}}
+
+/* ----- Bilder der Karten: vom Zeichner des Spiels, damit eine Karte im Menü genauso aussieht wie in der Runde ----- */
+let mapR=null,mapWait=[];const mapPics=new Map();
+/* px = Bildpunkte je Feld. Die Zeichenfläche gehört allen: sofort weitermalen */
+function mapShot(m,mode,px){
+  if(!mapR){mapR=new AC.Renderer(elm('canvas'));mapR.dpr=1;mapR.raw=1;}
+  const w=new AC.World(mode,[],{map:m}),c=mapR.cv;c.width=MAP.MW*px;c.height=MAP.MH*px;
+  if(mapR.key!==w.theme){mapR.key=w.theme;mapR.setMap(w);}else{mapR.v=w;mapR.floor();}   // dieselbe Welt: Boden und Mauern sind schon gemalt
+  mapR.draw(w,NOBODY,new AC.FX(),{x:w.MW*T/2,y:w.MH*T/2,scale:px/T},null,1);return c;
+}
+/* Kleines Bild in der Liste. Neue entstehen nacheinander, höchstens eins je Bild (mapStep), damit das Blättern nicht hängt */
+function mapThumb(cv,c){
+  cv.width=MAP.MW*9;cv.height=MAP.MH*9;const p=mapPics.get(c);if(p)cv.getContext('2d').drawImage(p,0,0);else mapWait.push([cv,c]);
+}
+function mapStep(){
+  const n=mapWait.shift();if(!n)return;const[cv,c]=n,m=AC.mapFrom(c);if(!m||!cv.isConnected)return;
+  if(!mapPics.has(c)){const p=elm('canvas'),g=p.getContext('2d');p.width=cv.width;p.height=cv.height;g.imageSmoothingQuality='high';g.drawImage(mapShot(m,'bounty',18),0,0,p.width,p.height);if(mapPics.size>70)mapPics.delete(mapPics.keys().next().value);mapPics.set(c,p);}
+  cv.getContext('2d').drawImage(mapPics.get(c),0,0);
+}
+
+/* ----- Liste ----- */
+function openMaps(room){mapsRoom=!!room;if(!P.seen.m_maps){P.seen.m_maps=1;save();}show('maps');$('mpLists').scrollTop=0;}
+function renderMaps(){
+  const own=$('mpOwn'),fix=$('mpFix'),room=mapsRoom&&!!L,cur=room&&L.map?L.map.c:'';mapWait=[];
+  const tile=(o,kind)=>{const b=elm('button','mapc'+(cur===o.c?' on':'')),c=elm('canvas');b.append(c,elm('span','',o.n));b.setAttribute('aria-label','Karte '+o.n+(cur===o.c?', ausgesucht':''));b.onclick=()=>openMap(o,kind);mapThumb(c,o.c);return b;};
+  const sign=(cls,name,say,draw,tap)=>{const b=elm('button','mapc '+cls),c=elm('canvas');c.width=MAP.MW*9;c.height=MAP.MH*9;draw(c.getContext('2d'),c.width/2,c.height/2);b.append(c,elm('span','',name));b.setAttribute('aria-label',say);b.onclick=tap;return b;};
+  const plus=sign('plus','Neue Karte','Neue Karte bauen',(g,x,y)=>{g.lineCap='round';for(const[c,w]of[['#120a33',26],['#5bea52',15]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x-34,y);g.lineTo(x+34,y);g.moveTo(x,y-34);g.lineTo(x,y+34);g.stroke();}},()=>openBuild());
+  const luck=sign(cur?'':'on','Zufall','Jede Runde eine andere Karte',(g,x,y)=>dice(g,x,y,38,-.2),()=>{L.map=null;broadcastLobby();back();toast('Ab jetzt wieder jede Runde eine andere Karte.');});
+  own.replaceChildren(room?luck:plus,...P.maps.map(o=>tile(o,'own')));if(!P.maps.length)own.append(elm('div','mpno',room?'Du hast noch keine eigene Karte. Bauen kannst du außerhalb des Raums: Modus, dann Karten.':'Hier liegen deine eigenen Karten. Bau eine, spiel sie und schick sie deinen Freunden.'));
+  fix.replaceChildren(...AC.MAPS.map(o=>tile(o,'fix')));
+  $('mpTtl').textContent=room?'Karte für alle':'Karten';$('mpN').textContent=P.maps.length>MAP.keep-6?P.maps.length+' von '+MAP.keep:'';$('mpGet').hidden=room;
+}
+/* Karte aus einer Nachricht einfügen (in der App der einzige Weg, dort öffnet ein Link immer den Browser) */
+$('mpGet').onclick=()=>{$('mgIn').value='';$('mgSay').textContent='';$('mapGet').classList.add('on');$('mgIn').focus();};
+$('mgBack').onclick=()=>$('mapGet').classList.remove('on');
+$('mgGo').onclick=()=>{const k=AC.mapLink($('mgIn').value);if(!k){$('mgSay').textContent=$('mgIn').value.trim()?'Darin steckt keine Karte. Ist der Link vollständig kopiert?':'Füg erst den Link ein.';return;}$('mapGet').classList.remove('on');gotMap(k);};
+$('mgIn').onkeydown=e=>{if(e.key==='Enter')$('mgGo').click();};
+$('mgIn').oninput=()=>{$('mgSay').textContent='';};
+/* Eine Karte ist angekommen (Link oder eingefügt). Gibt es sie hier schon, ist es die eigene */
+function gotMap(k){const o=ownMap(k.c),f=fixMap(k.c);openMap(o||f||{c:k.c,n:k.n||'Karte'},o?'own':f?'fix':'got');}
+
+/* ----- Fenster einer Karte -----
+   own = eigene, fix = fertige, got = von jemandem bekommen, noch nicht behalten. Dazu im Raum: Der Gastgeber nimmt sie, die Gäste sehen sie nur an */
+let mw=null;
+function openMap(o,kind){
+  mw={o,kind,m:AC.mapFrom(o.c)};if(!mw.m)return;const host=!!(L&&L.net.isHost),guest=!!L&&!host,own=kind==='own',s=AC.SPECIALS[mw.m.w],has=s.k==='fire'?mw.m.f:mw.m.c.some(v=>v>3);
+  $('mwTtl').textContent=o.n;$('mwTtl').hidden=own&&!L;$('mwName').hidden=!own||!!L;$('mwName').value=o.n;
+  $('mwTxt').innerHTML='Welt: <b>'+worldName(mw.m.w)+'</b>'+(has?' · '+s.name:'')+'<br>'+(kind==='got'&&!guest?'Behalte die Karte, dann kannst du sie auch weiterbauen.'+(/android/i.test(navigator.userAgent)&&!window.Capacitor&&!standalone()?' In der App holst du sie über <b>Karten</b>, dann <b>Link einfügen</b>.':''):guest?'Diese Karte hat der Gastgeber ausgesucht.':'');
+  const vis=(id,on,txt)=>{const b=$(id);b.hidden=!on;if(txt)b.textContent=txt;return on;};
+  vis('mwPlay',!guest,host?'KARTE NEHMEN':'SPIELEN');
+  const n=vis('mwKeep',kind==='got'||guest&&kind!=='own'&&kind!=='fix')+vis('mwEdit',!L&&kind!=='got',own?'BEARBEITEN':'KOPIE BAUEN')+vis('mwShare',!L&&kind!=='got')+vis('mwDel',!L&&own);
+  $('mwBack').classList.toggle('wide',n%2===0);
+  chooser($('mwModes'),MAP_MODES.map(k=>[k,MODES[k].name,c=>{c.width=c.height=96;modeIcon(c,k);}]),mapModeNow,k=>{mapMode=mw.mode=k;mwDraw();});
+  if(L&&MAP_MODES.includes(L.mode))mapMode=L.mode;for(const b of $('mwModes').children){const on=b.dataset.v===mapModeNow();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
+  mwDraw();$('mapWin').classList.add('on');
+}
+function mwDraw(){const c=$('mwCv'),p=mapShot(mw.m,mapModeNow(),24);c.width=p.width;c.height=p.height;c.getContext('2d').drawImage(p,0,0);}
+function closeMap(){if(!mw)return;$('mapWin').classList.remove('on');mwName();mw=null;if(screen==='maps')renderMaps();}
+function mwName(){if(!mw||mw.kind!=='own'||$('mwName').hidden)return;const n=AC.mapName($('mwName').value);if(n&&n!==mw.o.n&&P.maps.includes(mw.o)){mw.o.n=n;save();}$('mwName').value=mw.o.n;}
+$('mwName').onchange=mwName;$('mwName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};$('mwBack').onclick=closeMap;
+$('mwPlay').onclick=()=>{const o=mw.o,mode=mapModeNow(),m={c:o.c,n:o.n};mwName();m.n=o.n;
+  if(L){L.map=m;if(!AC.mapFits(L.mode)||mw.mode&&mw.mode!==L.mode){L.mix=0;L.mode=mode;reteam();}broadcastLobby();closeMap();if(screen==='maps')back();else renderLobby();toast('Ihr spielt jetzt auf „'+m.n+'“.');return;}
+  closeMap();tryFullscreen();startOffline({map:m,mode});};
+$('mwKeep').onclick=()=>{if(mapFull())return;const o={c:mw.o.c,n:mw.o.n};P.maps.unshift(o);save();if(screen==='maps')renderMaps();if(L){closeMap();toast('„'+o.n+'“ liegt jetzt bei deinen Karten.');return;}openMap(o,'own');toast('Behalten! Du findest sie unter Modus, dann Karten.',3200);};
+$('mwEdit').onclick=()=>{const o=mw.o,own=mw.kind==='own';if(!own&&mapFull())return;mwName();closeMap();openBuild(own?{e:o,c:o.c,n:o.n}:{c:o.c,n:mapNewName(o.n)});};
+const mapUrl=o=>APP_URL+'?name='+encodeURIComponent(o.n).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16))+'&karte='+o.c+(localTest?'&local=1':'');   // der Code steht hinten: Er besteht nur aus Buchstaben und Ziffern, daran schneidet kein Programm etwas ab
+$('mwShare').onclick=()=>{mwName();const o=mw.o;shareOrCopy('Arena Clash: '+o.n,(mw.kind==='own'?'Spiel auf meiner Karte „':'Spiel auf der Karte „')+o.n+'“ in Arena Clash!',mapUrl(o));};
+$('mwDel').onclick=async()=>{const o=mw.o;if(!await confirmBox('Karte „'+o.n+'“ löschen?\nDas lässt sich nicht rückgängig machen.'))return;P.maps=P.maps.filter(x=>x!==o);save();mw.kind='';closeMap();toast('Karte gelöscht.');};
+
+/* ----- Bauen -----
+   bd = die Karte, die gerade gebaut wird: m Karte (maps.js), e ihr Eintrag in P.maps (null = noch nichts geändert), n Name, tool Werkzeug (0 Radierer, 1 Mauer, 2 Busch, 3 Wasser, 4 das Besondere),
+   dir letzte Richtung, mode Modus zum Ansehen und Testen, hist Stand vor jedem Strich, st laufender Strich, w die fertige Arena daraus (AC.World ohne Spieler).
+   Gebaut werden kann überall: Jedes Feld gehört zu einem im linken oberen Viertel (bdQ), Richtungen spiegeln sich mit */
+const bdCv=$('bdCv'),bdR=new AC.Renderer(bdCv),BT=[1,2,3,4,0];let bd=null;
+const bdQ=(x,y)=>[Math.min(x,MAP.MW-1-x),Math.min(y,MAP.MH-1-y),x>MAP.W,y>MAP.H],bdFlip=(d,fx,fy)=>(d<2?fx:fy)?d^1:d,bdKind=()=>MAP.kind(bd.m.w);
+const bdName=t=>t===4?AC.SPECIALS[bd.m.w].one:['Radierer','Mauer','Busch',bd.m.w==='volcano'?'Lava':'Wasser'][t];
+const BD_TIP={1:'<b>Mauer:</b> Da kommt niemand durch, auch kein Schuss.',2:'<b>Busch:</b> Wer darin steht, ist für Gegner unsichtbar.',3:'<b>Wasser:</b> Laufen geht hier nicht, schießen schon.',0:'<b>Radierer:</b> Zieh über alles, was weg soll.',
+  keg:'<b>Pulverfass:</b> Ein Treffer, und es explodiert.',ice:'<b>Glatteis:</b> Darauf rutscht man.',wind:'<b>Wind</b> schiebt alle an. Zieh dahin, wohin er wehen soll, antippen dreht ihn.',jump:'<b>Sprungpilz:</b> schleudert über Mauern. Antippen dreht ihn.',gate:'<b>Mondtor:</b> bringt dich auf die andere Seite der Karte.'};
+function openBuild(o={}){
+  if(!o.e&&mapFull())return;const m=AC.mapFrom(o.c)||AC.mapNew(P.world||'meadow');
+  bd={m,e:o.e||null,n:o.n||mapNewName(),tool:1,dir:0,mode:mapModeNow(),hist:[],st:null,w:null,out:[],no:9,hot:null,key:'',z:1,x:0,y:0,cam:{x:0,y:0,scale:1},ptr:new Map(),pan:null,say:'',sayT:0,t:0,dirty:2,neu:!o.e,all:false};
+  show('build');
+}
+/* Beim Öffnen und nach einer Testrunde */
+function bdShow(){bd.dirty=2;bd.st=bd.pan=null;bd.ptr.clear();bdTools();bdHead();bdTell();}
+/* Der Bildschirm geht zu. Eine leere neue Karte hebt niemand auf, und zweimal dieselbe auch nicht */
+function bdEnd(){
+  const b=bd;if(!b)return;bdUp();bd=null;bdR.ground=bdR.raw=null;bdR.key='';if(!b.e)return;
+  const twin=P.maps.find(o=>o!==b.e&&o.c===b.e.c);if(twin||b.neu&&AC.mapEmpty(b.m)){P.maps=P.maps.filter(o=>o!==b.e);save();if(twin)toast('Diese Karte hast du schon: „'+twin.n+'“.');}
+}
+function bdHead(){$('bdNm').textContent=bd.n;drawWorld($('bdWcv'),bd.m.w);$('bdSetB').setAttribute('aria-label','Karte einstellen: '+bd.n+', Welt '+worldName(bd.m.w));$('bdUndo').disabled=!bd.hist.length;$('bdZoom').classList.toggle('on',bd.z>1.05);$('bdZoom').setAttribute('aria-label',bd.z>1.05?'Wieder ganz zeigen':'Näher heran');}
+function bdTools(){
+  const fire=bdKind()==='fire';
+  $('bdTools').replaceChildren(...BT.map((t,i)=>{const b=elm('button',t===bd.tool?'on':''),c=elm('canvas'),f=t===4&&fire;AC.toolPic(c,bd.m.w,t,bd.dir,f&&!bd.m.f);b.append(c,elm('span','',f?bd.m.f?'Feuer an':'Feuer aus':bdName(t)));
+    b.setAttribute('aria-pressed',f?!!bd.m.f:t===bd.tool);b.setAttribute('aria-label',(f?'Feuerregen '+(bd.m.f?'an':'aus'):bdName(t))+', Taste '+(i+1));b.onclick=()=>bdTool(t);return b;}));
+  chooser($('bdModes'),MAP_MODES.map(k=>[k,'',c=>{c.width=c.height=96;modeIcon(c,k);}]),()=>bd.mode,k=>{mapMode=bd.mode=k;bd.dirty=2;bdNote(MODES[k].name+': So sieht die Karte dort aus.',2600);});
+  for(const b of $('bdModes').children)b.setAttribute('aria-label',MODES[b.dataset.v].name);
+}
+function bdTool(t){
+  if(t===4&&bdKind()==='fire'){bdHist();bd.m.f=bd.m.f?0:1;bdSave();bdTools();bdNote(bd.m.f?'Feuerregen an: Ab und zu fallen glühende Brocken auf die Karte.':'Feuerregen aus: Hier fällt nichts vom Himmel.',3000);return;}
+  bd.tool=t;bd.sayT=0;bdTools();bdTell();
+}
+/* Hinweis für ein paar Sekunden, sonst steht da, was gerade weggelassen wird oder was das Werkzeug macht */
+function bdNote(t,ms=2600,no){bd.say=t;bd.sayT=performance.now()+ms;bd.sayNo=!!no;bdTell();}
+function bdTell(){
+  const b=bd,n=b.sayT>performance.now(),o=n?null:b.why,t=n?b.say:o==='zone'?'<b>Gestrichelt:</b> Hier liegt eine Zone, deshalb bleibt es in diesem Modus frei.':o==='path'?'<b>Gestrichelt:</b> Da macht das Spiel einen Weg auf, sonst wäre etwas zugemauert.':o==='pad'?'<b>Gestrichelt:</b> Dieser Pilz findet keinen freien Platz zum Landen.'
+    :!b.hist.length&&b.neu&&AC.mapEmpty(b.m)?'Zieh über die Karte und leg los. Du baust ein Viertel, der Rest <b>spiegelt sich</b> von selbst.':BD_TIP[b.tool===4?bdKind():b.tool],el=$('bdSay');
+  if(b.told!==t){b.told=t;el.innerHTML=t;el.className='bdsay'+(n&&b.sayNo?' no':'');}
+}
+/* Vor jeder Änderung: So sah es davor aus */
+function bdHist(m){bd.hist.push(m||AC.mapCopy(bd.m));if(bd.hist.length>80)bd.hist.shift();}
+function bdSave(){
+  const b=bd,c=AC.mapCode(b.m);if(!b.e||!P.maps.includes(b.e)){b.e=b.e&&ownMap(b.e.c)||{c,n:b.n};if(!P.maps.includes(b.e))P.maps.unshift(b.e);}   // nicht mehr da: Ein anderer Tab hat den Spielstand geändert
+  b.e.c=c;b.e.n=b.n;b.dirty=Math.max(b.dirty,1);save();bdHead();
+}
+function bdUndo(){if(!bd.hist.length||bd.st)return;const w=bd.m.w;bd.m=bd.hist.pop();if(bd.m.w!==w)bd.dirty=2;bdSave();bdTools();bd.sayT=0;bdTell();Audio.play('rub',.7);}
+
+/* ----- Ein Strich ----- */
+/* Feld x,y der ganzen Karte setzen (v ab 4: Richtung, wie man sie dort sieht) */
+function bdPut(x,y,v){
+  const b=bd,s=b.st,[qx,qy,fx,fy]=bdQ(x,y),k=bdKind();if(!MAP.inQ(qx,qy))return 0;if(v>3)v=4+bdFlip(v-4,fx,fy);
+  if(s.only){const o=b.m.c[MAP.at(qx,qy)];if(s.only===4?o<4:o!==s.only)return 0;}
+  const r=AC.mapPut(b.m,qx,qy,v);if(r===1){s.n++;b.dirty=Math.max(b.dirty,1);Audio.play(v?'place':'rub',.8);}
+  else if(r===-1&&v){if(MAP.lock(qx,qy)){b.no=0;bdNote(qy<5?'Hier starten die Teams, da bleibt alles frei.':'Die Mitte der Karte bleibt frei.',2600,1);}else if(v>3)bdNote('Genau auf der Spiegellinie geht das nicht.',2600,1);}
+  else if(r===-2)bdNote('Mehr als '+4*MAP.max[k]+' '+AC.SPECIALS[b.m.w].name+' passen nicht auf eine Karte.',3200,1);
+  return r;
+}
+const bdWas=(x,y)=>{const[a,b]=bdQ(x,y);return MAP.inQ(a,b)?bd.m.c[MAP.at(a,b)]:0;};
+function bdDown(x,y){
+  const b=bd,t=b.tool,k=bdKind(),was=bdWas(x,y);b.st={from:AC.mapCopy(b.m),v:t,only:0,x,y,n:0,at:null,t:performance.now()};const s=b.st;
+  if(t===4&&(MAP.turns(k)||k==='gate')){s.at=[x,y];s.old=was>3;if(!s.old&&bdPut(x,y,4+b.dir)<1)s.at=null;}   // Pilz, Wind und Tor: Antippen dreht (das Tor verschwindet), Ziehen richtet aus
+  else{if(t&&(t===4?was>3:was===t)){s.v=0;s.only=t;}bdPut(x,y,s.v);}   // auf dasselbe getippt: wegnehmen
+}
+function bdMove(x,y){
+  const b=bd,s=b.st,k=bdKind();if(!s||x===s.x&&y===s.y)return;
+  const way=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?dx>0?0:1:dy>0?2:3;
+  if(b.tool===4&&k==='jump'){if(s.at){b.dir=way(x-s.at[0],y-s.at[1]);s.mv=1;bdPut(...s.at,4+b.dir);bdAim();}s.x=x;s.y=y;return;}
+  const n=Math.max(Math.abs(x-s.x),Math.abs(y-s.y)),ox=s.x,oy=s.y;s.mv=1;
+  for(let i=1;i<=n;i++){const a=Math.round(ox+(x-ox)*i/n),c=Math.round(oy+(y-oy)*i/n),d=way(a-s.x,c-s.y);
+    if(b.tool===4&&k==='wind'){if(s.at){bdPut(...s.at,4+d);s.at=null;}b.dir=d;bdPut(a,c,4+d);}else bdPut(a,c,b.tool===4&&k==='gate'?4:s.v);s.x=a;s.y=c;}
+  if(k==='wind'&&b.tool===4)bdAim();
+}
+/* Das Werkzeug zeigt die Richtung, die man zuletzt gezogen hat */
+function bdAim(){const c=$('bdTools').children[3];if(c)AC.toolPic(c.firstChild,bd.m.w,4,bd.dir);}
+function bdUp(){
+  const b=bd,s=b&&b.st;if(!s)return;
+  if(s.at&&s.old&&!s.mv){const[x,y]=s.at,[,,fx,fy]=bdQ(x,y);
+    if(bdKind()==='gate')bdPut(x,y,0);else{const r=[0,2,1,3];let d=bdFlip(bdWas(x,y)-4,fx,fy);for(let i=0;i<3&&!s.n;i++){d=r[(r.indexOf(d)+1)%4];bdPut(x,y,4+d);}b.dir=d;bdAim();}}   // im Uhrzeigersinn, bis es eine Richtung ist, die dort geht
+  b.st=null;if(s.n){bdHist(s.from);bdSave();}bdTell();
+}
+/* Doch kein Strich (ein zweiter Finger kam dazu): zurück zum Stand davor */
+function bdDrop(){const s=bd.st;if(!s)return;bd.st=null;if(performance.now()-s.t>450&&s.n>3){bdHist(s.from);bdSave();}else if(s.n){bd.m=s.from;bd.dirty=Math.max(bd.dirty,1);}}
+
+/* ----- Ausschnitt ----- */
+/* Passt die ganze Karte mit mindestens 16,5 Punkten je Feld hinein, ist sie ganz zu sehen, sonst ihre obere Hälfte. z = Vergrößerung, x und y = Bildmitte in Feldern */
+function bdFit(){
+  const b=bd,w=bdCv.clientWidth,h=bdCv.clientHeight;if(w<9||h<9)return false;const k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),W=Math.round(w*k),H=Math.round(h*k);
+  if(bdCv.width!==W||bdCv.height!==H||bdR.dpr!==k){bdCv.width=W;bdCv.height=H;bdR.dpr=k;b.dirty=2;}
+  const all=Math.min(w/21.4,h/33.4);b.all=all>=16.5;const s=(b.all?all:Math.min(h/17.7,w/11.6))*b.z,vw=w/s,vh=h/s,lim=(v,n,q)=>q>=n+.4?n/2:clamp(v,q/2-.4,n+.4-q/2);
+  $('build').classList.toggle('halb',!b.all);b.x=lim(b.x,MAP.MW,vw);b.y=lim(b.y,MAP.MH,vh);b.cam.x=b.x*T;b.cam.y=b.y*T;b.cam.scale=s/T;return true;
+}
+const bdAt=(X,Y)=>{const r=bdCv.getBoundingClientRect(),s=bd.cam.scale*T;return[(X-r.left-r.width/2)/s+bd.x,(Y-r.top-r.height/2)/s+bd.y];},bdTile=(X,Y)=>bdAt(X,Y).map(Math.floor),bdIn=([x,y])=>x>0&&y>0&&x<MAP.MW-1&&y<MAP.MH-1;
+/* Vergrößern, der Punkt X,Y bleibt stehen */
+function bdZoom(z,X,Y){const b=bd,[u,v]=bdAt(X,Y),q=b.z;b.z=clamp(z,1,3.2);if(b.z===q)return;const f=q/b.z;b.x=u-(u-b.x)*f;b.y=v-(v-b.y)*f;bdFit();bdHead();}
+$('bdZoom').onclick=()=>{const b=bd,r=bdCv.getBoundingClientRect();if(b.z>1.05){b.z=1;b.x=b.y=0;bdFit();bdHead();}else{if(b.all)b.x=5.5,b.y=8.5;bdFit();bdZoom(1.9,r.left+r.width*(b.all?.5:.3),r.top+r.height*.55);}};
+bdCv.addEventListener('wheel',e=>{if(!bd)return;e.preventDefault();bdZoom(bd.z*Math.exp(-e.deltaY*(e.deltaMode?.05:.0016)),e.clientX,e.clientY);},{passive:false});
+bdCv.oncontextmenu=e=>e.preventDefault();
+/* Ein Finger oder die linke Maustaste malt. Zwei Finger, die rechte oder die mittlere Taste schieben, zwei Finger vergrößern auch */
+const bdGrip=()=>{const l=[...bd.ptr.values()],x=l.reduce((a,p)=>a+p[0],0)/l.length,y=l.reduce((a,p)=>a+p[1],0)/l.length;return{x,y,d:l.length>1?Math.hypot(l[0][0]-l[1][0],l[0][1]-l[1][1]):0};};
+bdCv.onpointerdown=e=>{
+  if(!bd)return;e.preventDefault();bdCv.focus({preventScroll:true});try{bdCv.setPointerCapture(e.pointerId);}catch(x){}
+  bd.ptr.set(e.pointerId,[e.clientX,e.clientY]);bd.key='';
+  if(bd.ptr.size>1||e.button>0){bdDrop();bd.hot=null;bd.pan=bdGrip();bdCv.classList.add('zieh');return;}
+  if(bd.pan)return;const f=bdTile(e.clientX,e.clientY);bd.hot=bdIn(f)?f:null;if(bd.hot)bdDown(...f);
+};
+bdCv.onpointermove=e=>{
+  if(!bd)return;const f=bdTile(e.clientX,e.clientY);if(!bd.ptr.has(e.pointerId)){if(e.pointerType==='mouse'){bd.hot=bdIn(f)?f:null;bd.key='';}return;}
+  bd.ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(bd.pan){const a=bd.pan,n=bdGrip(),s=bd.cam.scale*T;bd.x-=(n.x-a.x)/s;bd.y-=(n.y-a.y)/s;bdFit();if(a.d>20&&n.d>20)bdZoom(bd.z*n.d/a.d,n.x,n.y);bd.pan=n;return;}
+  bd.hot=bdIn(f)?f:null;if(bd.st)bdMove(...f);
+};
+const bdLift=e=>{if(!bd||!bd.ptr.delete(e.pointerId))return;if(e.pointerType!=='mouse')bd.hot=null;if(bd.pan){if(bd.ptr.size)bd.pan=bdGrip();else{bd.pan=null;bdCv.classList.remove('zieh');}return;}if(e.type==='pointercancel')bdDrop();else bdUp();};
+bdCv.onpointerup=bdCv.onpointercancel=bdLift;bdCv.onpointerleave=()=>{if(bd&&!bd.ptr.size&&!bd.key)bd.hot=null;};
+/* Tastatur: Pfeile bewegen, Leertaste setzt, 1 bis 5 wählt das Werkzeug, Entf löscht, Strg+Z macht rückgängig */
+addEventListener('keydown',e=>{
+  if(screen!=='build'||!bd||document.querySelector('.modal.on'))return;const n=/^(?:Digit|Numpad)([1-5])$/.exec(e.code),a={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.code];
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();bdUndo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(n){if(!e.repeat)bdTool(BT[n[1]-1]);return;}if(document.activeElement!==bdCv)return;
+  const put=t=>{const o=bd.tool,k=bd.hot;if(!k||e.repeat)return;bd.tool=t;bdDown(...k);bdUp();bd.tool=o;};
+  if(a){e.preventDefault();const h=bd.hot||[3,6];bd.hot=bd.hot?[clamp(h[0]+a[0],1,MAP.MW-2),clamp(h[1]+a[1],1,MAP.MH-2)]:h;bd.key='1';const r=bdCv.clientWidth/bd.cam.scale/T/2-1.5,q=bdCv.clientHeight/bd.cam.scale/T/2-1.5;bd.x=clamp(bd.x,bd.hot[0]+.5-r,bd.hot[0]+.5+r);bd.y=clamp(bd.y,bd.hot[1]+.5-q,bd.hot[1]+.5+q);bdFit();}
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();put(bd.tool);}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();put(0);}
+});
+/* Jedes Bild: Arena neu bauen, wenn sich etwas geändert hat, und zeichnen. Steht alles still, reichen 20 Bilder je Sekunde (Tore, Pilze und Wind bewegen sich) */
+function bdTick(dt){
+  const b=bd;if(!b||!bdFit())return;b.no+=dt;b.t+=dt;if(!b.dirty&&b.t<.05&&!b.ptr.size)return;b.t=0;
+  if(b.dirty){
+    const w=b.w=new AC.World(b.mode,[],{map:b.m,mn:b.n}),neu=bdR.key!==w.theme,k=bdKind();if(neu){bdR.key=w.theme;bdR.raw=1;bdR.setMap(w);}else{bdR.v=w;if(b.dirty>1||k==='ice'||k==='wind')bdR.floor();}
+    const a=AC.mapPic(b.m),z=AC.mapPic(b.m,b.mode);b.out=[];b.why='';b.dirty=0;
+    for(let y=1;y<w.MH-1;y++)for(let x=1;x<w.MW-1;x++){const i=y*w.MW+x,t=a[i];if(!t||(t<4?w.map[i]===t:w.map[i]>5))continue;b.out.push([x,y,t]);const g=!z[i]?'zone':t>3?'pad':'path';if(!b.why||g!=='zone')b.why=g;}
+    if(!b.st)bdTell();
+  }
+  bdR.draw(b.w,NOBODY,bdFx,b.cam,null,showT);bdR.drawBuild(b,b.cam,showT);if(!b.all)bdSmall();if(b.sayT&&b.sayT<performance.now()){b.sayT=0;bdTell();}
+}
+const bdFx=new AC.FX();
+/* Kleine Übersicht neben dem Hinweis, wenn nicht die ganze Karte zu sehen ist: Antippen springt dorthin */
+function bdSmall(){
+  const c=$('bdMini'),g=c.getContext('2d'),b=bd,s=b.cam.scale*T/3,w=bdCv.clientWidth/s,h=bdCv.clientHeight/s;if(!c.offsetParent)return;if(b.mini!==b.w){b.mini=b.w;bdR.buildMini();}
+  g.drawImage(bdR.mini,0,0);const x=Math.max(.5,b.x*3-w/2),y=Math.max(.5,b.y*3-h/2);g.strokeStyle='#fff';g.lineWidth=1.5;g.strokeRect(x,y,Math.min(62.5,b.x*3+w/2)-x,Math.min(98.5,b.y*3+h/2)-y);
+}
+$('bdMini').onclick=e=>{const r=$('bdMini').getBoundingClientRect();bd.x=(e.clientX-r.left)/r.width*MAP.MW;bd.y=(e.clientY-r.top)/r.height*MAP.MH;bdFit();};
+$('bdUndo').onclick=bdUndo;
+$('bdTest').onclick=()=>{bdUp();tryFullscreen();startOffline({map:{c:AC.mapCode(bd.m),n:bd.n},mode:bd.mode,test:1});};
+/* ----- Karte einstellen: Name, Welt, auswürfeln, leeren ----- */
+$('bdSetB').onclick=()=>{const b=bd;$('bdName').value=b.n;
+  const tip=(t)=>{const s=AC.SPECIALS[b.m.w];$('bdTip').textContent=t||s.tip;};tip();
+  chooser($('bdWorlds'),AC.THEME_KEYS.map(k=>[k,worldName(k),c=>drawWorld(c,k)]),()=>b.m.w,k=>{if(k===b.m.w)return;const old=AC.SPECIALS[b.m.w].name;bdHist();const n=AC.mapWorld(b.m,k);b.tool=b.tool===4&&k==='volcano'?1:b.tool;bdSave();b.dirty=2;bdTools();bdTell();tip(n?old+' gibt es hier nicht, sie sind weg. Dafür: '+AC.SPECIALS[k].name+'.':'');});
+  $('bdSet').classList.add('on');};
+const bdNameSet=()=>{const n=AC.mapName($('bdName').value);if(n&&bd&&n!==bd.n){bd.n=n;if(bd.e)bdSave();bdHead();}if(bd)$('bdName').value=bd.n;};
+$('bdName').onchange=bdNameSet;$('bdName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
+$('bdOk').onclick=()=>{bdNameSet();$('bdSet').classList.remove('on');};
+$('bdDice').onclick=()=>{const b=bd;bdHist();b.m=AC.mapOf(new AC.World(b.mode,[],{theme:b.m.w,special:false}),b.m.w);bdSave();b.dirty=2;$('bdOk').click();bdNote('Ausgewürfelt! Bau sie um, wie du willst. Der Pfeil oben holt die alte zurück.',4200);};
+$('bdClear').onclick=()=>{const b=bd;if(!AC.mapEmpty(b.m)){bdHist();b.m.c.fill(0);bdSave();b.dirty=2;}$('bdOk').click();bdNote('Alles leer. Der Pfeil oben holt es zurück.',3200);};
+/* Ende einer Testrunde (Sieg, Niederlage oder über die Pause): zurück zum Bauen, ohne Belohnung und ohne Verlust */
+function endTest(txt){S=null;releaseWake();while(navStack.length&&navStack[navStack.length-1]==='build')navStack.pop();show('build',false);if(txt)toast(txt,3200);}
 
 /* ================= Einstellungen ================= */
 function openSettings(){
@@ -731,7 +972,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={rules:'ruFin',event:'evOk',lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -860,7 +1101,7 @@ function beginGame(view,me,kind,extra={}){
   fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
-  if(view.sp){const k='w_'+view.theme,n=P.seen[k]||0,t=AC.SPECIALS[view.theme].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
+  if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
   if(ru){const k='r_'+view.rule,n=P.seen[k]||0;P.seen[k]=n+1;if(n<3)fx.tips.unshift({text:ru.tip,life:5,max:5});}
   trickTip(me.type,view.mode==='training');
   ui.tut=ui.noTrick=false;ui.glow=null;S.trickReady=true;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
@@ -986,16 +1227,17 @@ function botPlayers(n,team,taken=[],usedB=[]){const out=[];const names=[...AC.BO
     out.push({name,brawler,team,isBot:true,skin:AC.botSkin(brawler)});}return out;}
 /* Ausgesuchte Welt oder Zufall (undefined), zur Weihnachtszeit öfter im Schnee */
 const pickTheme=()=>P.world||(SEASON==='xmas'&&Math.random()<.4?'snow':undefined);
+/* ev = Event des Tages, map = eigene Karte {c,n} mit mode = Modus dafür, test = Testrunde aus dem Baukasten (zählt nicht) */
 function startOffline(opt={}){
   if(!isUnlocked(P.sel))P.sel='funke';
-  const ev=opt.ev||null,mode=ev?ev.mode:P.mode,rule=ev?ev.rule:pullRule(P.rule,mode),lvl=botLvl(mode),me={name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),lv:AC.levelOf(P,P.sel),team:0,pid:'me'};let players;
+  const ev=opt.ev||null,map=opt.map||null,mode=ev?ev.mode:opt.mode||P.mode,rule=ev?ev.rule:opt.test?'':pullRule(P.rule,mode),lvl=botLvl(mode),me={name:P.name,brawler:P.sel,skin:mySkin(P.sel),rk:AC.rankOf(P,P.sel),lv:AC.levelOf(P,P.sel),team:0,pid:'me'};let players;
   const taken=[P.name],usedB=[P.sel];
   if(MODES[mode].coop)players=[me,...botPlayers(2,0,taken,usedB)];   // Bosskampf: alle in einem Team
   else if(MODES[mode].teams)players=[me,...botPlayers(2,0,taken,usedB),...botPlayers(3,1,taken,usedB)];
   else{players=[me,...botPlayers(5,0,taken,usedB)];players.forEach((p,i)=>p.team=i);}
   for(const p of players)if(p.isBot)p.lv=AC.botLevel(lvl,me.lv);
-  const w=new AC.World(mode,players,{lvl,theme:opt.theme||(ev?ev.theme:pickTheme()),special:!!P.special,rule});
-  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{ev,...localActs(w)});
+  const w=new AC.World(mode,players,{lvl,theme:opt.theme||(ev?ev.theme:pickTheme()),special:!!P.special,rule,map:map&&map.c,mn:map&&map.n});
+  beginGame(w,w.units.find(u=>u.pid==='me'),'offline',{ev,map,test:opt.test?1:0,...localActs(w)});
 }
 const localActs=w=>({fire(a,x,y){w.attack(this.me,a,x,y);},sup(a,x,y){w.superAtk(this.me,a,x,y);},trick(){return w.trick(this.me,w.trickDir(this.me));},emote(i){w.emote(this.me,i);}});
 
@@ -1071,12 +1313,13 @@ function openPause(){if(!S)return;
   $('pauseInfo').textContent=S.kind==='offline'?'Das Spiel ist angehalten.':'Im Mehrspielermodus läuft das Spiel weiter.';
   const ru=AC.RULES[S.view.rule];$('pauseRule').hidden=!ru;if(ru)$('pauseRule').innerHTML='<b>'+ru.name+':</b> '+ru.txt;
   const tr=S.view.mode==='training';$('pauseTut').hidden=!tr||!!S.tut;
-  $('quit').textContent=tr?'TRAINING BEENDEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
+  $('quit').textContent=tr?'TRAINING BEENDEN':S.test?'ZURÜCK ZUM BAUEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
   if(S.kind==='offline')S.paused=true;$('pause').classList.add('on');Music.duck(true);}
 $('resume').onclick=()=>{$('pause').classList.remove('on');if(S)S.paused=false;Music.duck(false);};
 $('pauseTut').onclick=()=>{$('pause').classList.remove('on');Music.duck(false);if(S)startTraining({k:S.me.type,skin:S.me.skin,tut:1});};
 $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const s0=S;
   if(S.view.mode==='training'){endTraining();return;}
+  if(S.test){endTest();return;}
   if(S.kind==='offline'){const v=S.view,me=S.me;let d;
     if(v.mode==='showdown'){const rank=me.alive?v.units.filter(u=>u.alive).length:me.rank||6;d=AC.SD_TROPHIES[clamp(rank,1,6)-1];}else d=v.boss?AC.bossTrophies(false):AC.TEAM_TROPHIES.loss;
     // Sicherheitsfrage, weil Aufgeben Trophäen kostet (das Spiel bleibt solange angehalten)
@@ -1091,8 +1334,9 @@ $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const
 /* ================= Ergebnis ================= */
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s)%60).padStart(2,'0');
 function applyTrophies(type,d){P.trophies=Math.max(0,P.trophies+d);P.bt[type]=Math.max(0,(P.bt[type]||0)+d);save();}
-let evAgain=null;   // Die letzte Runde war das Tages-Event: NOCHMAL spielt es noch einmal
+let evAgain=null,mapAgain=null;   // Die letzte Runde war das Tages-Event oder auf einer eigenen Karte: NOCHMAL spielt dasselbe noch einmal
 function showResult(res){
+  if(S.test){const w=res.winTeam;endTest(w===-1?'Testrunde vorbei: unentschieden.':w===S.me.team?'Testrunde gewonnen! Sie zählt nicht, macht aber Spaß.':'Testrunde verloren. Macht nichts, sie zählt nicht.');return;}
   const meId=S.me.id,kind=S.kind,me=res.units.find(u=>u.id===meId)||{team:0,rank:6,type:S.me.type},lvl=res.boss?res.boss.lvl:kind==='client'?L&&L.lvl||1:S.view.lvl;
   // Leichtere Bots als die eigene Stufe: weniger Trophäen und Schlüssel. Ohne Bots und gegen den Boss zählt alles voll
   const easy=res.boss||!res.units.some(u=>u.isBot)?1:AC.easyK(lvl,autoLvl());
@@ -1100,7 +1344,7 @@ function showResult(res){
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
   else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe '+b.lvl+' · '+(win?'in '+mmss(b.sec):'Groll hatte noch '+b.hp+' %');}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
-  if(AC.isRule(res.rule))sub+=' · '+ruleName(res.rule);
+  if(AC.isRule(res.rule))sub+=' · '+ruleName(res.rule);else if(S.map)sub+=' · '+S.map.n;
   P.games++;if(win)P.wins++;P.news=0;if(d>0)d=Math.max(1,Math.round(d*easy));
   const t0=P.trophies;applyTrophies(me.type,d);d=P.trophies-t0;   // echte Änderung (unter 0 kann man nicht fallen)
   $('rSub').textContent=sub;$('rTitle').textContent=title;$('rTitle').style.setProperty('--n',title.length);$('rTitle').style.color=win?'#ffd23f':title==='UNENTSCHIEDEN'?'#fff':'#ff8a8a';
@@ -1109,7 +1353,7 @@ function showResult(res){
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,lvl,friends);
   const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
   // Schlüssel, Truhen und neue Brawler
-  const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;
+  const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;mapAgain=S.map&&kind==='offline'?{map:S.map,mode:res.mode}:null;
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec,ev:evNew}),nc=got.chests.length;heroQ.push(...got.neu);save();
   keepSafe();
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' '+CUP+'</span> · <span class="co">+'+coins+' '+COIN+'</span>'+(got.keys?' · <span class="ke">+'+got.keys+' '+KEYS+'</span>':'')+'<small><i>gesamt </i>'+P.trophies+' '+CUP+' · '+num(P.coins)+' '+COIN+' · '+(P.keys|0)+' / '+AC.KEYS.chest+' '+KEYS+(easy<1?' · leichte Bots: '+pct(easy):'')+'</small>';
@@ -1126,7 +1370,7 @@ function showResult(res){
     if(!res.boss)tr.append(c0);const nm=u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':'');
     for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
   // Zufall: Der nächste Modus steht gleich fest und auf dem Knopf
-  const mix=kind==='offline'?P.mix&&!evAgain:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
+  const mix=kind==='offline'?P.mix&&!evAgain&&!mapAgain:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
   $('rAgain').replaceChildren(...mix?['WEITER',elm('small','',MODES[kind==='host'?L.mode:P.mode].name)]:['NOCHMAL']);
   $('rAgain').style.display=kind==='client'?'none':'';   // im Raum startet der Gastgeber gleich die nächste Runde
   $('rNext').textContent=kind==='offline'?'MENÜ':kind==='host'?'LOBBY':'ZUR LOBBY';
@@ -1145,7 +1389,7 @@ function keepSafe(){if(keepAsked||window.Capacitor||/firefox/i.test(navigator.us
 function resChest(){const b=$('rChest'),k=bestChest();b.hidden=!k;if(!k)return;AC.chestPic(b.firstChild,k);b.lastChild.textContent=P.chests.length;b.setAttribute('aria-label',plural(P.chests.length,'Truhe','Truhen')+' öffnen');}
 $('rChest').onclick=()=>afterRank(()=>openBox());
 const leaveResult=()=>{if(L){if(L.net.isHost)broadcastLobby();show('lobby',false);renderLobby();}else{show('home',false);navStack.length=0;}};
-$('rAgain').onclick=()=>afterRank(()=>{if(!L)startOffline({ev:evAgain});else if(L.net.isHost&&!startBlock())hostStart();else leaveResult();});
+$('rAgain').onclick=()=>afterRank(()=>{if(!L)startOffline(mapAgain||{ev:evAgain});else if(L.net.isHost&&!startBlock())hostStart();else leaveResult();});
 $('rNext').onclick=()=>afterRank(leaveResult);
 
 /* ================= Multiplayer ================= */
@@ -1555,7 +1799,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move','event','rules'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
@@ -1688,6 +1932,9 @@ window.acLink=()=>nativ('link').then(r=>{if(r&&/^[A-Z0-9]{5}$/.test(r.code))ente
 function openApp(code){closeRoom();setTimeout(()=>window.open('intent://raum/'+code+'#Intent;scheme=arenaclash;S.browser_fallback_url='+encodeURIComponent(APP_URL+'?raum='+code)+';end','_self'),200);}
 // Einladungslink (…?raum=CODE): direkt dem Raum beitreten
 (function(){if(/[?&]go=friends/.test(location.search))show('friends');   // Kurzbefehl der installierten App
+  if(/[?&]karte=/.test(location.search)){const k=AC.mapLink(location.search);   // Link zu einer Karte (…?name=NAME&karte=CODE)
+    try{history.replaceState(null,'',location.pathname+(localTest?'?local=1':''));}catch(e){}
+    setTimeout(()=>{if(S||L)return;if(k)gotMap(k);else toast('In diesem Link steckt keine ganze Karte. Lass ihn dir noch einmal schicken.',5000);},60);return;}
   const m=/[?&](?:raum|room)=([A-Za-z0-9]{5})/.exec(location.search);let code=m&&m[1].toUpperCase();
   // Handys laden die Seite nach dem Wechseln der App manchmal neu: dann zurück in den Raum, in dem man eben noch war
   if(!code)try{const r=JSON.parse(sessionStorage.getItem('ac_room')||'null');if(r&&/^[A-Z0-9]{5}$/.test(r.code)&&Date.now()-r.t<(r.host?600000:180000)){if(r.host&&MODES[r.mode]){show('friends');createRoom(r);return;}code=r.code;}}catch(e){}
@@ -1699,11 +1946,11 @@ if(/[?&]app=fehlt/.test(location.search)){try{history.replaceState(null,'',locat
   confirmBox('Auf diesem Handy fehlt die App noch, oder sie ist zu alt. Willst du sie jetzt laden?\nInstallier sie und starte sie einmal. Danach machst du hier weiter: Einstellungen, SPIELSTAND UMZIEHEN.',false,true).then(y=>{if(y)location.href=APK_URL;});}
 if(window.Capacitor){window.acBack=goBack;acLink();}
 {const l=AC.claimBrawlers(P);if(l.length){heroQ.push(...l);save();}}   // wer die Bedingung schon vor diesem Start erfüllt hat, zum Beispiel nach dem Update
-setTimeout(()=>{if(!tellRanks())tellMoved();},700);
+setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

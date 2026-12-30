@@ -124,6 +124,8 @@ const S={
   super:v=>{tone('sawtooth',200,1200,.35,.12*v);noise(.3,.2*v,'bandpass',800,3000);},
   heal:v=>{[392,523,659].forEach((f,i)=>tone('sine',f,0,.25,.12*v,i*.08));},
   click:v=>tone('triangle',800,500,.06,.15*v),
+  place:v=>{tone('sine',330,190,.08,.34*v);noise(.045,.2*v,'bandpass',1500,700);},   // Karten bauen: ein Feld setzen, wegradieren
+  rub:v=>{noise(.09,.3*v,'bandpass',1000,2300);tone('sine',240,330,.07,.08*v);},
   tick:v=>{tone('sine',1180,1180,.12,.2*v);tone('triangle',2360,2360,.05,.06*v);},   // die letzten zehn Sekunden vor Mitternacht
   kick:v=>{tone('sine',150,60,.12,.45*v);noise(.07,.3*v,'lowpass',1800,400);},
   bounce:v=>{tone('sine',240,140,.06,.18*v);},

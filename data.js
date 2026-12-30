@@ -161,12 +161,12 @@ AC.THEME_KEYS = Object.keys(AC.MAP_THEMES);
    Ausweichzeiten nicht mehr stimmen) und nicht auf dem Trainingsplatz. In den Rundeneinstellungen abschaltbar (new World(…,{special:false})).
    name steht bei der Weltauswahl, tip kommt beim Start der ersten Runden in dieser Welt. */
 AC.SPECIALS = {
-  meadow:  { k:'jump', name:'Sprungpilze',  tip:'Blaue Sprungpilze tragen dich über Mauern!' },
-  desert:  { k:'keg',  name:'Pulverfässer', tip:'Triff ein Pulverfass, wenn ein Gegner daneben steht!' },
-  snow:    { k:'ice',  name:'Glatteis',     tip:'Auf dem Eis rutschst du: Lenk früh genug!' },
-  autumn:  { k:'wind', name:'Windbahnen',   tip:'Lauf mit dem Wind, dann bist du viel schneller!' },
-  night:   { k:'gate', name:'Mondtore',     tip:'Mondtore bringen dich auf die andere Seite!' },
-  volcano: { k:'fire', name:'Feuerregen',   tip:'Feuerregen: Raus aus den roten Kreisen!' }
+  meadow:  { k:'jump', name:'Sprungpilze', one:'Pilz',  tip:'Blaue Sprungpilze tragen dich über Mauern!' },
+  desert:  { k:'keg',  name:'Pulverfässer', one:'Fass', tip:'Triff ein Pulverfass, wenn ein Gegner daneben steht!' },
+  snow:    { k:'ice',  name:'Glatteis', one:'Eis',     tip:'Auf dem Eis rutschst du: Lenk früh genug!' },
+  autumn:  { k:'wind', name:'Windbahnen', one:'Wind',   tip:'Lauf mit dem Wind, dann bist du viel schneller!' },
+  night:   { k:'gate', name:'Mondtore', one:'Mondtor',     tip:'Mondtore bringen dich auf die andere Seite!' },
+  volcano: { k:'fire', name:'Feuerregen', one:'Feuer',   tip:'Feuerregen: Raus aus den roten Kreisen!' }
 };
 /* Werte dazu. Zeiten in Sekunden, Strecken in Punkten (eine Kachel = 48) */
 AC.SPX = {

@@ -935,6 +935,24 @@ function previewSpecial(g,key){
 AC.drawExtras=(c,on)=>{const g=c.getContext('2d'),W=c.width,H=c.height;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=on?'#3f55b8':'#3a3650';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.1)';for(let i=0;i<9;i++){const a=i/9*TAU;g.beginPath();g.moveTo(W/2,H/2);g.arc(W/2,H/2,W,a,a+TAU/18);g.fill();}
   if(!on)g.globalAlpha=.45;g.save();g.translate(50,84);g.scale(1.5,1.5);drawPad(g,0,0,-.7,0,0,!on);g.restore();if(!on)g.globalAlpha=.45;g.drawImage(kegSprite(),92,30,58,76);g.save();g.translate(190,72);g.scale(1.3,1.3);drawGate(g,0,0,0,1,on,0);g.restore();g.globalAlpha=1;
   if(!on){g.strokeStyle='#1a1230';g.lineWidth=17;g.lineCap='round';g.beginPath();g.moveTo(26,H-18);g.lineTo(W-26,18);g.stroke();g.strokeStyle='#ff5d5d';g.lineWidth=10;g.stroke();g.lineCap='butt';}};
+/* Werkzeug im Karten-Baukasten: das Feld so, wie es in dieser Welt aussieht. tool: 0 Radierer, 1 Mauer, 2 Busch, 3 Wasser, 4 das Besondere (dir = Richtung, off = Feuerregen aus) */
+AC.toolPic=function(c,key,tool,dir=0,off=0){
+  const th=THEMES[key],k=AC.SPECIALS[key].k,g=c.getContext('2d'),w=AC.WIND_DIR[dir];c.width=c.height=128;g.scale(2,2);g.translate(8,13);
+  g.fillStyle='rgba(18,10,51,.45)';rr(g,-2,-2,T+4,T+4,9);g.fill();g.save();rr(g,0,0,T,T,8);g.clip();g.fillStyle=th.g1;g.fillRect(0,0,T,T);
+  if(tool===3){g.fillStyle=th.water;g.fillRect(0,0,T,T);if(th.lava){g.fillStyle='rgba(255,200,70,.6)';for(const[x,y,r]of[[14,15,7],[34,33,9]]){circ(g,x,y,r);g.fill();}}
+    g.strokeStyle=th.wave;g.lineWidth=2.5;g.beginPath();for(const y of[13,26,39]){g.moveTo(6,y);g.quadraticCurveTo(T/2,y-7,T-6,y);}g.stroke();}
+  g.restore();
+  if(tool===3){g.strokeStyle=th.foam;g.lineWidth=3.5;rr(g,1.7,1.7,T-3.4,T-3.4,7);g.stroke();}
+  else if(tool===1)g.drawImage(wallSprite(th),0,-13);
+  else if(tool===2)g.drawImage(bushSprite(th,17),-BUSH_X,-BUSH_Y+3);
+  else if(tool===0){g.translate(T/2,T/2);g.rotate(-.55);rr(g,-21,-12,42,24,5);inked(g,'#f4f1ff');g.save();rr(g,-21,-12,42,24,5);g.clip();g.fillStyle='#ff86b4';g.fillRect(-21,-12,17,24);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(-21,-12,42,6);g.restore();}
+  else if(k==='ice')paintIce(g,()=>TI.ice,1,1);
+  else if(k==='wind')paintWind(g,()=>TI.wind+dir,1,1);
+  else if(k==='keg')g.drawImage(kegSprite(),0,-13);
+  else if(k==='jump')drawPad(g,T/2,T/2,Math.atan2(w[1],w[0]),0,0);
+  else if(k==='gate'){g.translate(T/2,T/2);g.scale(.86,.86);drawGate(g,0,0,0,1,true,0);}
+  else{g.globalAlpha=off?.4:1;ember(g,T/2-3,T-15,11,.5);g.globalAlpha=1;if(off){g.beginPath();g.moveTo(6,T-6);g.lineTo(T-6,6);wire(g,'#ff5d5d',4);}}
+};
 /* Glühender Brocken mit Feuerschweif (Feuerregen) */
 function ember(g,x,y,r,t){
   g.lineCap='round';for(const[c,w,l]of[['rgba(255,90,30,.55)',1.9,4.6],['rgba(255,170,60,.8)',1.25,3.3],['rgba(255,240,170,.95)',.6,2.1]]){const j=Math.sin(t*37+w*9)*r*.18;g.strokeStyle=c;g.lineWidth=r*w;g.beginPath();g.moveTo(x,y);g.lineTo(x+r*l*.32+j,y-r*l);g.stroke();}
@@ -1322,6 +1340,12 @@ class Renderer{
     for(let i=0;i<v.MW*v.MH*1.4;i++){const x=rnd()*W,y=rnd()*H;g.fillStyle=th.dots[Math.floor(rnd()*th.dots.length)];
       if(grassy&&rnd()<.5){g.fillRect(x,y,2,6);g.fillRect(x+3,y+1,2,5);}else{circ(g,x,y,1.5+rnd()*2.5);g.fill();}}
     this.decorate(g,th,W,H,v.MW*v.MH,rnd);
+    if(this.raw){this.raw=mkCanvas(W,H);this.raw.getContext('2d').drawImage(c,0,0);}
+    this.floor();this.buildMini();
+  }
+  /* Was auf dem Boden liegt: Eis, Wind und die Linien des Modus. Der Karten-Baukasten hebt den leeren Boden auf (raw) und malt nach jedem Strich nur das hier neu */
+  floor(){
+    const v=this.v,g=this.ground.getContext('2d'),W=v.MW*T,H=v.MH*T;if(this.raw)g.drawImage(this.raw,0,0);
     {const at=(x,y)=>x>=0&&y>=0&&x<v.MW&&y<v.MH?v.map[y*v.MW+x]:-1;paintIce(g,v.ru&&v.ru.ice?(x,y)=>[2,3,-1].includes(at(x,y))?-1:TI.ice:at,v.MW,v.MH);paintWind(g,at,v.MW,v.MH);}   // Eisbahn: auch unter Mauern und Kisten, falls sie jemand wegsprengt
     // Minenbereich (Edelsteinjagd): leichter Lila-Schimmer mit gestricheltem Rand, damit er nicht wie ein Schatten aussieht
     if(v.mode==='gems'){const cx=W/2,cy=H/2;circ(g,cx,cy,T*2.4);g.fillStyle='rgba(150,80,230,.12)';g.fill();
@@ -1336,7 +1360,6 @@ class Renderer{
     if(v.mode==='boss'){const cx=BOSS.start[0]*T+T/2,cy=BOSS.start[1]*T+T/2+20;g.save();g.translate(cx,cy);g.scale(1,.82);
       g.fillStyle='rgba(20,22,44,.16)';circ(g,0,0,122);g.fill();g.strokeStyle='rgba(40,40,70,.42)';g.lineWidth=5;circ(g,0,0,122);g.stroke();g.lineWidth=2.5;circ(g,0,0,100);g.stroke();
       for(let i=0;i<12;i++){g.save();g.rotate(i/12*TAU);g.translate(0,-111);g.beginPath();g.moveTo(-5,5);g.lineTo(0,-6);g.lineTo(5,5);if(i%2)g.moveTo(-5,-1),g.lineTo(5,-1);g.stroke();g.restore();}g.restore();}
-    this.buildMini();
   }
   // Boden-Deko je Welt (flach und blass, damit Items und Figuren klar erkennbar bleiben)
   decorate(g,th,W,H,n,rnd){
@@ -1656,6 +1679,21 @@ class Renderer{
       else drawGate(g,p.x,p.y,p.c,time,open,me&&me.spT>v.time?clamp((me.spT-v.time)/SPX.gate.cool,0,1):0);});
     for(const f of fx.fuses)if(f.life>0){const mine=me&&f.t===me.team;if(!mine)this.danger(g,f.x,f.y,SPX.keg.r,1-f.life/f.max,time);   // das eigene Fass tut einem nichts: nur ein dünner Kreis
       else{g.globalAlpha=.7;g.strokeStyle=COL.ally;g.lineWidth=4;g.setLineDash([14,10]);circ(g,f.x,f.y,SPX.keg.r);g.stroke();g.setLineDash([]);g.globalAlpha=1;}}
+  }
+  /* Karten-Baukasten (main.js, Abschnitt „Bauen“): Raster, Spiegelachsen, was frei bleibt und was das Spiel weglässt.
+     b = {out:[[x,y,Feld]] gebaut, aber nicht im Spiel · hot:[x,y] Feld unter Maus oder Tasten · no: so viele Sekunden ist „Geht hier nicht“ her} */
+  drawBuild(b,cam,time){
+    const g=this.g,v=this.v,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,p=1/cam.scale,hell=this.th.lava||this.th.deco==='glow',X=v.MW*T,Y=v.MH*T,no=clamp(1-b.no/.8,0,1);
+    g.save();g.setTransform(this.dpr,0,0,this.dpr,0,0);g.translate(W/2,H/2);g.scale(cam.scale,cam.scale);g.translate(-cam.x,-cam.y);
+    g.lineWidth=p;g.strokeStyle=hell?'rgba(255,255,255,.14)':'rgba(24,12,60,.15)';g.beginPath();for(let x=1;x<v.MW;x++){g.moveTo(x*T,T);g.lineTo(x*T,Y-T);}for(let y=1;y<v.MH;y++){g.moveTo(T,y*T);g.lineTo(X-T,y*T);}g.stroke();
+    for(const[x,y,w,h]of[[5,1,11,4],[5,28,11,4],[8,14,5,5]]){   // Startplätze und Mitte: Hier wird nicht gebaut
+      g.save();g.beginPath();g.rect(x*T,y*T,w*T,h*T);g.clip();if(no){g.fillStyle=`rgba(255,50,60,${.42*no})`;g.fillRect(x*T,y*T,w*T,h*T);}
+      g.strokeStyle=hell?'rgba(255,255,255,.2)':'rgba(24,12,60,.2)';g.lineWidth=1.6*p;g.beginPath();for(let i=-h;i<w;i+=.5){g.moveTo((x+i)*T,(y+h)*T);g.lineTo((x+i+h)*T,y*T);}g.stroke();g.restore();}
+    if(v.mode==='zone')for(const x of AC.ZONE.spots){g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=2.2*p;g.setLineDash([7*p,6*p]);circ(g,(x+.5)*T,Y/2,AC.ZONE.r);g.stroke();g.setLineDash([]);}
+    g.strokeStyle='#ffd23f';g.lineWidth=1.8*p;g.globalAlpha=.8;g.setLineDash([9*p,7*p]);g.beginPath();g.moveTo(X/2,0);g.lineTo(X/2,Y);g.moveTo(0,Y/2);g.lineTo(X,Y/2);g.stroke();g.setLineDash([]);g.globalAlpha=1;   // hier spiegelt sich die Karte
+    for(const[x,y,t]of b.out){const c=t===1?this.th.wallTop:t===2?this.th.bush2:t===3?this.th.water:'#ffd23f';g.globalAlpha=.34;g.fillStyle=c;rr(g,x*T+3,y*T+3,T-6,T-6,9);g.fill();g.globalAlpha=1;g.strokeStyle='#fff';g.lineWidth=2*p;g.setLineDash([4*p,3.4*p]);g.stroke();g.setLineDash([]);}
+    if(b.hot){const[x,y]=b.hot,a=v.MW-1-x,q=v.MH-1-y;for(const[m,n,i]of[[a,y,1],[x,q,1],[a,q,1],[x,y,0]]){if(i&&m===x&&n===y)continue;g.globalAlpha=i?.55:1;g.strokeStyle=INK;g.lineWidth=(i?3:5)*p;rr(g,m*T,n*T,T,T,7);g.stroke();g.strokeStyle='#fff';g.lineWidth=(i?1.4:2.4)*p;g.stroke();}g.globalAlpha=1;}
+    g.restore();
   }
   /* Zonenkampf: Kreis in der Farbe des Teams, das ihn hält, mit Fahne. Am Rand zwei Fortschrittsbögen: das eigene Team füllt
      die rechte Hälfte, der Gegner die linke (beide von oben nach unten). Gestrichelt = hierhin wandert die Zone als Nächstes. */
