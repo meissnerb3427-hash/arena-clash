@@ -5,7 +5,7 @@ const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC;
 const T=AC.T,BR=AC.BRAWLERS,clamp=AC.clamp,dist=AC.dist,R=Math.random;
 const solidMove=v=>v===1||v===3||v===4||v===5||v===7, solidShot=v=>v===1||v===4||v===5||v===7;
 const crate=v=>v===4||v===7;                         // Kiste oder Pulverfass: geht kaputt, wenn man draufschießt
-const noPath=v=>solidMove(v)||v===8||v===9;          // Sprungpilz und Mondtor sind keine Laufwege, die Wegsuche benutzt sie als Abkürzung (links)
+const hart=v=>v===1||v===3,noPath=v=>solidMove(v)||v===8||v===9;          // Sprungpilz und Mondtor sind keine Laufwege, die Wegsuche benutzt sie als Abkürzung (links)
 AC.solidMove=solidMove;AC.solidShot=solidShot;
 const DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const STY={};AC.STYLES.forEach((s,i)=>STY[s]=i);
@@ -24,11 +24,12 @@ class World{
     this.gasStart=24;this.gasDur=95;
     this.timeLeft=AC.MODES[mode].time;
     this.score=[0,0];this.countdown=null;this.mineT=4;this.boss=null;
-    if(mode==='showdown')this.genShowdown(players.length);else if(mode==='training')this.genTraining();else if(mode==='boss')this.genBoss();else this.genArena();
+    const own=opts.map&&AC.mapFits(mode)?typeof opts.map==='string'?AC.mapFrom(opts.map):opts.map:null;this.own=null;   // eigene Karte (maps.js): Code oder {w,c,f}
+    if(own)this.genOwn(own);else if(mode==='showdown')this.genShowdown(players.length);else if(mode==='training')this.genTraining();else if(mode==='boss')this.genBoss();else this.genArena();
     // Welt und Kartenname auslosen (Aussehen in render.js), feste Stellen für Heilpilze suchen
-    const tk=this.ru.theme||(AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)]),mn=AC.MAP_THEMES[tk].maps;
-    this.theme=tk;this.mapName=mode==='training'?'Trainingsplatz':mode==='boss'?'Grolls Reich':mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
-    this.sp=this.links=this.kegs=null;if(this.ru.ice)this.iceRink();else if(opts.special!==false&&mode!=='training'&&mode!=='boss')this.addSpecial();   // Besonderheit der Welt (special.js)
+    const tk=this.ru.theme||(own?own.w:AC.MAP_THEMES[opts.theme]?opts.theme:AC.THEME_KEYS[Math.floor(R()*AC.THEME_KEYS.length)]),mn=AC.MAP_THEMES[tk].maps;
+    this.theme=tk;this.mapName=own?AC.mapName(opts.mn):mode==='training'?'Trainingsplatz':mode==='boss'?'Grolls Reich':mn[Math.floor(R()*mn.length)];this.healSpots=this.findHealSpots();
+    this.sp=this.links=this.kegs=null;if(this.ru.ice)this.iceRink();else if(own)this.ownSpecial();else if(opts.special!==false&&mode!=='training'&&mode!=='boss')this.addSpecial();   // Besonderheit der Welt (special.js)
     const si=[0,0];
     players.forEach((p,i)=>{
       const sp=this.teams?this.spawns[p.team][si[p.team]++%this.spawns[p.team].length]:this.spawns[i];
@@ -98,13 +99,14 @@ class World{
       // Zonenkampf: drei Kreise auf der Mittellinie frei halten (in der Mitte ganz frei, außen dürfen Büsche bleiben)
       if(this.mode==='zone')for(const cx of ZONE.spots)for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const i=(hy+dy)*MW+cx+dx;if(m[i]!==2||(Math.abs(dx)<2&&Math.abs(dy)<2))m[i]=0;}
       if(ballMode)for(let x=BALL.goalX0;x<=BALL.goalX1;x++){m[x]=0;m[(MH-1)*MW+x]=0;}
-      const sx=[7,10,13];
-      this.spawns=[sx.map(x=>({x:x*T+T/2,y:(MH-3)*T+T/2})),sx.map(x=>({x:x*T+T/2,y:2*T+T/2}))];
+      this.arenaSpawns();
       const pts=[[10,MH-3],[10,2],[hx,hy],[7,MH-3],[13,2]];if(this.mode==='zone')for(const cx of ZONE.spots)pts.push([cx,hy]);
       if(this.connected(pts))break;
     }
     this.openUp();this.boxHp=new Map();
   }
+
+  arenaSpawns(){this.spawns=[this.MH-3,2].map(y=>[7,10,13].map(x=>({x:x*T+T/2,y:y*T+T/2})));}
 
   /* ---------- Trainingsplatz ---------- */
   genTraining(){
@@ -150,24 +152,25 @@ class World{
 
   /* Alles, was man von einer Kachel aus zu Fuß erreicht (Kisten zählen als Weg, man kann sie aufschießen) */
   reach(i0){
-    const MW=this.MW,MH=this.MH,seen=new Uint8Array(MW*MH),q=[i0];seen[i0]=1;
+    const MW=this.MW,MH=this.MH,seen=new Uint8Array(MW*MH),q=[i0],no=this.own?noPath:hart;seen[i0]=1;
     while(q.length){const i=q.pop(),x=i%MW,y=(i/MW)|0;
       for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*MW+nx;
-        if(nx<0||ny<0||nx>=MW||ny>=MH||seen[j])continue;const v=this.map[j];if(v===1||v===3)continue;seen[j]=1;q.push(j);}}
+        if(nx<0||ny<0||nx>=MW||ny>=MH||seen[j]||no(this.map[j]))continue;seen[j]=1;q.push(j);}}
     return seen;
   }
   connected(pts){const s=this.reach(pts[0][1]*this.MW+pts[0][0]);return pts.every(([x,y])=>s[y*this.MW+x]);}
   /* Zugemauerte Bereiche öffnen: Früher lag auf jeder achten Karte etwas hinter Mauern, bis zu einem Sechstel der Fläche, und wer sich hineinteleportierte, saß fest.
-     Vom Bereich aus wird der Weg mit den wenigsten Mauern nach draußen freigeräumt, winzige Löcher werden zugemauert. Alles spiegelgleich. */
+     Vom Bereich aus wird der Weg mit den wenigsten Mauern nach draußen freigeräumt, winzige Löcher werden zugemauert. Alles spiegelgleich.
+     Auf eigenen Karten (maps.js) versperren auch Fässer, Pilze und Tore den Weg, und geöffnet wird immer an derselben Stelle, damit der Baukasten sie vorher zeigen kann. */
   openUp(){
-    const MW=this.MW,MH=this.MH,m=this.map,s0=this.spawns.flat()[0],home=Math.floor(s0.y/T)*MW+Math.floor(s0.x/T),wall=v=>v===1||v===3;
+    const MW=this.MW,MH=this.MH,m=this.map,s0=this.spawns.flat()[0],home=Math.floor(s0.y/T)*MW+Math.floor(s0.x/T),wall=this.own?noPath:hart,rnd=this.own?()=>0:R;
     const put=(i,v,nur)=>{const x=i%MW,y=(i/MW)|0;for(const j of[i,y*MW+MW-1-x,(MH-1-y)*MW+x,(MH-1-y)*MW+MW-1-x])if(!nur||!nur[j])m[j]=v;};
-    for(let k=0;k<60;k++){
+    for(let k=0;k<200;k++){
       const seen=this.reach(home),i0=m.findIndex((v,i)=>!wall(v)&&!seen[i]);if(i0<0)return;
       const own=this.reach(i0),room=[];for(let i=0;i<m.length;i++)if(own[i])room.push(i);
       if(room.length<3){for(const i of room)put(i,1,seen);continue;}   // nur Ecken zumauern, in die wirklich keiner kommt: Bei drei oder fünf Spielern ist die Karte an den Startplätzen nicht spiegelgleich
-      const from=new Map([[room[Math.floor(R()*room.length)],-1]]),q=[[...from.keys()]];let end=-1;   // q[n] = mit n Mauern erreichbar
-      for(let n=0;n<q.length&&end<0;n++)for(let h=0;h<q[n].length&&end<0;h++){const i=q[n][h],x=i%MW,y=(i/MW)|0,a=Math.floor(R()*4);
+      const from=new Map([[room[Math.floor(rnd()*room.length)],-1]]),q=[[...from.keys()]];let end=-1;   // q[n] = mit n Mauern erreichbar
+      for(let n=0;n<q.length&&end<0;n++)for(let h=0;h<q[n].length&&end<0;h++){const i=q[n][h],x=i%MW,y=(i/MW)|0,a=Math.floor(rnd()*4);
         for(let d=0;d<4;d++){const[dx,dy]=DIRS8[(d+a)%4],nx=x+dx,ny=y+dy,j=ny*MW+nx;if(nx<1||ny<1||nx>MW-2||ny>MH-2||from.has(j))continue;
           from.set(j,i);if(seen[j]){end=j;break;}const c=n+(wall(m[j])?1:0);(q[c]=q[c]||[]).push(j);}}
       for(let i=end;i>=0;i=from.get(i))if(wall(m[i]))put(i,0);
