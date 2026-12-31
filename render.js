@@ -1609,9 +1609,10 @@ class Renderer{
     if(v.ru&&v.ru.dark&&(!me||me.alive||v.teams))this.drawDark(g,v,me,vis,cam,W,H,sx,sy,fx);   // wer im Showdown nur noch zuschaut, sieht wieder alles
     // Balken über Figuren
     // Hinter der Anzeige oben in der Mitte (this.oben) wäre beides unlesbar. Namen, Balken und Texte verblassen davor (frei: 1 = ganz zu sehen, 0 = weg; x, y: Mitte und Oberkante, halb: halbe Breite), Sprechblasen rutschen darunter
-    const o=this.oben,hinter=(x,halb)=>o&&Math.abs(x-cam.x)*sc<o.w+halb*sc,frei=(x,y,halb)=>hinter(x,halb)?clamp(((y-cam.y)*sc+H/2-o.h+6)/16,0,1):1;
+    const hinter=(x,halb)=>{let h=0;for(const[w,u]of this.oben||[])if(u>h&&Math.abs(x-cam.x)*sc<w+halb*sc)h=u;return h;},   // wie weit die Anzeige an dieser Stelle herunterreicht
+      frei=(x,y,halb)=>{const h=hinter(x,halb);return h?clamp(((y-cam.y)*sc+H/2-h+6)/16,0,1):1;};
     for(const u of vis)this.drawBars(g,u,me,time,v,frei);
-    for(const u of vis)if(u._emo!==undefined)this.drawBubble(g,u,cam.y+((hinter(u.x,57)?o.h:0)-H/2)/sc+8);
+    for(const u of vis)if(u._emo!==undefined)this.drawBubble(g,u,cam.y+(hinter(u.x,57)-H/2)/sc+8);
     for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.globalAlpha=frei(t.x,t.y-40,w/2);g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);g.globalAlpha=1;}
     // Gas
     if(v.mode==='showdown'){const s=v.safeHalf(),c=v.MW*T/2;
@@ -1940,9 +1941,9 @@ class Renderer{
     const r=this.rel(u,me),x=u.x,sz=u._sz||1,y=u.y-50-hoch(u)-(u._z||0)-(sz-1)*(sz>1?44:26),w=60;
     g.font='15px "Lilita One",system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
     const nm=u.away?u.name+' 💤':u.name;   // 💤: Verbindung hängt oder Handy gesperrt, der Bot spielt so lange weiter
-    const rk=u.isBot?0:u.rk|0,nx=rk?x+10:x;g.globalAlpha=frei(x,y-20,g.measureText(nm).width/2+24);if(rk)g.drawImage(rankImg(rk),nx-g.measureText(nm).width/2-24,y-24.5,22,22);   // Rang-Abzeichen vor dem Namen echter Spieler
+    const rk=u.isBot?0:u.rk|0,nx=rk?x+10:x;g.globalAlpha=frei(x,y-20,g.measureText(nm).width/2+(rk?24:4));if(rk)g.drawImage(rankImg(rk),nx-g.measureText(nm).width/2-24,y-24.5,22,22);   // Rang-Abzeichen vor dem Namen echter Spieler
     g.strokeText(nm,nx,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(nm,nx,y-8);
-    g.globalAlpha=frei(x,y-10,w/2+24);g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
+    g.globalAlpha=frei(x,y-10,w/2+(v.mode==='bounty'?32:u.gems>0||u.cubes>0?24:14));g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
     g.fillStyle=COL[r];rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),8,4);g.fill();
     g.font='11px "Lilita One",system-ui';g.lineWidth=3;g.strokeText(Math.ceil(u.hp),x,y+8);g.fillStyle='#fff';g.fillText(Math.ceil(u.hp),x,y+8);
     let bx=x+w/2+6;
@@ -2012,6 +2013,8 @@ class Renderer{
   hudText(t,x,y,size,color,align='center',lw=5){const g=this.g,f=s=>{g.font=s+'px "Lilita One",system-ui';};f(size);
     if(align==='center'){const w=g.measureText(t).width,m=2*Math.min(x,this.cv.width/this.dpr-x)-16;if(w>m&&m>0)f(size*m/w);}
     g.textAlign=align;g.lineWidth=lw;g.strokeStyle='#000';g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y);}
+  /* Zeile unter der Anzeige oben. Auch dahinter soll nichts Lesbares stehen */
+  zeile(t,x,y,size,color,ui){this.hudText(t,x,y,size,color);this.oben.push([this.g.measureText(t).width/2+4,(ui.insetT||0)+y+4]);}
   /* Hinweis am unteren Rand: bricht an „ · “ (sonst am Doppelpunkt) in mehrere Zeilen um, wenn der Bildschirm zu schmal ist oder rechts der Trick-Knopf steht (platz = freie Breite). Gibt die Höhe der obersten Zeile zurück. */
   hudFit(t,x,y,size,color,lw=4,platz=1e9){const g=this.g,max=Math.min(this.cv.width/this.dpr-24,platz),out=[];g.font=size+'px "Lilita One",system-ui';
     let ps=t.split(' · ');if(ps.length<2&&g.measureText(t).width>max)ps=t.split(/(?<=:) /);
@@ -2021,13 +2024,13 @@ class Renderer{
   bossBar(v,W,H,mmss,bTop,small,ui){
     const g=this.g,B=v.boss,u=B.u,pw=Math.min(small?380:470,W-2*((ui.leftW||58)+8)),x0=W/2-pw/2,w=pw-24,k=u.alive?clamp(u.hp/u.maxHp,0,1):0,stun=B.st==='stun';
     this.lag=this.lagV===v?Math.max(k,this.lag-.006-(this.lag-k)*.03):k;this.lagV=v;
-    this.oben={w:pw/2,h:(ui.insetT||0)+60};g.fillStyle='rgba(10,8,30,.66)';rr(g,x0,8,pw,50,14);g.fill();
+    this.oben.push([pw/2,(ui.insetT||0)+60]);g.fillStyle='rgba(10,8,30,.66)';rr(g,x0,8,pw,50,14);g.fill();
     this.hudText('König Groll',x0+13,28,pw<240?14:18,'#fff','left',4);this.hudText(mmss(v.timeLeft),x0+pw-13,28,pw<240?15:19,v.timeLeft<30?'#ff8a8a':'#ffe9a0','right',4);
     if(pw>300)this.hudText(Math.ceil(k*100)+' %',W/2+18,28,15,'#cfc6ff','center',3);
     const bx=x0+12,by=36;g.fillStyle='#000';rr(g,bx-2,by-2,w+4,17,7);g.fill();if(this.lag>k){g.fillStyle='#ffe9c9';rr(g,bx,by,w*this.lag,13,5);g.fill();}
     if(k>0){const q=g.createLinearGradient(0,by,0,by+13),c=stun?['#fff3a0','#ffc62e']:[['#8fe9ff','#3a9ad0'],['#ffc45a','#f0821e'],['#ff8a6a','#e0302a']][clamp(B.ph,0,2)];q.addColorStop(0,c[0]);q.addColorStop(1,c[1]);g.fillStyle=q;rr(g,bx,by,Math.max(6,w*k),13,5);g.fill();}
     for(const m of BOSS.phases){g.fillStyle='#000';g.fillRect(bx+w*m-1.5,by-2,3,17);g.fillStyle=k>m?'#ffd23f':'#5a5470';g.beginPath();g.moveTo(bx+w*m-5,by-5);g.lineTo(bx+w*m+5,by-5);g.lineTo(bx+w*m,by+2);g.closePath();g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();}
-    if(stun&&bTop>86)this.hudText('Jetzt draufhauen: +'+Math.round((BOSS.stunBonus-1)*100)+' % Schaden!',W/2,78,small?16:19,'#ffe14d');
+    if(stun&&bTop>86)this.zeile('Jetzt draufhauen: +'+Math.round((BOSS.stunBonus-1)*100)+' % Schaden!',W/2,78,small?16:19,'#ffe14d',ui);
   }
   drawHUD(v,me,fx,ui){
     const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,small=Math.min(W,H)<500;
@@ -2067,20 +2070,20 @@ class Renderer{
       const top=this.hudFit(ui.touch?'Rechter Daumen: passen oder schießen · Stern: Powerschuss':'Klick: passen oder aufs Tor schießen · Leertaste: Powerschuss',W/2,by,ui.touch?15:18,'#fff',4,ui.textW);
       this.hudText('Du hast den Ball!',W/2,top-(ui.touch?24:28),ui.touch?20:24,'#ffd23f','center',4);g.globalAlpha=1;}
     g.save();g.translate(0,it);
-    this.oben=null;const panel=(w,h=58)=>{this.oben={w:w/2,h:it+h};g.fillStyle='rgba(10,8,30,.6)';rr(g,W/2-w/2,8,w,48,14);g.fill();};   // oben: halbe Breite und Unterkante der Anzeige, dahinter verblassen Schriften (draw)
+    this.oben=[];const panel=w=>{this.oben.push([w/2,it+58]);g.fillStyle='rgba(10,8,30,.6)';rr(g,W/2-w/2,8,w,48,14);g.fill();};   // oben: halbe Breite und Unterkante von allem, was oben in der Mitte steht. Dahinter verblassen Namen, Balken und Texte (draw)
     const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
     if(v.mode==='training'){
       if(!ui.tut){const pw=Math.min(270,W-132),d=v.dps(),q=pw/4;panel(pw);   // Schaden pro Sekunde (letzte 3 s) und Bestwert mit diesem Brawler
         for(const[x,t,n,c]of[[-q,'Schaden / Sek.',d,'#fff'],[q,'Bestwert',v.bestDps,'#ffd23f']]){this.hudText(t,W/2+x,24,12,'#cfc6ff','center',3);this.hudText(String(n).replace(/\B(?=(\d{3})+$)/g,'.'),W/2+x,48,23,c);}}
     }else if(v.mode==='showdown'){
-      panel(190,bTop>86?80:58);const alive=v.units.filter(u=>u.alive).length;
+      panel(190);const alive=v.units.filter(u=>u.alive).length;
       skull(g,W/2-58,32,11);this.hudText(alive+' übrig',W/2+12,41,26,'#fff');
       const gs=v.gasStart-v.time,last=v.gasDur+AC.GAS.wait+gs;   // auf kleinen Handys erst nach dem LOS!-Banner, sonst überlappen sich beide
-      if(bTop>86)this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':gs>-v.gasDur?'Giftgas rückt vor!':last>0?'Letzter Kreis: noch '+Math.ceil(last)+' s':'Das Gas schließt sich!',W/2,76,17,gs>0?'#b9ffb9':gs>-v.gasDur?'#6dff6d':'#ffd23f');
+      if(bTop>86)this.zeile(gs>0?'Giftgas in '+Math.ceil(gs)+' s':gs>-v.gasDur?'Giftgas rückt vor!':last>0?'Letzter Kreis: noch '+Math.ceil(last)+' s':'Das Gas schließt sich!',W/2,76,17,gs>0?'#b9ffb9':gs>-v.gasDur?'#6dff6d':'#ffd23f',ui);
     }else if(v.boss){this.bossBar(v,W,H,mmss,bTop,small,ui);
     }else{
       const pw=Math.min(300,W-132),nar=pw<260,ix=pw/2-(nar?18:30),sx=pw/2-(nar?33:62);   // Hochformat: schmaler, damit der Pause-Knopf frei bleibt
-      panel(pw,v.mode==='zone'&&bTop>86?80:58);
+      panel(pw);
       const s=v.score,isGems=v.mode==='gems';
       const isBall=v.mode==='ball',isZone=v.mode==='zone';
       const icon=(x,c)=>{if(isZone){g.fillStyle='rgba(0,0,0,.45)';circ(g,x,32,12);g.fill();g.strokeStyle='#000';g.lineWidth=8;circ(g,x,32,9);g.stroke();g.strokeStyle=c;g.lineWidth=5;g.stroke();}
@@ -2090,12 +2093,12 @@ class Renderer{
       icon(W/2-ix,COL.ally);this.hudText(isZone?s[mt]+'%':s[mt],W/2-sx,isZone?39:nar?41:43,isZone?(nar?17:23):nar?24:30,'#9fd8ff','left');
       icon(W/2+ix,COL.enemy);this.hudText(isZone?s[ot]+'%':s[ot],W/2+sx,isZone?39:nar?41:43,isZone?(nar?17:23):nar?24:30,COL.enemyText,'right');
       this.hudText(mmss(v.timeLeft),W/2,nar?40:42,nar?18:22,v.extra?'#ffd23f':'#fff');
-      if(v.extra&&!ui.banner)this.hudText('Das nächste Tor gewinnt!',W/2,72,nar?14:16,'#ffd23f');
+      if(v.extra&&!ui.banner)this.zeile('Das nächste Tor gewinnt!',W/2,72,nar?14:16,'#ffd23f',ui);
       if(isZone&&v.hold){const h=v.hold,bw=pw/2-30;   // zwei Balken, die sich zur Mitte hin füllen, darunter die Lage in Worten
         for(const[t,dir,c]of[[mt,-1,COL.ally],[ot,1,COL.enemy]]){const x0=W/2+dir*(bw+14);g.fillStyle='rgba(0,0,0,.55)';rr(g,Math.min(x0,x0-dir*bw),46,bw,6,3);g.fill();
           const w=bw*h.p[t]/100;if(w>1){g.fillStyle=c;rr(g,Math.min(x0,x0-dir*w),46,w,6,3);g.fill();}}
         if(bTop>86){const[t,c]=h.next?['Neue Zone in '+Math.max(1,Math.ceil(h.left))+' s','#ffd23f']:h.cont?['Umkämpft!','#ffe9a0']:h.own<0?['Die Zone ist frei','#ffffff']:h.own===mt?['Eure Zone!','#9fd8ff']:['Gegner halten die Zone!',COL.enemyText];
-          this.hudText(t,W/2,76,17,c);}}
+          this.zeile(t,W/2,76,17,c,ui);}}
       if(v.countdown){const c=v.countdown,mine=c.team===mt;
         this.hudText(Math.ceil(c.left),W/2,110,small?44:60,mine?'#5bd0ff':'#ff6b6b');
         this.hudText(mine?'Haltet die Edelsteine!':'Holt euch die Edelsteine!',W/2,small?136:146,nar?14:18,'#fff');}

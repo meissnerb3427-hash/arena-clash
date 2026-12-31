@@ -25,6 +25,7 @@ Der Finger des nachgestellten Handys drückt eine Sekunde lang auf „Einstellun
 | Android 14 | berührt, Menü gewünscht, losgelassen, **kein Klick** | Das Spiel holt ihn nach 91 ms nach |
 | Android 17 | berührt, Menü gewünscht, losgelassen, **kein Klick** | nach 94 ms |
 | Android 17, Fassung für Google Play | berührt, Menü gewünscht, losgelassen, **kein Klick** | nach 91 ms |
+| iPhone (iOS 26.5) | berührt, losgelassen, Klick | nichts nötig, der Knopf löst trotzdem nur einmal aus |
 
 - Auch von den kurzen Tipps in dieser Prüfung kam der Klick bei zwei oder drei zu spät oder gar nicht. Ohne die Änderung wäre es also bald wieder passiert.
 - Neun Fälle im Browser, jeder mit genau der richtigen Zahl an Auslösungen (`tests/touch.mjs`).
@@ -34,6 +35,7 @@ Der Finger des nachgestellten Handys drückt eine Sekunde lang auf „Einstellun
 - **Eine Prüfung, die nur einmal durchfällt, zeigt manchmal ein echtes Problem.** Fünf von sechs Läufen waren in Ordnung. Einfach noch einmal starten hätte den Fehler verdeckt, und auf einem alten, langsamen Handy wäre er geblieben.
 - **Prüfungen sollen mitschreiben, was wirklich ankam.** Ohne Mitschrift bleibt nur Raten. Jetzt steht nach jedem verfehlten Tipp im Protokoll, was der Finger ausgelöst hat.
 - **Erst auf das Ziel warten, dann urteilen.** Die iPhone-Prüfung sah genau einmal nach, ob das Teilen-Menü offen ist. Es war offen, nur ein paar Sekunden später.
+- **Nach einer Korrektur noch einmal hinsehen.** Meine erste Regel war zu streng: Sie ließ auch Lebensbalken verschwinden, die neben der kleinen Zeile unter dem Punktestand gut zu lesen waren. Die Prüfung war zufrieden, erst das Bild zeigte es. Jetzt prüft sie beides: Hinter der Anzeige steht nichts, daneben schon.
 - **Die eigenen Werbebilder genau ansehen.** Beim Spielen fällt ein halb verdeckter Text kaum auf, auf einem ruhigen Bild sofort.
 
 ## Offen
