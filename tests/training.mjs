@@ -75,7 +75,7 @@ const rest = async () => {
   await pg.keyboard.press('Escape'); await pg.click('#pauseTut'); await step(pg, 0); ok(true, 'EINFÜHRUNG ANSEHEN in der Pause startet sie noch einmal'); await pg.click('#tutSkip'); ok(await mode(pg) === 'training', 'Überspringen bleibt dann auf dem Trainingsplatz');
   await pg.keyboard.press('Escape'); await pg.click('#quit'); ok(await pg.isVisible('#modes'), 'Beenden führt zurück zu den Modi'); await pg.click('#modes [data-back]');
   // gesperrter Brawler mit einem Skin, der einem nicht gehört
-  await pg.click('#toBrawlers'); await pg.click('#bgrid [data-k=stachel]'); await pg.click('#bdetail .skins button:nth-child(2)'); await shot('auswahl');
+  await pg.click('#toBrawlers'); await pg.click('#bgrid [data-k=stachel]'); await pg.click('#bdetail .skins button[data-i="1"]'); await shot('auswahl');
   await pg.click('#bdetail .btn.blue'); ok(await pg.evaluate(() => __ac.S.view.mode === 'training' && __ac.S.me.type === 'stachel' && __ac.S.me.skin === 1), 'TESTEN: gesperrter Brawler mit fremdem Skin läuft im Training');
   await pg.waitForTimeout(500); for (let k = 0; k < 5; k++) { const p = await at(pg, 'S.view.units[1]'); await pg.mouse.move(p.x, p.y); await pg.mouse.down(); await pg.mouse.up(); await pg.waitForTimeout(450); }
   const d = await pg.evaluate(() => [__ac.S.view.dps(), __ac.S.view.bestDps]); ok(d[1] > 200, 'Schadensanzeige zählt mit: ' + d.join(' / ')); await shot('schaden');

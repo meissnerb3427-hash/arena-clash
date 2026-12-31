@@ -70,7 +70,7 @@ await pg.waitForTimeout(150);
 await pg.tap('#brawlers [data-back]'); await pg.waitForTimeout(300);
 await pg.tap('#toModes'); await pg.waitForTimeout(350);
 await pg.screenshot({ path: OUT + '03-modi.png' });
-const mc = `#mgrid .mc:nth-child(${MK.indexOf(mode) + 1})`; await pg.locator(mc).scrollIntoViewIfNeeded(); await pg.tap(mc); await pg.waitForTimeout(350);
+const mc = `#mgrid > .mc:nth-child(${MK.indexOf(mode) + 1})`; await pg.locator(mc).scrollIntoViewIfNeeded(); await pg.tap(mc); await pg.waitForTimeout(350);
 await pg.screenshot({ path: OUT + '04-home.png' });
 log('Menü:', JSON.stringify(await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, short: document.querySelector('#modeShort').textContent }))));
 await pg.evaluate(() => { const f = window.__ptf = { n: 0, slow: 0, worst: 0, last: performance.now(), sum: 0 };

@@ -453,11 +453,11 @@ function skinRow(k,un){
   const el=n=>document.createElement(n),row=el('div'),nm=el('div'),cur=shownSkin(k),worn=mySkin(k);row.className='skins';row.setAttribute('role','group');row.setAttribute('aria-label','Skins');
   nm.className='sname';nm.textContent=cur?AC.skinName(k,cur)+(AC.ownsSkin(P,k,cur)||!AC.SKINS[k][cur-1].rank?'':' · noch '+num(AC.RANKS[AC.SKINS[k][cur-1].rank].at-AC.rankPts(P,k))+' Punkte'):'Standard-Look';
   row.style.setProperty('--n',P.ur?AC.SKINS[k].length+1:AC.SKINS[k].length);
-  for(let i=0;i<=AC.SKINS[k].length;i++){if(i===AC.SKIN_UR&&!P.ur)continue;   // wer den Ur-Look nicht hat, kann ihn nicht mehr bekommen und sieht ihn deshalb gar nicht erst
+  for(const i of[0,...(P.ur?[AC.SKIN_UR]:[]),...AC.SKINS[k].map((_,j)=>j+1).filter(j=>j!==AC.SKIN_UR)]){   // Ur-Look gleich vorn. Wer ihn nicht hat, kann ihn nicht mehr bekommen und sieht ihn deshalb gar nicht erst
     const s=i?AC.SKINS[k][i-1]:null,own=AC.ownsSkin(P,k,i),b=el('button'),c=el('canvas'),t=el('span');c.width=c.height=132;c.className='pic';portrait(c,k,.6,false,i);
-    t.className='pr'+(own?' own':'');t.innerHTML=own?(i===worn&&un?'AN':'✓'):s.rank?AC.RANKS[s.rank].name:s.season?GIFT:num(s.price)+' '+COIN;if(!own&&s.rank)t.prepend(rankCv(s.rank,14));b.className=i===cur?'on':'';b.setAttribute('aria-pressed',i===cur);
+    t.className='pr'+(own?' own':'');t.innerHTML=own?(i===worn&&un?'AN':'✓'):s.rank?AC.RANKS[s.rank].name:s.season?GIFT:num(s.price)+' '+COIN;if(!own&&s.rank)t.prepend(rankCv(s.rank,14));b.className=i===cur?'on':'';b.dataset.i=i;b.setAttribute('aria-pressed',i===cur);
     b.setAttribute('aria-label','Skin '+AC.skinName(k,i)+(own?i===worn?', angezogen':', gehört dir':s.rank?', gibt es ab Rang '+AC.RANKS[s.rank].name:s.season?', aus dem '+(s.season==='party'?'Silvester':'Weihnachts')+'geschenk':', kostet '+s.price+' Münzen'));b.append(c,t);
-    b.onclick=()=>{cheerEnd=0;if(own&&un)wearSkin(k,i);else skinView={k,i};const y=$('bdetail').firstChild.scrollTop;renderDetail();$('bdetail').firstChild.scrollTop=y;$('bdetail').querySelectorAll('.skins button')[i].focus({preventScroll:true});};
+    b.onclick=()=>{cheerEnd=0;if(own&&un)wearSkin(k,i);else skinView={k,i};const y=$('bdetail').firstChild.scrollTop;renderDetail();$('bdetail').firstChild.scrollTop=y;$('bdetail').querySelector('.skins [data-i="'+i+'"]').focus({preventScroll:true});};
     row.append(b);}
   return[nm,row];
 }
@@ -1114,16 +1114,16 @@ function doEmote(i){emoPanel(false);if(!S||!S.me||!S.me.alive||S.paused||!AC.EMO
   const t=performance.now();if(t-(S.emoT||-1e9)<AC.EMOTE.cool*1000+60)return;S.emoT=t;S.emote(i);}
 onTap($('emoBtn'),()=>{if(S&&S.me.alive)emoPanel(!emoOpen());});
 // Super noch nicht bereit: kurz zeigen, wie weit er geladen ist
-function noSuper(){const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over)return;Audio.play('empty',.5);fx.text(me.x,me.y-62,'Super '+Math.floor(me.sup*100)+' %','#ffe9a0',false,'st'+me.id);}
+function noSuper(){const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over)return;Audio.play('empty',.5);fx.text(me.x,me.y-62-AC.hoch(me),'Super '+Math.floor(me.sup*100)+' %','#ffe9a0',false,'st'+me.id);}
 /* Trick (Taste Q, mittlere Maustaste oder der türkise Knopf): ein Tipp genügt. Geht er gerade nicht, steht über dem Kopf, warum */
 function doTrick(){
   const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over||ui.noTrick||me.air||me.dash||me.stun||cantAct())return;
-  const w=(me.trT||0)-S.view.time,no=t=>{Audio.play('empty',.5);fx.text(me.x,me.y-62,t,'#c9fff6',false,'st'+me.id);};
+  const w=(me.trT||0)-S.view.time,no=t=>{Audio.play('empty',.5);fx.text(me.x,me.y-62-AC.hoch(me),t,'#c9fff6',false,'st'+me.id);};
   if(w>0)no('Trick in '+Math.ceil(w)+' s');else if(S.trick()===false)no(me.type==='volt'?'Lauf erst ein Stück!':'Kein Platz zum Landen!');
   else{const n=P.seen.trick=(P.seen.trick||0)+1;if(ui.glow==='trick'&&!S.tut)ui.glow=null;if(n<4)save();}
 }
 /* Als Huhn oder Gespenst geht gerade nichts: Das steht dann über dem Kopf */
-function cantAct(){const me=S.me,t=me.hen?'Gack, gack!':me.ghost?'Als Gespenst geht das nicht':'';if(t)fx.text(me.x,me.y-62,t,'#ffe9a0',false,'st'+me.id);return!!t;}
+function cantAct(){const me=S.me,t=me.hen?'Gack, gack!':me.ghost?'Als Gespenst geht das nicht':'';if(t)fx.text(me.x,me.y-62-AC.hoch(me),t,'#ffe9a0',false,'st'+me.id);return!!t;}
 function doSuper(aim){if(!S||!S.me||!aim||!S.me.alive||S.paused||cantAct())return;if(S.me.sup<1){noSuper();return;}const t=aimTarget(aim);S.sup(t.a,t.x,t.y);}
 
 /* ================= Spielsitzung ================= */
@@ -1188,7 +1188,7 @@ function stepGame(dt){
   if(fx.banner){ui.banner=fx.banner;fx.banner=null;}
   // Super bereit: einmal deutlich melden
   const rdy=me.alive&&me.sup>=1;
-  if(rdy&&!S.supReady){fx.text(me.x,me.y-84,'SUPER BEREIT!','#ffd23f',true,'st'+me.id);Audio.play('ready',.8);AC.vibrate(40);}
+  if(rdy&&!S.supReady){fx.text(me.x,me.y-84-AC.hoch(me),'SUPER BEREIT!','#ffd23f',true,'st'+me.id);Audio.play('ready',.8);AC.vibrate(40);}
   S.supReady=rdy;
   // Trick wieder bereit: der Knopf hüpft kurz. Wer noch nie einen benutzt hat, sieht ihn leuchten
   const trk=me.alive&&!(me.trT>v.time);if(trk&&!S.trickReady&&!ui.noTrick){ui.trickT=performance.now()/1000;Audio.play('tready',.6);}S.trickReady=trk;

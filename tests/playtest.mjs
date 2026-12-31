@@ -53,7 +53,7 @@ await pg.screenshot({ path: OUT + '02-brawler.png' });
 await pg.click('#brawlers [data-back]'); await pg.waitForTimeout(250);
 await pg.click('#toModes'); await pg.waitForTimeout(300);
 await pg.screenshot({ path: OUT + '03-modi.png' });
-await pg.click(`#mgrid .mc:nth-child(${MK.indexOf(mode) + 1})`); await pg.waitForTimeout(300);
+await pg.click(`#mgrid > .mc:nth-child(${MK.indexOf(mode) + 1})`); await pg.waitForTimeout(300);
 await pg.screenshot({ path: OUT + '04-home.png' });
 const homeInfo = await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, short: document.querySelector('#modeShort').textContent }));
 log('Menü:', JSON.stringify(homeInfo));

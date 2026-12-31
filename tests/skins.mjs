@@ -18,7 +18,7 @@ const P = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('arenaclash2_p
 /* Runde im Zeitraffer zu Ende spielen (der Bot übernimmt) */
 const finish = pg => pg.evaluate(async () => { const A = window.__ac; A.S.me.isBot = true; for (let i = 0; i < 500 && A.S; i++) { A.step(60); if (A.S && A.S.endAt) A.S.endAt = 1; await new Promise(r => setTimeout(r, 0)); } return !A.S; });
 const looks = async pg => { if (await pg.isVisible('.dtabs')) await pg.click('.dtabs [data-v=l]'); };   // kleine Bildschirme: Reiter LOOKS
-const swatch = i => `#bdetail .skins button:nth-child(${i + 1})`;
+const swatch = i => `#bdetail .skins button[data-i="${i}"]`;
 
 await Promise.all([
   /* ===== 1) Kaufen und Tragen (ohne Weihnachten) ===== */
@@ -122,7 +122,7 @@ await Promise.all([
     const [c1, pg] = await auf([2027, 0, 3, 21], '?season=none'); ok(await vis(pg, '#giftBtn.ur') && /erste/.test(await pg.getAttribute('#giftBtn', 'aria-label')), 'Letzter Tag, ganz neuer Spieler: Das Geschenk für die ersten Spieler liegt da');
     await pg.tap('#giftBtn'); await pg.waitForTimeout(900); ok(await txt(pg, '#giftTtl') === 'Du bist von Anfang an dabei!' && /ZUNDER ANZIEHEN/.test(await txt(pg, '#giftWear')) && await pg.evaluate(() => document.getElementById('giftLater').getBoundingClientRect().bottom <= innerHeight), 'Fenster erklärt den Ur-Look, beide Knöpfe sind zu sehen'); await pg.screenshot({ path: OUT + '16-ur.png' });
     await pg.tap('#giftWear'); let p = await P(pg); ok(p.ur === 1 && p.seen.ur && p.skin.funke === 7 && Object.values(p.skin).filter(i => i === 7).length === 1 && p.coins === 100, 'ANZIEHEN: Nur der gewählte Brawler trägt ihn, Münzen bleiben gleich'); ok(!(await vis(pg, '#giftBtn')), 'Das Geschenk gibt es nur einmal');
-    let r = await reihe(pg); ok(r.split(' | ').length === 8 && await txt(pg, '#bdetail .sname') === 'Ur-Funke', 'Acht Looks, der achte heißt wie früher: ' + await txt(pg, '#bdetail .sname')); await pg.screenshot({ path: OUT + '17-ur-looks.png' });
+    let r = await reihe(pg); ok(r.split(' | ').length === 8 && /Ur-Funke/.test(r.split(' | ')[1]) && await txt(pg, '#bdetail .sname') === 'Ur-Funke', 'Acht Looks, der zweite heißt wie früher: ' + await txt(pg, '#bdetail .sname')); await pg.screenshot({ path: OUT + '17-ur-looks.png' });
     await pg.tap('#bgrid [data-k=nova]'); await looks(pg); await pg.tap(swatch(7)); await pg.tap('#bgrid [data-k=plopp]'); await looks(pg); await pg.tap(swatch(7)); ok(await txt(pg, '#bdetail .sname') === 'Ur-Plopp', 'Auch bei Brawlern, die man noch nicht hat, ist er schon da'); p = await P(pg); ok(p.skin.nova === 7, 'Mit einem Tipp angezogen');
     await pg.evaluate(() => { __ac.P.mode = 'gems'; __ac.startOffline({}); }); await pg.waitForTimeout(500); ok(await pg.evaluate(() => __ac.S.me.skin === 7 && __ac.S.view.units.slice(1).every(u => u.skin !== 7)), 'Im Spiel trägt ihn die eigene Figur, kein Bot'); await pg.screenshot({ path: OUT + '18-ur-spiel.png' });
     await c1.clock.setFixedTime(new Date(2027, 5, 1, 12)); await pg.reload(); await pg.waitForFunction(() => window.__ac); p = await P(pg); ok(p.ur === 1 && p.skin.funke === 7 && p.skin.nova === 7 && !(await vis(pg, '#giftBtn')), 'Im Sommer 2027 ist er immer noch da'); await c1.close();

@@ -10,11 +10,11 @@ await pg.evaluate(() => {
     <div style="position:absolute;inset:0;opacity:.07;background:repeating-linear-gradient(45deg,#fff 0 3px,transparent 3px 34px)"></div><canvas width="1200" height="630" style="position:absolute;inset:0"></canvas>
     <div style="position:absolute;left:52px;top:58px;font:128px/.96 'Lilita One';color:#ffd23f;text-shadow:0 7px 0 #b3600f,0 14px 0 rgba(0,0,0,.35);transform:rotate(-3deg);transform-origin:0 50%">ARENA<br>CLASH</div>
     <div style="position:absolute;left:58px;top:352px;font:39px/1.22 'Lilita One';color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.4)">Spiel mit Freunden<br>im Browser oder als App</div></div>`;
-  const g = document.querySelector('canvas').getContext('2d'), put = (type, x, y, s, ang, o = {}) => { g.save(); g.fillStyle = 'rgba(8,4,28,.42)'; g.beginPath(); g.ellipse(x, y + (type === 'groll' ? 52 : 20) * s, (type === 'groll' ? 62 : 22) * s, (type === 'groll' ? 15 : 7) * s, 0, 0, 7); g.fill(); g.translate(x, y); g.scale(s, s); AC.drawBrawler(g, type, ang, 0, { t: 1, mv: 0, noBlink: 1, ...o }); g.restore(); };
+  const g = document.querySelector('canvas').getContext('2d'), put = (type, x, y, s, ang, o = {}) => { g.save(); g.fillStyle = 'rgba(8,4,28,.42)'; g.beginPath(); g.ellipse(x, y + (type === 'groll' ? 52 : 17) * s, (type === 'groll' ? 62 : 22) * s, (type === 'groll' ? 15 : 7) * s, 0, 0, 7); g.fill(); g.translate(x, y); g.scale(s, s); AC.drawBrawler(g, type, ang, 0, { t: 1, mv: 0, noBlink: 1, ...o }); g.restore(); };
   // Boss hinten, davor eine Reihe Brawler
   const L = g.createRadialGradient(850, 250, 40, 850, 250, 380); L.addColorStop(0, 'rgba(210,170,255,.55)'); L.addColorStop(1, 'rgba(210,170,255,0)'); g.fillStyle = L; g.fillRect(400, 0, 800, 630);
-  put('groll', 838, 262, 2.55, 1.6, { boss: { st: 'rage', t: .9, dur: 1.5, ph: 1 } });
-  [['kiwi', 548, 542, 3.4, .7], ['buh', 692, 528, 3.6, .8], ['funke', 846, 545, 4.2, 1.1], ['hein', 992, 530, 3.6, 2.3], ['kasimir', 1114, 545, 3.2, 2.5]].forEach(([t, x, y, s, a]) => put(t, x, y, s, a));
+  put('groll', 838, 242, 2.4, 1.6, { boss: { st: 'rage', t: .9, dur: 1.5, ph: 1 } });
+  [['mira', 668, 484, 3.05, .85], ['kasimir', 1012, 484, 3, 2.35], ['rex', 552, 530, 3.2, .7], ['kiwi', 1118, 530, 3.2, 2.5], ['funke', 842, 528, 3.6, 1.25]].forEach(([t, x, y, s, a]) => put(t, x, y, s, a));
 });
 await pg.waitForTimeout(150); const bild = await pg.screenshot({ type: 'jpeg', quality: 84 }); fs.writeFileSync(new URL('../vorschau.jpg', import.meta.url), bild);
 console.log('vorschau.jpg:', Math.round(bild.length / 1024), 'KB'); await br.close(); srv.close();

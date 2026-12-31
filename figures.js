@@ -61,7 +61,9 @@ function kugel(f,x,y,z,r,col,o){
 function rohr(ps,r,col,o){
   col=farbe(col);const n=ps.length,R=i=>r[i]!==undefined?r[i]:typeof r==='number'?r:r[r.length-1],S=ps.map(p=>[p[0],sy(p)]);let d=0;for(const p of ps)d+=tief(p);d/=n;
   const path=g=>{for(let i=1;i<n;i++)huelle(g,S[i-1][0],S[i-1][1],R(i-1),S[i][0],S[i][1],R(i));};
-  const strich=(g,dx,dy,k,c)=>{g.strokeStyle=c;for(let i=1;i<n;i++){const a=R(i-1),b=R(i);g.lineWidth=(a+b)*k;g.beginPath();g.moveTo(S[i-1][0]+dx*a,S[i-1][1]+dy*a);g.lineTo(S[i][0]+dx*b,S[i][1]+dy*b);g.stroke();}};
+  // Licht und Schatten: möglichst in einem Zug, das ist viel billiger als ein Strich je Stück. Nur wo die Röhre deutlich dünner oder dicker wird, fängt ein neuer an
+  const strich=(g,dx,dy,k,c)=>{g.strokeStyle=c;let i=0;while(i<n-1){let j=i,lo=R(i),hi=lo,su=lo;while(j<n-1){const q=R(j+1);if(j>i&&max(hi,q)>min(lo,q)*1.7)break;lo=min(lo,q);hi=max(hi,q);su+=q;j++;}
+    g.lineWidth=su/(j-i+1)*2*k;g.beginPath();for(let m=i;m<=j;m++){const a=R(m),x=S[m][0]+dx*a,y=S[m][1]+dy*a;m>i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();i=j;}};
   const T=teil(d,path,g=>{const t=ton(g,col);g.fillStyle=col;g.beginPath();path(g);g.fill();if(AC.lowFx||o&&o.glatt)return;g.lineCap='round';g.globalAlpha*=.6;strich(g,.34,.38,.34,t.lo);strich(g,-.3,-.34,.24,t.hi);g.globalAlpha/=.6;},o,col);
   T.dick=(g,d)=>{for(let i=1;i<n;i++)huelle(g,S[i-1][0],S[i-1][1],R(i-1)+d,S[i][0],S[i][1],R(i)+d);};return T;
 }
@@ -73,6 +75,9 @@ function glocke(f,rs,col,o={}){
   const ring=(g,i,c)=>{g.save();g.transform(A,K,0,D,X,Y);g.beginPath();g.arc(R[i][0],R[i][1],max(.01,R[i][2]-.6),0,TAU);g.restore();g.fillStyle=farbe(c);g.fill();};
   const up=f[8]*KY+f[7]*KZ;   // schaut die Oberseite zum Betrachter?
   const T=teil(d,path,g=>{g.beginPath();path(g);g.save();g.transform(A*M,K*M,0,D,X,Y);g.fillStyle=AC.lowFx?col:ton(g,col).w;g.fill();g.restore();if(o.cap&&up>0)ring(g,n-1,o.cap);if(o.boden&&up<0)ring(g,0,o.boden);},o,col);
+  // dicker: Die Ringe wachsen um d. Quer zur langen Seite sind sie flach gesehen, deshalb rücken der erste und der letzte zusätzlich auseinander, sonst wäre der Rand dort zu dünn
+  const h=(p+s)/2,w=hyp((p-s)/2,q),G=Math.sqrt(h+w),fl=1-Math.sqrt(max(0,h-w))/G,ex=P[n-1][0]-X,ey=sy(P[n-1])-Y,el=hyp(ex,ey)||1,eu=ex/el*fl/A,ev=(ey/el*fl-K*eu)/D;
+  T.dick=(g,d)=>{const e=d/G;g.save();g.transform(A,K,0,D,X,Y);for(let i=1;i<n;i++){const v=i===1?d:0,z=i===n-1?d:0;huelle(g,R[i-1][0]-eu*v,R[i-1][1]-ev*v,R[i-1][2]+e,R[i][0]+eu*z,R[i][1]+ev*z,R[i][2]+e);}g.restore();};
   T.f=f;T.rs=rs;T.kx=kx;T.ky=ky;return T;
 }
 /* Kasten mit der Mitte x,y,z und halben Kanten a (vorn), b (seitlich), c (hoch) */
@@ -89,9 +94,12 @@ function blatt(a,b,w,col,o={}){
   const path=(g,k=1)=>{const W=w*k,X=x0+dx*(1-k)*.35,Y=y0+dy*(1-k)*.35,U=x1-dx*(1-k)*.35,V=y1-dy*(1-k)*.35;
     if(o.eck){g.moveTo(X-nx*W*e,Y-ny*W*e);g.lineTo(mx-nx*W,my-ny*W);g.lineTo(U,V);g.lineTo(mx+nx*W,my+ny*W);g.lineTo(X+nx*W*e,Y+ny*W*e);g.closePath();return;}
     g.moveTo(X-nx*W*e,Y-ny*W*e);g.quadraticCurveTo(mx-nx*W*1.9-dx*.12,my-ny*W*1.9-dy*.12,U,V);g.quadraticCurveTo(mx+nx*W*1.9-dx*.12,my+ny*W*1.9-dy*.12,X+nx*W*e,Y+ny*W*e);g.closePath();};
-  return teil((tief(a)+tief(b))/2,path,g=>{const t=ton(g,col);g.fillStyle=col;g.beginPath();path(g);g.fill();
+  const T=teil((tief(a)+tief(b))/2,path,g=>{const t=ton(g,col);g.fillStyle=col;g.beginPath();path(g);g.fill();
     if(o.in){g.fillStyle=farbe(o.in);g.beginPath();path(g,o.ik||.55);g.fill();}
     else if(!AC.lowFx){g.fillStyle=nx*.5+ny*.8<0?t.hi:t.lo;g.globalAlpha*=.5;g.beginPath();g.moveTo(x0,y0);if(o.eck){g.lineTo(mx+nx*w,my+ny*w);g.lineTo(x1,y1);}else g.quadraticCurveTo(mx+nx*w*1.8-dx*.12,my+ny*w*1.8-dy*.12,x1,y1);g.closePath();g.fill();g.globalAlpha/=.5;}},o,col);
+  const vx=dx/l,vy=dy/l;T.dick=(g,d)=>{const X=x0-vx*d,Y=y0-vy*d,U=x1+vx*d*.6,V=y1+vy*d*.6,h=w*e+d*.8;   // ringsum d größer, an der Spitze rund wie ein nachgezogener Strich
+    if(o.eck){const W=w+d*1.1;g.moveTo(X-nx*h,Y-ny*h);g.lineTo(mx-nx*W,my-ny*W);g.lineTo(U-nx*d*.8,V-ny*d*.8);g.lineTo(U+nx*d*.8,V+ny*d*.8);g.lineTo(mx+nx*W,my+ny*W);g.lineTo(X+nx*h,Y+ny*h);g.closePath();return;}
+    const W=w*1.9+d*2.1;g.moveTo(X-nx*h,Y-ny*h);g.quadraticCurveTo(mx-nx*W-dx*.12,my-ny*W-dy*.12,U-nx*d*.75,V-ny*d*.75);g.lineTo(U+nx*d*.75,V+ny*d*.75);g.quadraticCurveTo(mx+nx*W-dx*.12,my+ny*W-dy*.12,X+nx*h,Y+ny*h);g.closePath();};return T;
 }
 /* Fläche durch Punkte im Rahmen f (Umhang, Mantelschöße, Flügel). o.innen = Farbe der Rückseite, o.rund = weiche Kanten */
 function flaeche(f,ps,col,o={}){
@@ -259,19 +267,24 @@ function himmel(g,p){
 }
 /* Figur zeichnen. Aufruf wie AC.drawBrawler, dazu: ga = Laufrichtung auf dem Bildschirm, cheer = Jubel (0 bis 1), kopf = nur der Kopf (Emotes), Mitte bei 0/0.
    lg = eigenes Lager der Figur (anfangs ein leeres Objekt): Sie wird dann auf eine kleine Fläche gemalt und nur alle iv Sekunden neu, dazwischen kommt dasselbe Bild noch einmal. Das spart auf Handys viel.
+   Sofort neu: wenn sie schießt, getroffen wird, anders aussieht oder sich schnell dreht. Sonst werden je Bild höchstens zwei neu gemalt, die übrigen kommen in den nächsten Bildern dran. So ruckelt es nicht, wenn alle gleichzeitig fällig sind.
+   ich = die eigene Figur: Sie kommt zuerst dran, damit das Zielen nicht hakt.
    alt = nur das gelagerte Bild benutzen (Spiegelung, Schweif beim Sprint) */
 const BX=61,BY=61,BW=122,BH=113,LAG={};AC.FIGBOX=[BX,BY,BW,BH];   // Zwischenbild einer Figur: wie weit nach links und oben, wie breit und hoch. So knapp wie möglich (tests/figuren.cjs misst nach)
+/* Haushalt: Das Malen der Figuren darf höchstens ein Fünftel der Zeit eines Bildes brauchen, sonst würde ein langsames Gerät dadurch noch langsamer. guth = angesparte Zeit (ms), rest = wie viele in diesem Bild noch turnusmäßig drankommen. figTakt ruft der Renderer am Anfang jedes Bildes (Tests geben guth vor) */
+let rest=2,guth=0,uhr=0;AC.figTakt=v=>{const n=performance.now();guth=v===undefined?min(8,guth+min(40,n-uhr)*.2):v;uhr=n;rest=2;};
 AC.drawFigur=function(g,type,ang,walk,o={}){
   const fig=FIG[type];if(!fig)return false;
   const L=o.lg||(g.globalAlpha<.99?LAG:null);   // halb durchsichtig (Busch, Geist): erst ganz malen, dann auf einmal durchscheinen lassen, sonst sähe man die Teile übereinander
   if(!L){male(g,fig,type,ang,walk,o);return true;}
-  const m=g.getTransform(),s=max(.2,hyp(m.a,m.b)),n=performance.now()/1000,k=type+'/'+(o.skin|0)+'/'+(o.emo||'')+(o.flash?'w':'')+(o.dead?'x':'')+(o.kopf?'k':'')+(o.noWeapon?'o':'');
-  if(!(o.alt&&L.type===type)&&(L===LAG||L.k!==k||s>L.s*1.25||s<L.s*.55||n-L.t>=(o.iv||0)-.003||(o.atk||0)>L.at+.05||(o.hurt||0)>L.hu+.05)){
+  const m=g.getTransform(),s=max(.2,hyp(m.a,m.b)),n0=performance.now(),n=n0/1000,k=type+'/'+(o.skin|0)+'/'+(o.emo||'')+(o.flash?'w':'')+(o.dead?'x':'')+(o.kopf?'k':'')+(o.noWeapon?'o':'');
+  const alt=n-L.t,iv=o.iv||0,neu=L===LAG||L.k!==k||s>L.s*1.25||s<L.s*.55||(o.atk||0)>L.at+.05||(o.hurt||0)>L.hu+.05,dran=neu||alt>=iv-.003||alt>.03&&abs(wrap(ang-L.a))>(o.ich?.05:.22);let gemalt=false;
+  if(!(o.alt&&L.type===type)&&dran&&(neu||alt>.4||(o.ich?guth>-8:guth>0&&rest>0))){if(!neu&&!o.ich)rest--;gemalt=true;
     const w=Math.ceil(BW*s),h=Math.ceil(BH*s),c=L.c||(L.c=document.createElement('canvas'));if(c.width<w||c.height<h||c.width>w*1.6){c.width=w;c.height=h;}
     const q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,BX*s,BY*s);male(q,fig,type,ang,walk,o);
-    L.t=L.type?n:n-Math.random()*(o.iv||0);L.type=type;L.k=k;L.s=s;L.at=o.atk||0;L.hu=o.hurt||0;   // erstes Bild: verschieden alt tun, damit nicht alle Figuren im selben Moment neu gemalt werden
+    L.t=L.type?n:n-Math.random()*(o.iv||0);L.type=type;L.k=k;L.s=s;L.a=ang;L.at=o.atk||0;L.hu=o.hurt||0;   // erstes Bild: verschieden alt tun, damit nicht alle Figuren im selben Moment neu gemalt werden
   }
-  const w=Math.ceil(BW*L.s),h=Math.ceil(BH*L.s);g.drawImage(L.c,0,0,w,h,-BX,-BY,w/L.s,h/L.s);return true;
+  const w=Math.ceil(BW*L.s),h=Math.ceil(BH*L.s);g.drawImage(L.c,0,0,w,h,-BX,-BY,w/L.s,h/L.s);if(gemalt)guth=max(-16,guth-performance.now()+n0);return true;
 };
 /* Wie groß ist der Kopf mit Haaren und Hut? {x,y,w,h} um 0/0, einmal je Figur und Look nachgemessen (für Sprechblasen) */
 const MASS={};

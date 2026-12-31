@@ -20,9 +20,10 @@ const echt = 'const t=setInterval(()=>{if(window.AC&&AC.GL){clearInterval(t);con
 
 /* 1) Jede Welt auf der höchsten Stufe, danach jeder Modus auf den kleineren */
 const welten = async () => { const pg = await page('&gfx=3', { w: 640, h: 360 }), W = ['meadow', 'desert', 'snow', 'autumn', 'night', 'volcano'], schlecht = [], farben = new Set();
-  for (const th of W) { const r = await pg.evaluate(th => { const A = __ac; A.setP({ mode: 'gems' }); A.startOffline({ theme: th }); A.step(40, 1 / 30); const S = A.S, v = S.view, R = A.renderer, me = S.me, T = AC.T, c = A.cam;
-      // Eine Mauer mit freiem Boden davor und dahinter suchen und die eigene Figur dicht dahinter stellen
-      let m = null; for (let y = 3; y < v.MH - 3 && !m; y++) for (let x = 2; x < v.MW - 2; x++) if (v.map[y * v.MW + x] === 1 && !v.map[(y - 1) * v.MW + x] && !v.map[(y + 1) * v.MW + x] && !v.map[(y - 2) * v.MW + x]) { m = { x, y }; break; }
+  for (const th of W) { const r = await pg.evaluate(th => { const A = __ac; A.setP({ mode: 'gems' }); let m = null, S, v;
+      // Eine Mauer mit freiem Boden davor und dahinter suchen und die eigene Figur dicht dahinter stellen. Die Karten sind zufällig, auf mancher gibt es keine solche Mauer: dann die nächste Karte nehmen
+      for (let n = 0; n < 30 && !m; n++) { A.startOffline({ theme: th }); S = A.S; v = S.view; for (let y = 3; y < v.MH - 3 && !m; y++) for (let x = 2; x < v.MW - 2; x++) if (v.map[y * v.MW + x] === 1 && !v.map[(y - 1) * v.MW + x] && !v.map[(y + 1) * v.MW + x] && !v.map[(y - 2) * v.MW + x]) { m = { x, y }; break; } }
+      A.step(40, 1 / 30); const R = A.renderer, me = S.me, T = AC.T, c = A.cam;
       for (const u of v.units) if (u !== me) { u.alive = false; } me._spawnT = -9; v.bullets.length = v.zones.length = v.lobs.length = 0; S.paused = true;
       const stell = (x, y) => { me.x = x; me.y = y; for (let i = 0; i < 40; i++) { c.x = x; c.y = y; } }; stell(m.x * T + 24, m.y * T - 12); for (let i = 0; i < 4; i++) A.step(1);
       const g = R.g, d = R.dpr, at = (x, y) => { const q = g.getImageData(Math.round(((x - c.x) * c.scale + innerWidth / 2) * d), Math.round(((y - c.y) * c.scale + innerHeight / 2) * d), 1, 1).data; return q[3]; };

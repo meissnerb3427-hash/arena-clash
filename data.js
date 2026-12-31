@@ -38,7 +38,7 @@ AC.BRAWLERS = {
   volt:   {name:'Zacko',   role:'Assassine',    color:'#ffd93a', dark:'#9a7400', light:'#fff1a6', hp:3350, speed:221, reload:1.2, range:470, superCost:2300, unlock:80,  want:.6,
            atk:'Kettenblitz: 850 Schaden, springt auf 2 weitere Gegner (je 340)', sup:'Blitzsprung: teleportiert sich, 1000 Schaden und betäubt', bulletSpeed:1500},
   gummi:  {name:'Bubblina',  role:'Abprallerin',    color:'#ff4fae', dark:'#9c1563', light:'#ffb3dc', hp:4100, speed:184, reload:1.25, range:620, superCost:2200, unlock:150, want:.62,
-           atk:'Flummis: 2 Kaugummikugeln mit je 540 Schaden, prallen 2-mal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt 4-mal von Wänden', bulletSpeed:1000},
+           atk:'Flummis: 2 Kaugummikugeln mit je 540 Schaden, prallen zweimal von Wänden ab', sup:'Riesenflummi: riesige Kugel durchschlägt Gegner und springt viermal von Wänden', bulletSpeed:1000},
   glut:   {name:'Brandolf',   role:'Flammenwerfer', color:'#ff4a3d', dark:'#7a1410', light:'#ffab8f', hp:5200, speed:188, reload:1, range:255, superCost:2700, unlock:240, want:.55,
            atk:'Feuerstoß: durchdringt Gegner und setzt sie in Brand', sup:'Lavafeld: brennender Boden, 750 Schaden pro Sekunde', bulletSpeed:650},
   mira:   {name:'Hexlinde',   role:'Hexe',         color:'#5468f0', dark:'#222c8a', light:'#b3beff', hp:3400, speed:180, reload:1.4,  range:520, superCost:2250, way:'task', want:.72,

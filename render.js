@@ -729,7 +729,7 @@ function drawBrawler(g,type,ang,walk,o={}){
 }
 AC.drawBrawler=drawBrawler;
 /* Hat diese Figur einen Körper aus figures.js? Der ist höher als die runden Figuren von früher (Ur-Look) und als Puppe und Boss. Alles, was über dem Kopf steht, rückt dann um hoch(u) hinauf */
-const koerper=(type,skin)=>!!(AC.FIG&&AC.FIG[type])&&(skin|0)!==AC.SKIN_UR,hoch=u=>koerper(u.type,u.skin)?9:0;
+const koerper=(type,skin)=>!!(AC.FIG&&AC.FIG[type])&&(skin|0)!==AC.SKIN_UR,hoch=u=>koerper(u.type,u.skin)?9:0;AC.hoch=hoch;
 AC.koerper=koerper;AC.emoExtras=emoExtras;
 /* Kleine Zeichen rund ums Gesicht: Lachtränen, Herzchen, Zornesader und Dampf */
 function emoExtras(g,emo,t){
@@ -1427,7 +1427,7 @@ class Renderer{
   rel(u,me){if(!me)return'enemy';if(u.id===me.id)return'me';if(this.v.teams&&u.team===me.team)return'ally';return'enemy';}
 
   draw(v,me,fx,cam,aim,time){
-    const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,sc=cam.scale;
+    const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,sc=cam.scale,da=u=>Math.abs(u.x-cam.x)<W/2/sc+(u.npc===2?200:90);if(AC.figTakt)AC.figTakt();   // da: Figur ist im Bild (links und rechts, oben und unten regeln die Zeilen)
     if(this.is3d!==!!(this.gl&&this.gl.ok&&this.gl.on))this.setMap(v);   // Grafikkarte weg oder wieder da
     const so=fx.shakeOffset(),sx=so.x,sy=so.y,gl=this.is3d?this.gl:null,vis=v.units.filter(u=>u.alive&&(!me||v.visibleTo(u,me)));
     g.setTransform(this.dpr,0,0,this.dpr,0,0);
@@ -1539,7 +1539,7 @@ class Renderer{
           if(Math.sin(time*(26+40*k))>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(this.keg,-T/2,-T-12);g.globalCompositeOperation='source-over';g.globalAlpha=1;}
           g.fillStyle='#fff3a0';star(g,9,-T-6,7+Math.random()*5);g.fill();g.restore();if(Math.random()<.6)fx.add({x:px+T/2+9,y:py-12,vx:(Math.random()-.5)*140,vy:-60-Math.random()*70,life:.3,max:.3,color:Math.random()<.5?'#ffd25a':'#ff8a2f',size:4});}}
       const ts=trows.get(y);if(ts)for(const t of ts)this.drawTurret(g,t,me,time);
-      const us=rows.get(y);if(us){us.sort((a,b)=>a.y-b.y);for(const u of us)if(!u.air){if(gl)this.mirror(g,u,v,time);this.drawUnit(g,u,me,time);if(gl&&u.inBush)this.cutBush(g,gl.busch.filter(b=>Math.abs(b.x-u.x)<64&&Math.abs(b.y-u.y)<70),cam,u);}}
+      const us=rows.get(y);if(us){us.sort((a,b)=>a.y-b.y);for(const u of us)if(!u.air&&da(u)){if(gl)this.mirror(g,u,v,time);this.drawUnit(g,u,me,time);if(gl&&u.inBush)this.cutBush(g,gl.busch.filter(b=>Math.abs(b.x-u.x)<64&&Math.abs(b.y-u.y)<70),cam,u);}}
     }
     // Büsche (über den Figuren, unter den Geschossen: Kugeln soll man immer sehen). In der 3D-Welt macht das cut
     if(!gl)for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){if(v.map[y*v.MW+x]!==2)continue;const px=x*T,py=y*T;
@@ -1578,7 +1578,7 @@ class Renderer{
       else if(l.kind==='lava'){g.fillStyle='#ff5a2f';g.shadowColor='#ffb02e';g.shadowBlur=12;circ(g,x,y,11);g.fill();g.shadowBlur=0;g.fillStyle='#ffe04a';circ(g,x-3,y-3,4);g.fill();}
       else{const r=l.kind==='mega'?17:10;g.fillStyle='#1e1e22';circ(g,x,y,r);g.fill();g.fillStyle='rgba(255,255,255,.3)';circ(g,x-r*.35,y-r*.35,r*.35);g.fill();
         g.fillStyle=blink(time,30)?'#ffcc33':'#ff5a2f';circ(g,x+r*.4,y-r-2,4);g.fill();}}
-    for(const u of vis)if(u.air&&!u.dig)this.drawUnit(g,u,me,time);   // Fliegende sind über Mauern und Büschen
+    for(const u of vis)if(u.air&&!u.dig&&da(u))this.drawUnit(g,u,me,time);   // Fliegende sind über Mauern und Büschen
     for(const z of v.zones)if(z.kind==='orbit'){const al=Math.min(1,z.f*6),R=z.r*.86;g.globalAlpha=al;   // Bumerang-Kreis von Kiwi
       for(let i=0;i<3;i++){const q=time*(AC.soft?5:7.5)+i*TAU/3;g.lineCap='round';g.strokeStyle='rgba(255,226,160,.5)';g.lineWidth=8;g.beginPath();g.arc(z.x,z.y,R,q-.8,q-.2);g.stroke();g.save();g.translate(z.x+Math.cos(q)*R,z.y+Math.sin(q)*R);g.rotate(time*(AC.soft?9:17));g.scale(1.3,1.3);boomerang(g,me&&z.team===me.team?'#1c3f86':COL.enemyEdge);g.restore();}g.globalAlpha=1;}
     // Rauchwolken (Junkie) liegen über den Figuren, bleiben aber durchsichtig
@@ -1711,10 +1711,10 @@ class Renderer{
     // Auftauchen (Spielstart, Wiederbelebung): kurz aus dem Boden federn
     if(u._spawnT===undefined)u._spawnT=(this.v.time||0)<1.5?nt:-9;
     const sp=clamp((nt-u._spawnT)/.38,0,1);
-    // Beine laufen dorthin, wohin sie sich bewegt, auch wenn sie woandershin zielt. Die Bilder der anderen werden 30-mal je Sekunde neu gemalt, auf schwachen Geräten 20-mal
+    // Beine laufen dorthin, wohin sie sich bewegt, auch wenn sie woandershin zielt. iv: so oft wird sie neu gemalt, im Kampf und beim Laufen öfter als im Stand, die eigene öfter als die anderen, auf schwachen Geräten seltener
     const neu=koerper(u.type,u.skin),dt=Math.min(.1,nz-(u._gaT||nz)),vx=u.vx||0,vy=u.vy||0;u._gaT=nz;
     if(Math.hypot(vx,vy)>40){const z=Math.atan2(vy,vx);u._ga=u._ga===undefined||mv<.1?z:u._ga+Math.atan2(Math.sin(z-u._ga),Math.cos(z-u._ga))*Math.min(1,dt*12);}
-    const lg=u._lg||(u._lg={}),iv=u===me&&!AC.lowFx?0:AC.lowFx&&u!==me?.05:.033;
+    const lg=u._lg||(u._lg={}),low=AC.lowFx,iv=atk>0||hurt>0?(low?.05:.033):mv<.05?(low?.15:.08):u===me?(low?.05:.033):low?.08:.05;
     g.save();
     if(sz!==1){g.translate(0,15);g.scale(sz,sz);g.translate(0,-15);}if(u.scared&&!AC.soft)g.translate(Math.sin(time*62)*1.7,0);if(u.ghost)g.translate(0,-4+Math.sin(time*5)*3);
     if(sp<1&&!big){const e=1+2.70158*Math.pow(sp-1,3)+1.70158*Math.pow(sp-1,2);g.translate(0,15);g.scale(e,e);g.translate(0,-15);}
@@ -1724,7 +1724,7 @@ class Renderer{
     if(big);else if(hk>0){const e=hk*hk;g.translate((u._hx||0)*6*e,(u._hy||0)*6*e);const sq=Math.sin(hk*Math.PI)*.14;g.translate(0,15);g.scale(1+sq,1-sq);g.translate(0,-15);}
     else if(kk>0){const sq=kk*.07;g.translate(0,15);g.scale(1-sq,1+sq);g.translate(0,-15);}
     if(u.air&&u.type==='mira'){g.save();g.translate(0,15);if(Math.cos(u.ang)>0)g.scale(-1.7,1.7);else g.scale(1.7,1.7);broom(g);g.restore();}   // Mira fliegt immer auf ihrem Besen
-    drawBrawler(g,u.type,u.ang,u.walk,{skin:u.skin,kind:u.kind,boss:big?this.v.boss:null,slam:u._slamT?clamp(1-(nt-u._slamT)/.3,0,1):0,haste:u.haste,go:Math.hypot(u.vx||0,u.vy||0)>60,flash:u.flash>0&&!AC.soft,t:time+u.id*1.37,mv,hurt:u.scared?.8:hurt,atk,hen:u.hen,emo:u._emo!==undefined?AC.EMOTES[u._emo].face:'',ga:u._ga,lg,iv});
+    drawBrawler(g,u.type,u.ang,u.walk,{skin:u.skin,kind:u.kind,boss:big?this.v.boss:null,slam:u._slamT?clamp(1-(nt-u._slamT)/.3,0,1):0,haste:u.haste,go:Math.hypot(u.vx||0,u.vy||0)>60,flash:u.flash>0&&!AC.soft,t:time+u.id*1.37,mv,hurt:u.scared?.8:hurt,atk,hen:u.hen,emo:u._emo!==undefined?AC.EMOTES[u._emo].face:'',ga:u._ga,lg,iv,ich:u===me});
     g.restore();
     if(u.dash&&!u.air&&!u.scared&&!u.stun&&!u.hen){g.save();g.globalAlpha=.35;g.translate(-Math.cos(u.ang)*18,-Math.sin(u.ang)*18);drawBrawler(g,u.type,u.ang,u.walk,{t:time,skin:u.skin,lg,alt:1});g.restore();}
     g.globalAlpha=1;if(RS!==1){g.translate(0,15);g.scale(RS,RS);g.translate(0,-15);}   // alles Weitere gehört an die Figur und wächst mit
