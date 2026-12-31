@@ -15,7 +15,8 @@ const U=AC.Update={HOME,newer,
   at:0,       // wann zuletzt nachgesehen wurde
   same:false, // zuletzt war unsere die neueste
   /* Nachsehen, ob es eine neuere Fassung gibt, und sie in der Android-App gleich laden. Ohne Internet passiert nichts. */
-  check(){return run||(run=look().catch(()=>{}).then(()=>{run=null;return U.ready;}));}
+  check(){if(AC.LADEN==='ios')return Promise.resolve('');   // dort kommt jede neue Fassung über den App Store (Regel von Apple)
+    return run||(run=look().catch(()=>{}).then(()=>{run=null;return U.ready;}));}
 };
 async function look(){
   U.at=Date.now();

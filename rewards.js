@@ -243,6 +243,7 @@ const UR={funke:'Funke',nova:'Nova',brocken:'Brocken',junkie:'Junkie',flora:'Flo
 const NACHT={hein:{'#ffcf33':'#3b2fc4','#8a5f00':'#100840','#d99a00':'#8fc4ff'},kasimir:{'#2a1836':'#3b2fc4','#0f0816':'#100840','#2a2038':'#3b2fc4','#0d0814':'#100840'}};
 for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}},
   {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:NACHT[k]||{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}},{name:'Party-'+BR[k].name,price:0,season:'party',hat:'party',m:{}},{name:'Ur-'+UR[k],price:0,ur:1,m:{}});
+if(AC.LADEN)for(const s of AC.SKINS.junkie)s.name=s.name.replace('Junkie',BR.junkie.name);
 /* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung, stars = Sternenhimmel auf dem Körper (wird gemerkt) */
 const LOOK={};
 AC.look=function(type,i){

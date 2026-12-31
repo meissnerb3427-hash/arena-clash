@@ -5,6 +5,9 @@ const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 7;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
 AC.VERSION = '5.2.0';
 AC.T = 48;
+/* Woher kommt die App? '' = Webseite oder unsere eigene APK, 'play' = Google Play, 'ios' = App Store. Die Store-Fassungen tragen dafür ein Kennwort im Browsernamen (tools/ios/capacitor.config.json, android.yml). Im Browser ansehen: ?laden=ios
+   Die Läden verlangen: keine fremden App-Dateien anbieten, auf dem iPhone keine neue Fassung am Laden vorbei holen und nichts zeigen, was nach Drogen aussieht. Deshalb heißt Junkie dort Zottel und lutscht statt des Joints einen Lolli */
+AC.LADEN = (()=>{const n=typeof navigator==='undefined'?'':navigator.userAgent||'',q=typeof location==='undefined'?null:/[?&]laden=(play|ios)/.exec(location.search);return q?q[1]:!/ArenaClashStore/.test(n)?'':/android/i.test(n)?'play':'ios';})();
 /* Was ist neu? Neueste Fassung zuerst, je zwei bis vier kurze Sätze für Spieler. Steht nach jedem Update auf dem Startbildschirm und in den Einstellungen (die letzten fünf reichen) */
 AC.NEWS = [
   {v:'5.2', t:['Freundesliste: Wer mit dir in einem Raum war, steht danach darin. Du siehst, wer gerade da ist.','Ein Tipp lädt ein. Hat dein Freund das Spiel offen, erscheint die Einladung sofort auf seinem Bildschirm.','Sitzt ihr nebeneinander? Handykamera auf den QR-Code halten, schon ist dein Freund im Raum.','Neue Lobby: Alle stehen mit ihrer Figur auf der Bühne. Tipp eine an und sieh, wie oft ihr zusammen gewonnen habt.','Geht der Gastgeber, bleibt der Raum offen: Ein anderer macht weiter, mit allen Siegen und Teams.']},
@@ -72,6 +75,7 @@ AC.BRAWLERS = {
   plopp:  {name:'Blubbert',  role:'Professor',    color:'#b452e6', dark:'#4e1470', light:'#ecc7ff', hp:4000, speed:180, reload:1.3,  range:440, superCost:2500, way:'box', rar:'legendaer', want:.62,
            atk:'Blubberblasen: 3 Blasen, die in der Luft hängen bleiben, je 480 Schaden', sup:'Riesentrank: 6 s lang riesig, mehr Schaden, hält mehr aus, heilt 800', bulletSpeed:560}
 };
+if(AC.LADEN)Object.assign(AC.BRAWLERS.junkie,{name:'Zottel',atk:'Nebelkringel: 3 wabernde Nebelwolken mit je 420 Schaden, werden im Flug größer',sup:'Nebelbank: versteckt dein Team im Nebel, Gegner darin husten und werden langsamer'});
 AC.BRAWLER_KEYS = Object.keys(AC.BRAWLERS);
 /* ================= Tricks =================
    Die zweite Fähigkeit jedes Brawlers: ein Tipp (am PC Taste Q), kein Zielen, danach cd Sekunden Pause. Von Anfang an für alle da. Simulation in trick.js, Symbol und Effekte in render.js.

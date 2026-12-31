@@ -1,0 +1,12 @@
+{
+  "name": "arena-clash-iphone",
+  "private": true,
+  "description": "Arena Clash als iPhone-App (Capacitor). Gebaut mit tools/ios/bauen.sh auf einem Mac bei GitHub",
+  "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

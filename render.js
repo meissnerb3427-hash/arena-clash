@@ -575,8 +575,10 @@ function drawBrawler(g,type,ang,walk,o={}){
         // schiefes Grinsen mit Zahnlücke
         g.save();g.translate(lx-side*1.5,8+ly);g.rotate(-.14*side);mouth(g,0,0,C('#0f3d2b'),'grin',4.2);
         if(FACE.calm){g.fillStyle=C('#0f3d2b');g.fillRect(-1.6,0,1.7,1.9);}g.restore();
-        // Joint im Mundwinkel mit Glut
+        // Joint im Mundwinkel mit Glut (in der Fassung für die Läden ein Lolli)
         const jx=lx+side*4.5,jy=8.5+ly,ex=jx+side*13,ey=jy+3.2,dx=ex-jx,dy=ey-jy,L0=Math.hypot(dx,dy),nx=-dy/L0,ny=dx/L0;
+        if(AC.LADEN){g.lineCap='round';g.strokeStyle='#9c8f73';g.lineWidth=3;g.beginPath();g.moveTo(jx,jy);g.lineTo(ex,ey);g.stroke();g.strokeStyle='#f4eedf';g.lineWidth=1.6;g.stroke();
+          g.fillStyle='#ff5fc8';circ(g,ex,ey,5);g.fill();g.strokeStyle='#8a1f66';g.lineWidth=1.5;g.stroke();g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();for(let i=0;i<=16;i++){const a=i*.55,r=i*.21;g.lineTo(ex+Math.cos(a)*r,ey+Math.sin(a)*r);}g.stroke();break;}
         g.fillStyle=C('#f4eedf');g.beginPath();g.moveTo(jx+nx*1.3,jy+ny*1.3);g.lineTo(ex+nx*2.2,ey+ny*2.2);g.lineTo(ex-nx*2.2,ey-ny*2.2);g.lineTo(jx-nx*1.3,jy-ny*1.3);g.closePath();g.fill();
         g.strokeStyle=C('#9c8f73');g.lineWidth=.9;g.stroke();
         g.strokeStyle=C('#c9a46a');g.lineWidth=2.6;g.lineCap='butt';g.beginPath();g.moveTo(jx,jy);g.lineTo(jx+dx*.22,jy+dy*.22);g.stroke();g.lineCap='round';
@@ -584,7 +586,7 @@ function drawBrawler(g,type,ang,walk,o={}){
         g.fillStyle=C('#fff27a');circ(g,ex+side*.6,ey,1.1*fl);g.fill();
       }
       // Rauch steigt aus dem Joint auf (auch von hinten zu sehen)
-      {const sx=lx+side*17.5,sy=back?2:11.7+ly;
+      if(!AC.LADEN){const sx=lx+side*17.5,sy=back?2:11.7+ly;
         for(let k=0;k<4;k++){const ph=(t*.65+k/4)%1;g.fillStyle=`rgba(225,228,235,${(1-ph)*.55})`;circ(g,sx+side*ph*5+Math.sin(t*2+k*1.7)*3*ph,sy-ph*30,1.6+ph*4.8);g.fill();}}
       break;}
     case 'schatten':{

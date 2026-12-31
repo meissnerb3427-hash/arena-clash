@@ -37,7 +37,9 @@ const num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const plural=(n,a,b)=>num(n)+' '+(n===1?a:b);
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro'),GIFT=ICON('gift').replace('ci"','ci gi"');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
-function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}if(AC.LADEN==='ios')sichern();}
+/* iPhone-App: iOS darf den Speicher von Webseiten leeren, wenn der Platz knapp wird. Deshalb liegt eine Sicherung bei der App selbst (tools/ios/CapacitorView.swift), höchstens alle zwei Sekunden neu. Fehlt der Spielstand beim Start, legt sie ihn zurück */
+let sichT=0;function sichern(){if(!sichT&&window.Capacitor)sichT=setTimeout(()=>{sichT=0;nativ('merken',{text:JSON.stringify(P)}).catch(()=>{});},2000);}
 /* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes','maps'].includes(screen))show(screen,false);});
 const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;if(gfx)gfxSet();};let gfx=null;applySettings();
@@ -1764,6 +1766,7 @@ const FROZEN='Deine Version ist zu alt. Im Browser: Schließ das Spiel ganz und 
 const APK_URL='https://github.com/meissnerb3427-hash/arena-clash/releases/download/android/ArenaClash.apk';
 async function oldFriend(){
   const o=L&&L.old;if(!o||S||screen!=='lobby'||document.querySelector('.modal.on'))return;L.old=null;
+  if(AC.LADEN)return;   // in den Läden keine App-Dateien von woanders anbieten
   if(await confirmBox(o.n+' spielt noch mit der alten Version'+(o.v==='0'?'':' '+shortV(o.v))+'. Die erneuert sich nicht von selbst.\nWillst du den Link zur neuen App schicken?',false,true))
     shareOrCopy('Arena Clash','Für unseren Raum brauchst du die neue Version von Arena Clash. Im Browser: Spiel ganz schließen und neu öffnen. Android-App: hier einmal neu installieren (über die alte, dein Fortschritt bleibt):',APK_URL);
 }
@@ -1772,7 +1775,7 @@ const catchUp=async()=>{const v=await AC.Update.check();if(!v)return false;try{i
 let knocks=0,offerApp=0;
 async function otherVersion(n,code){
   const say=t=>{toast(t,6000);$('fStatus').textContent=t;};show('friends',false);navStack.length=0;navStack.push('home');$('joinCode').value=code;
-  if(n>AC.NET){say('Dein Freund hat schon eine neuere Version. Ich hole sie …');if(await catchUp()){roomNote({code,t:Date.now()});location.reload();}else say(AC.Update.apk?'Für diesen Raum brauchst du die neue Android-App. Du findest sie auf dem Startbildschirm unter „Version laden“.':OLD_VER);}
+  if(n>AC.NET){say('Dein Freund hat schon eine neuere Version. Ich hole sie …');if(await catchUp()){roomNote({code,t:Date.now()});location.reload();}else say(AC.LADEN==='ios'?'Für diesen Raum brauchst du die neue Version. Sieh im App Store nach, ob es ein Update gibt.':AC.Update.apk?'Für diesen Raum brauchst du die neue Android-App. Du findest sie auf dem Startbildschirm unter „Version laden“.':OLD_VER);}
   else if(knocks++<4){say('Dein Freund hat noch eine ältere Version. Sein Spiel holt sich die neue, ich klopfe gleich wieder an …');await sleep(6000);if(screen==='friends'&&!L&&!joining&&$('joinCode').value===code)joinRoom(true);}
   else say('Dein Freund hat noch eine ältere Version. Er soll das Spiel schließen und neu öffnen.');
 }
@@ -2068,7 +2071,8 @@ function clientStep(dt){
 let wake=null;
 function requestWake(){try{if(navigator.wakeLock&&!(wake&&!wake.released))navigator.wakeLock.request('screen').then(w=>{releaseWake();wake=w;}).catch(()=>{});}catch(e){}}
 function releaseWake(){try{if(wake)wake.release();}catch(e){}wake=null;}
-function tryFullscreen(){if(!touchMode||document.fullscreenElement)return;try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});
+function tryFullscreen(){if(!touchMode||isIOS||document.fullscreenElement)return;   // auf dem iPad beendet jedes Wischen nach unten das Vollbild, mitten im Kampf. Die App füllt den Bildschirm ohnehin
+  try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});
   const so=window.screen&&window.screen.orientation;if(so&&so.lock)so.lock('landscape').catch(()=>{});}catch(e){}}
 function checkRotate(){const show=touchMode&&H>W*1.1&&!rotDismissed&&(screen==='game'||screen==='home');$('rotate').style.display=show?'flex':'none';}
 $('rotOk').onclick=()=>{rotDismissed=true;checkRotate();};
@@ -2099,7 +2103,7 @@ function loop(t){
 /* ================= Teilen, Einladen, Installieren ================= */
 const APP_URL=window.Capacitor?AC.Update.HOME:location.origin+location.pathname.replace(/index\.html$/,''),localTest=/[?&]local=1/.test(location.search);
 const inviteLink=code=>APP_URL+'?raum='+code+(localTest?'&local=1':'');
-/* Eingebaute Teile der Android-App (tools/android/SpielPlugin.java): Teilen-Menü und Einladungslinks arenaclash://raum/CODE */
+/* Eingebaute Teile der App (tools/android/SpielPlugin.java, tools/ios/CapacitorView.swift): Teilen-Menü, Einladungslinks arenaclash://raum/CODE, auf dem iPhone auch Vibration und Sicherung des Spielstands */
 const nativ=(name,opt)=>Capacitor.nativePromise('Spiel',name,opt||{});
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true;}catch(e){}
@@ -2111,7 +2115,7 @@ async function shareOrCopy(title,text,url){
   if(await copyText(text+' '+url))toast('Link kopiert! Schick ihn deinen Freunden (z. B. per WhatsApp).',3500);else toast(url,7000);
 }
 const shareGame=()=>shareOrCopy('Arena Clash','Spiel mit mir Arena Clash! Kostenlos im Browser oder als App auf dem Handy:',APP_URL);
-$('shareBtn').onclick=shareGame;$('setShare').onclick=shareGame;
+$('shareBtn').onclick=shareGame;$('setShare').onclick=shareGame;if(window.Capacitor)$('setDs').href=APP_URL+'datenschutz.html';
 // App installieren: Android/PC über die Browser-Abfrage, iPhone mit kurzer Anleitung
 let installEvt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
@@ -2138,11 +2142,11 @@ const otherDev=()=>!prost()&&AC.isFresh(P);
 function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!prost(),o=!v&&!n&&otherDev();b.hidden=!v&&!n&&!o;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
 if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
 function openNews(){
-  $('newsList').innerHTML=AC.NEWS.slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
+  $('newsList').innerHTML=AC.NEWS.map(n=>({v:n.v,t:n.t.filter(x=>AC.LADEN!=='ios'||!/Android|Browser/.test(x))})).filter(n=>n.t.length).slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
   P.news=0;save();newsBar();$('news').classList.add('on');$('news').firstElementChild.scrollTop=0;
 }
 $('newsOk').onclick=()=>$('news').classList.remove('on');$('homeVer').onclick=openNews;$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
-$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(APK_URL,'_blank');else if(!P.news&&otherDev())moOpen('recv');else openNews();};
+$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(AC.LADEN?'https://play.google.com/store/apps/details?id=de.meiss.arenaclash':APK_URL,'_blank');else if(!P.news&&otherDev())moOpen('recv');else openNews();};
 /* Von selbst neu laden nur, wenn es niemanden stört: auf dem Startbildschirm, ohne Fenster, und seit ms Millisekunden hat niemand getippt. Je Fassung höchstens einmal, sonst drehte es sich im Kreis */
 const resting=ms=>!S&&!L&&!joining&&screen==='home'&&!document.hidden&&!document.querySelector('.modal.on')&&performance.now()-hand>ms;
 function freshen(v){try{if(sessionStorage.getItem('ac_rl')===v)return;sessionStorage.setItem('ac_rl',v);}catch(e){return;}location.reload();}

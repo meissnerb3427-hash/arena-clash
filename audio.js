@@ -284,5 +284,6 @@ M.duck=function(on){M.ducked=!!on;if(!M.out||!A.ctx)return;const t=A.ctx.current
   M.out.gain.setTargetAtTime(on?.45:1,t,.08);M.lp.frequency.setTargetAtTime(on?700:16000,t,.08);};
 M._tracks=TRACKS;AC.Music=M;
 AC.Audio=A;
-AC.vibrate=function(ms){try{if(AC.settings&&AC.settings.vib&&navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
+AC.vibrate=function(ms){try{if(!AC.settings||!AC.settings.vib)return;if(navigator.vibrate)navigator.vibrate(ms);
+  else if(AC.LADEN==='ios'&&window.Capacitor)Capacitor.nativePromise('Spiel','zittern',{ms:Math.max(...[].concat(ms))}).catch(()=>{});}catch(e){}};   // Safari kennt keine Vibration, die iPhone-App bringt eine mit
 })();

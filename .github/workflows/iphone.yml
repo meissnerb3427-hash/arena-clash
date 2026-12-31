@@ -1,0 +1,60 @@
+# Baut die iPhone-App (tools/ios/bauen.sh) auf einem Mac bei GitHub, startet sie im iPhone- und iPad-Simulator und bedient sie dort mit echten Fingern (tests/iphone.mjs). Dafür braucht es kein Apple-Konto.
+# Hochladen zum App Store geht nur von Hand: Actions, „iPhone-App bauen“, Run workflow, Häkchen bei „hochladen“. Vorher müssen in den Einstellungen des Repositorys (Secrets and variables, Actions) vier Zugänge stehen:
+#   APPLE_TEAM (Team-ID), APPLE_KEY_ID (Schlüssel-ID), APPLE_ISSUER (Aussteller-ID), APPLE_KEY (Inhalt der .p8-Datei). Die ersten drei stehen im Apple-Konto, den Schlüssel erzeugt man in App Store Connect unter „Benutzer und Zugriff“, „Integrationen“.
+name: iPhone-App bauen
+on:
+  workflow_dispatch:
+    inputs:
+      hochladen: { type: boolean, default: false, description: 'Nach der Prüfung zu App Store Connect hochladen' }
+  push:
+    branches: ['claude/**']
+    paths: ['*.js', 'index.html', 'tools/ios/**', 'tests/iphone/**', 'tests/iphone.mjs', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pruefen:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Werkzeuge
+        run: xcodebuild -version && xcrun simctl list runtimes && HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet xcodegen
+      - name: Prüf-Fassung bauen
+        run: bash tools/ios/bauen.sh pruefen
+      - name: Im Simulator durchspielen
+        run: node tests/iphone.mjs
+        env:
+          BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Bilder-iPhone, path: 'test-output/iphone/*.*', if-no-files-found: ignore }
+
+  hochladen:
+    needs: pruefen
+    if: github.event_name == 'workflow_dispatch' && inputs.hochladen
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM: ${{ secrets.APPLE_TEAM }}
+      APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      APPLE_ISSUER: ${{ secrets.APPLE_ISSUER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Signieren und hochladen
+        run: |
+          export APPLE_KEY_DATEI="$RUNNER_TEMP/AuthKey.p8"
+          (umask 077; printf '%s' "$APPLE_KEY" > "$APPLE_KEY_DATEI")
+          test -s "$APPLE_KEY_DATEI" || { echo "Die Zugänge aus dem Apple-Konto fehlen noch (siehe oben in dieser Datei)."; exit 1; }
+          bash tools/ios/bauen.sh store
+        env:
+          APPLE_KEY: ${{ secrets.APPLE_KEY }}
+      - name: Schlüssel wieder löschen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
