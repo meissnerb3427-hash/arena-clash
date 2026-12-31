@@ -1608,9 +1608,11 @@ class Renderer{
     if(v.guide&&v.guide.u&&v.guide.u.alive)this.drawMark(g,v.guide,time);
     if(v.ru&&v.ru.dark&&(!me||me.alive||v.teams))this.drawDark(g,v,me,vis,cam,W,H,sx,sy,fx);   // wer im Showdown nur noch zuschaut, sieht wieder alles
     // Balken über Figuren
-    for(const u of vis)this.drawBars(g,u,me,time,v);
-    {const top=(cam.y-H/2/cam.scale)+8;for(const u of vis)if(u._emo!==undefined)this.drawBubble(g,u,top);}
-    for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);}
+    // Hinter der Anzeige oben in der Mitte (this.oben) wäre beides unlesbar. Namen, Balken und Texte verblassen davor (frei: 1 = ganz zu sehen, 0 = weg; x, y: Mitte und Oberkante, halb: halbe Breite), Sprechblasen rutschen darunter
+    const o=this.oben,hinter=(x,halb)=>o&&Math.abs(x-cam.x)*sc<o.w+halb*sc,frei=(x,y,halb)=>hinter(x,halb)?clamp(((y-cam.y)*sc+H/2-o.h+6)/16,0,1):1;
+    for(const u of vis)this.drawBars(g,u,me,time,v,frei);
+    for(const u of vis)if(u._emo!==undefined)this.drawBubble(g,u,cam.y+((hinter(u.x,57)?o.h:0)-H/2)/sc+8);
+    for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.globalAlpha=frei(t.x,t.y-40,w/2);g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);g.globalAlpha=1;}
     // Gas
     if(v.mode==='showdown'){const s=v.safeHalf(),c=v.MW*T/2;
       if(s<c-1){const nebel=gl&&gl.lev>1;g.fillStyle=nebel?'rgba(60,210,90,.2)':'rgba(70,215,90,.42)';   // nebel: dicker Nebel aus der 3D-Welt, ab Stufe 2g.beginPath();g.rect(-600,-600,v.MW*T+1200,v.MH*T+1200);g.rect(c-s,c-s,2*s,2*s);g.fill('evenodd');
@@ -1627,8 +1629,7 @@ class Renderer{
       if(p.plus){g.fillRect(p.x-p.size/2,p.y-1.5,p.size,3);g.fillRect(p.x-1.5,p.y-p.size/2,3,p.size);}
       else if(p.smoke){circ(g,p.x,p.y,p.size);g.fill();}else g.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}
     g.globalAlpha=1;g.textAlign='center';
-    for(const t of fx.texts){const big=t.big,num=typeof t.txt==='number',base=big?28:num?(t.txt>=1000?24:20):22,pop=1+.55*t.pop*t.pop,o=this.oben;
-      let a=clamp(t.life*2,0,1);if(o&&Math.abs(t.x-cam.x)*sc<o.w+String(t.txt).length*base*.27*sc)a*=clamp(((t.y-cam.y-base*.8)*sc+H/2-o.h+6)/16,0,1);   // vor der Anzeige oben verblassen, sonst sind beide unlesbar
+    for(const t of fx.texts){const big=t.big,num=typeof t.txt==='number',base=big?28:num?(t.txt>=1000?24:20):22,pop=1+.55*t.pop*t.pop,a=clamp(t.life*2,0,1)*frei(t.x,t.y-base*.8,String(t.txt).length*base*.27);
       if(a<=0)continue;g.globalAlpha=a;
       g.save();g.translate(t.x,t.y);g.scale(pop,pop);g.font=base+'px "Lilita One",system-ui';
       g.lineWidth=5;g.strokeStyle='#000';g.strokeText(t.txt,0,0);g.fillStyle=t.color;g.fillText(t.txt,0,0);g.restore();}
@@ -1933,15 +1934,15 @@ class Renderer{
     }
     g.restore();
   }
-  drawBars(g,u,me,time,v){
+  drawBars(g,u,me,time,v,frei){
     if(u.npc===2)return;   // Grolls Leben steht groß oben im Bild
-    if(u.npc===1){const w=34,x=u.x,y=u.y-36;if(u.hp>=u.maxHp)return;g.fillStyle='#000';rr(g,x-w/2-1.5,y-1.5,w+3,8,3);g.fill();g.fillStyle=COL.enemy;rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),5,2);g.fill();return;}
+    if(u.npc===1){const w=34,x=u.x,y=u.y-36;if(u.hp>=u.maxHp)return;g.globalAlpha=frei(x,y,w/2);g.fillStyle='#000';rr(g,x-w/2-1.5,y-1.5,w+3,8,3);g.fill();g.fillStyle=COL.enemy;rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),5,2);g.fill();g.globalAlpha=1;return;}
     const r=this.rel(u,me),x=u.x,sz=u._sz||1,y=u.y-50-hoch(u)-(u._z||0)-(sz-1)*(sz>1?44:26),w=60;
     g.font='15px "Lilita One",system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#000';
     const nm=u.away?u.name+' 💤':u.name;   // 💤: Verbindung hängt oder Handy gesperrt, der Bot spielt so lange weiter
-    const rk=u.isBot?0:u.rk|0,nx=rk?x+10:x;if(rk)g.drawImage(rankImg(rk),nx-g.measureText(nm).width/2-24,y-24.5,22,22);   // Rang-Abzeichen vor dem Namen echter Spieler
+    const rk=u.isBot?0:u.rk|0,nx=rk?x+10:x;g.globalAlpha=frei(x,y-20,g.measureText(nm).width/2+24);if(rk)g.drawImage(rankImg(rk),nx-g.measureText(nm).width/2-24,y-24.5,22,22);   // Rang-Abzeichen vor dem Namen echter Spieler
     g.strokeText(nm,nx,y-8);g.fillStyle=r==='me'?'#ffe14d':r==='ally'?'#9fd8ff':'#fff';g.fillText(nm,nx,y-8);
-    g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
+    g.globalAlpha=frei(x,y-10,w/2+24);g.fillStyle='#000';rr(g,x-w/2-2,y-2,w+4,12,5);g.fill();
     g.fillStyle=COL[r];rr(g,x-w/2,y,w*clamp(u.hp/u.maxHp,0,1),8,4);g.fill();
     g.font='11px "Lilita One",system-ui';g.lineWidth=3;g.strokeText(Math.ceil(u.hp),x,y+8);g.fillStyle='#fff';g.fillText(Math.ceil(u.hp),x,y+8);
     let bx=x+w/2+6;
@@ -1956,7 +1957,7 @@ class Renderer{
     if(r==='me'){const empty=now()-(this.emptyAt||-9)<.35;
       for(let i=0;i<3;i++){const fx=x-w/2+i*(w/3);g.fillStyle=empty?'#ff2a2a':'#000';g.fillRect(fx,y+11,w/3-2,6);
       g.fillStyle='#ff9b2f';g.fillRect(fx+1,y+12,(w/3-4)*clamp(u.ammo-i,0,1),4);}}
-    if(u.sup>=1){g.strokeStyle='#ffd23f';g.lineWidth=3;g.globalAlpha=.55+.45*Math.sin(time*8);circ(g,u.x,u.y+15-17*sz-(u._z||0),29*(sz>1?sz:.3+.7*sz));g.stroke();g.globalAlpha=1;}
+    g.globalAlpha=1;if(u.sup>=1){g.strokeStyle='#ffd23f';g.lineWidth=3;g.globalAlpha=.55+.45*Math.sin(time*8);circ(g,u.x,u.y+15-17*sz-(u._z||0),29*(sz>1?sz:.3+.7*sz));g.stroke();g.globalAlpha=1;}
   }
   /* Sprechblase mit Emote über Name und Balken: springt auf, verblasst am Ende. top = oberer Bildrand in Weltkoordinaten */
   drawBubble(g,u,top){

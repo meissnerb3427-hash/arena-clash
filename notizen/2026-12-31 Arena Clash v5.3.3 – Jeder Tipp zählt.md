@@ -1,0 +1,42 @@
+---
+tags: [spiel, arena-clash, bedienung, handy, fehler, technik]
+erstellt: 2026-12-31
+---
+# Arena Clash 5.3.3: Jeder Tipp zählt
+
+Eine kleine Fassung mit zwei Verbesserungen. Beide sind mir aufgefallen, weil etwas anderes nicht so lief wie erwartet.
+
+## Was neu ist
+1. **Knöpfe reagieren auch auf einen langen Druck.** Die Prüfung der Android-App blieb einmal hängen: Der Finger tippte auf „Neue Karte“, und nichts passierte. Das nachgestellte Handy war dabei besonders langsam, aus dem kurzen Tipp wurde sehr wahrscheinlich ein langer. (In jenem Lauf schrieb die Prüfung noch nicht mit, ganz sicher weiß ich es deshalb nicht.) Jetzt holt das Spiel den Klick nach, wenn das Handy keinen schickt, und zwar genau einmal.
+2. **Hinter dem Punktestand steht nichts mehr, das stört.** War eine Figur weit oben, lagen Texte wie „SUPER!“, ihr Name und ihr Lebensbalken hinter der Anzeige oben in der Mitte. Beides war dann schlecht zu lesen. Jetzt verblassen sie vorher, und Sprechblasen rutschen darunter. Gesehen habe ich das erst auf einem Bild für den App Store.
+
+## Wann nichts nachgeholt wird
+- Der Finger ist vom Knopf gerutscht.
+- Eine Liste rollt noch, und der Tipp soll sie nur anhalten.
+- Inzwischen liegt ein Fenster über dem Knopf, oder er ist gesperrt.
+- Links und Eingabefelder: Dort bedeutet ein langer Druck etwas anderes, zum Beispiel Einfügen.
+- Knöpfe über dem Spielfeld lösen schon beim Berühren aus.
+
+## Womit es bewiesen ist
+Der Finger des nachgestellten Handys drückt eine Sekunde lang auf „Einstellungen“, und das Spiel schreibt mit, was ankommt:
+
+| Handy | Was Android schickt | Was danach passiert |
+|---|---|---|
+| Android 14 | berührt, Menü gewünscht, losgelassen, **kein Klick** | Das Spiel holt ihn nach 91 ms nach |
+| Android 17 | berührt, Menü gewünscht, losgelassen, **kein Klick** | nach 94 ms |
+| Android 17, Fassung für Google Play | berührt, Menü gewünscht, losgelassen, **kein Klick** | nach 91 ms |
+
+- Auch von den kurzen Tipps in dieser Prüfung kam der Klick bei zwei oder drei zu spät oder gar nicht. Ohne die Änderung wäre es also bald wieder passiert.
+- Neun Fälle im Browser, jeder mit genau der richtigen Zahl an Auslösungen (`tests/touch.mjs`).
+- Alle sechs Modi auf drei Bildschirmen: Hinter der Anzeige ändert sich kein einziger Bildpunkt mehr, vorher waren es mehrere Tausend (`tests/smoke.mjs`).
+
+## Was ich dabei gelernt habe
+- **Eine Prüfung, die nur einmal durchfällt, zeigt manchmal ein echtes Problem.** Fünf von sechs Läufen waren in Ordnung. Einfach noch einmal starten hätte den Fehler verdeckt, und auf einem alten, langsamen Handy wäre er geblieben.
+- **Prüfungen sollen mitschreiben, was wirklich ankam.** Ohne Mitschrift bleibt nur Raten. Jetzt steht nach jedem verfehlten Tipp im Protokoll, was der Finger ausgelöst hat.
+- **Erst auf das Ziel warten, dann urteilen.** Die iPhone-Prüfung sah genau einmal nach, ob das Teilen-Menü offen ist. Es war offen, nur ein paar Sekunden später.
+- **Die eigenen Werbebilder genau ansehen.** Beim Spielen fällt ein halb verdeckter Text kaum auf, auf einem ruhigen Bild sofort.
+
+## Offen
+- Auf echten Handys habe ich das nicht ausprobiert, nur auf nachgestellten.
+
+Siehe auch: [[2026-12-31 Arena Clash v5.3.2 – Mit Freunden keine falschen Sprünge]], [[2026-12-31 Arena Clash v5.3.1 – Nie mehr ein stehendes Bild]]
