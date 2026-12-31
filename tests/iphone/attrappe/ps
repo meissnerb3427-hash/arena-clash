@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// Attrappe (siehe xcrun): zeigt den Teil des Test-Browsers, der zeichnet, so an, wie es der Mac beim Simulator täte. Alles andere macht das echte ps
+const fs = require('fs'), a = process.argv.slice(2), Z = process.env.ATTRAPPE, lies = (p, n) => fs.readFileSync(`/proc/${p}/${n}`, 'utf8');
+if (!a.includes('pid=,comm=')) { try { process.stdout.write(require('child_process').execFileSync('/usr/bin/ps', a)); } catch (e) { process.exit(1); } process.exit(0); }
+const meiner = p => p > 1 && (lies(p, 'environ').includes('ATTRAPPE=' + Z + '\0') || meiner(+/PPid:\s+(\d+)/.exec(lies(p, 'status'))[1]));   // nur der Browser dieses Probelaufs
+for (const p of fs.readdirSync('/proc').filter(x => +x)) try { if (lies(p, 'cmdline').includes('--type=gpu-process') && meiner(+p)) console.log(p + ' /CoreSimulator/com.apple.WebKit.GPU'); } catch (e) {}

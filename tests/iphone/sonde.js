@@ -3,7 +3,8 @@
   const ort = 'http://localhost:9460/', fehler = [];
   // Das Spiel malt in dieser Fassung nur alle __takt Millisekunden ein Bild: Der Mac bei GitHub käme sonst nicht hinterher. 0 = volles Tempo
   const bild = requestAnimationFrame.bind(window); window.__takt = 50; window.requestAnimationFrame = f => __takt ? setTimeout(() => bild(f), __takt) : bild(f);
-  addEventListener('error', e => fehler.push(e.message)); addEventListener('unhandledrejection', e => fehler.push(String(e.reason && e.reason.message || e.reason)));
+  addEventListener('error', e => fehler.push(e.message + ' [' + String(e.filename).split(/[\\/?]/).filter(x => /\.js$|\.html$/.test(x)).pop() + ':' + e.lineno + ':' + e.colno + ' ' + String(e.error && e.error.stack || '').split('\n').slice(0, 4).map(z => z.replace(/@.*\/([^/?]*)(\?[^:]*)?(:\d+:\d+)$/, '@$1$3')).join(' < ') + ']'));   // mit Stelle, sonst rät man
+  addEventListener('unhandledrejection', e => fehler.push(String(e.reason && e.reason.message || e.reason)));
   (async () => {
     for (;;) try {
       const a = await (await fetch(ort + 'auftrag', { cache: 'no-store' })).json(); if (!a.n) continue;

@@ -1191,7 +1191,7 @@ let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
 const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0,evDay:AC.dayOf()},extra);const ru=AC.RULES[view.rule];   // evDay: Für das Tages-Event zählt der Tag, an dem die Runde begann
-  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;gfxSet();gfx.t=0;if(gfx.warm&&renderer.gl&&renderer.gl.on)gfxTest(true);renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
+  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;gfxSet();gfx.t=0;if(gfx.warm&&renderer.gl&&renderer.gl.on)gfxTest(true);try{renderer.setMap(view);}catch(e){melde(e);}   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
@@ -2176,6 +2176,35 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===wind
 
 /* ================= Hauptschleife ================= */
 let last=performance.now(),clock=0;
+/* ----- Pannen beim Zeichnen -----
+   Ist der Speicher knapp oder war das Spiel lange im Hintergrund, startet das Handy manchmal den Teil des Browsers neu, der zeichnet (vor allem das iPhone). Danach sind alle fertigen Bilder leer: Mauern, Büsche, Figuren, die Bilder in den Menüs. Eine Weile schlagen auch Zeichenbefehle fehl.
+   Verraten wird es durch eine eigene weiße Fläche (probe): Ist sie leer, sind es die anderen auch. Sobald das Malen wieder klappt, malt frisch() alles neu. Was nur einmal beim Start entsteht, bringt ein Neuladen zurück, wenn es niemanden stört */
+const melde=e=>setTimeout(()=>{throw e;});   // weiterspielen, aber der Fehler taucht trotzdem auf (Konsole, Tests)
+let probe=null,probeT=5000,probeOk=false,weg=false,altT=0,kaputt=0,kaputtT=0;
+/* Jede Fläche wird nur ein einziges Mal gelesen. Wer dieselbe öfter liest, bekommt vom Browser dafür eine Sorte, die so einen Neustart übersteht, und merkt nichts mehr */
+function probeNeu(){if(probe)probe.width=0;probe=elm('canvas');try{probe.width=probe.height=300;const g=probe.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,300,300);}catch(e){}}
+function probeLeer(){try{return!probe.getContext('2d').getImageData(9,9,1,1).data[3];}catch(e){return true;}}
+function pruefen(t){
+  weg=weg||probeOk&&probeLeer();probeNeu();
+  if(weg||!probeOk){probeOk=!probeLeer();probeNeu();if(probeOk&&weg){weg=false;frisch();}}   // klappt das Malen (wieder)?
+  probeT=t+(weg?300:5000);
+}
+function frisch(){
+  AC.vergiss();mapPics.clear();mapR=null;altT=last;for(const s of seats){s.sig='';s.dirty=true;}
+  if(S){renderer.frisch();return;}
+  if(demo)demo.r.frisch();if(bd){bdR.key='';bd.dirty=2;}
+  if(L)renderLobby();if(isOn('invite'))openInvite();if(isOn('setup'))openSetup();if(screen!=='result')show(screen,false);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)probeT=0;});   // aus dem Hintergrund zurück: gleich nachsehen
+$('gl').addEventListener('webglcontextlost',()=>{probeT=0;
+  if(document.hidden||!S||gfxQ)return;gfx.weg=(gfx.weg||0)+1;if(gfx.weg>1){gfx.auto=gfx.weg>2?6:Math.max(4,gfx.auto);if(gfx.weg>2)gfx.n=2;gfxKeep(gfx.auto);gfxSet();}});   // mitten im Spiel, und das nicht zum ersten Mal: Die 3D-Welt ist für dieses Gerät zu groß
+cv.addEventListener('contextrestored',()=>{weg=true;probeOk=false;probeT=0;});   // Chrome sagt es selbst
+/* Mehrere Bilder hintereinander sind schiefgegangen: ohne 3D weiter und alles neu malen. Hilft auch das nicht, nach sechs Sekunden neu laden, höchstens alle zehn Minuten */
+function retten(t){
+  if(kaputt===4){kaputtT=t;if(renderer.gl){renderer.gl.err=renderer.gl.err||'Spiel';renderer.gl.ok=false;}weg=true;probeT=0;}
+  else if(t-kaputtT>6000&&neuLaden(600000))kaputtT=t;
+}
+function neuLaden(ms){try{const k='ac_pt',n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<ms)return false;sessionStorage.setItem(k,n);}catch(e){return false;}location.reload();return true;}
 let ftAvg=1/60,slowT=0;
 function perfWatch(ft){
   if(S&&gfx.warm&&renderer.is3d&&--gfx.warm===0)gfxTest(false);   // die ersten 40 Bilder sind geschafft
@@ -2191,10 +2220,12 @@ function perfWatch(ft){
   else slowT=Math.max(0,slowT-ft);
 }
 function loop(t){
+  requestAnimationFrame(loop);   // zuerst: Geht in diesem Bild etwas schief, kommt trotzdem ein nächstes. Sonst stünde das Spiel für immer
+  if(kaputt++>2)retten(t);if(t>probeT)pruefen(t);if(altT&&t-altT>1500&&resting(1500)){altT=0;neuLaden(60000);}
   const ft=Math.max(0,(t-last)/1000),dt=Math.min(.05,ft);last=frameT=t;clock+=dt;perfWatch(ft);
   if(S){stepGame(dt);if(S)drawGame(clock);if(S&&isOn('done'))animPortrait($('doneCv'),S.me.type,clock,{win:1,skin:S.me.skin});drawInvited();}
   else{if(renderer.gl)renderer.gl.cv.style.display='none';const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(Math.min(.25,ft));}
-  newYearTick(dt);requestAnimationFrame(loop);
+  newYearTick(dt);kaputt=0;
 }
 /* ================= Teilen, Einladen, Installieren ================= */
 const APP_URL=window.Capacitor?AC.Update.HOME:location.origin+location.pathname.replace(/index\.html$/,''),localTest=/[?&]local=1/.test(location.search);

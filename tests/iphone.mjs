@@ -40,12 +40,13 @@ async function waehle(art) {
 }
 async function geraet(art) {
   const d = await waehle(art); udid = d.udid; sag(`${d.name}, ${d.os}`); if (d.state === 'Shutdown') await sim('boot', udid); await lauf('xcrun', ['simctl', 'bootstatus', udid, '-b'], 600000); sag('     hochgefahren'); await sim('spawn', udid, 'killall', 'diagnosticd').catch(() => {});
-  const ruhe = Date.now() + 240000; while (os.loadavg()[0] > 6 && Date.now() < ruhe) await sleep(5000); await last(); await sim('install', udid, APP); for (const f of ['.ok', '']) fs.rmSync(FD + f, { force: true }); fn = 0;
+  await ruhe(6, 240); await last(); await sim('install', udid, APP); for (const f of ['.ok', '']) fs.rmSync(FD + f, { force: true }); fn = 0;
   const log = fs.openSync(FLOG, 'w'); hand = spawn('xcodebuild', ['test-without-building', '-project', 'build-ios/finger/Finger.xcodeproj', '-scheme', 'Finger', '-destination', 'id=' + udid, '-derivedDataPath', 'build-ios/dd-finger', '-collect-test-diagnostics', 'never'], { env: { ...process.env, TEST_RUNNER_FINGER_DATEI: FD }, stdio: ['ignore', log, log] });
   const ende = Date.now() + 300000; while (!fs.existsSync(FD + '.ok')) { if (Date.now() > ende || hand.exitCode !== null) throw new Error('Der Finger startet nicht: ' + fs.readFileSync(FLOG, 'utf8').slice(-3000)); await sleep(300); } sag('     Finger bereit'); await start(); await last();
 }
 async function weg() { if (hand) { await finger('ende', 15000).catch(() => {}); for (let i = 0; i < 60 && hand.exitCode === null; i++) await sleep(250); if (hand.exitCode === null) hand.kill('SIGKILL'); hand = null; } await lauf('xcrun', ['simctl', 'shutdown', 'all'], 60000).catch(e => sag('     ' + e.message)); }
-const start = async () => { await finger('starten'); if (!await bis(() => !!window.__ac, null, 60000)) throw new Error('Die App zeigt keine Seite'); };
+let TAKT = 50; const start = async () => { await finger('starten'); if (!await bis(() => !!window.__ac, null, 60000)) throw new Error('Die App zeigt keine Seite'); await tu(t => { __takt = t; }, TAKT); };   // TAKT: so viele Millisekunden wartet das Spiel vor jedem Bild (Sonde)
+const ruhe = async (g, s) => { const e = Date.now() + s * 1000; while (os.loadavg()[0] > g && Date.now() < e) await sleep(4000); };   // warten, bis der Mac wieder Luft hat, höchstens s Sekunden
 /* Ein Abschnitt. Geht darin etwas schief, startet die App neu und der nächste ist dran */
 const teil = async (name, f) => { sag('--- ' + name); try { await f(); } catch (e) { ok(false, name + ', abgebrochen: ' + e.message); await bild('fehler-' + fails); try { console.log(await finger('baum')); } catch (x) {} try { await start(); } catch (x) { sag('     ' + x.message.slice(0, 200)); } } };
 let zu = false; const schluss = async () => { if (zu) return; zu = true; clearTimeout(uhr); await last(); await weg(); ok(!errs.length, 'Keine Fehler auf der Seite' + (errs.length ? ': ' + [...new Set(errs)].join(' | ') : '')); console.log(fails ? `${fails} FEHLER` : 'iPhone ok'); process.exit(fails ? 1 : 0); }, uhr = setTimeout(() => { ok(false, `Nach ${MINUTEN} Minuten ist Schluss`); schluss(); }, VORAB ? 1e6 : MINUTEN * 60000);
@@ -77,10 +78,10 @@ const TEILE = {
       await gewonnen(); await sleep(900); await bild('4-ergebnis'); ok(await bis(() => AC.Audio.ctx.state === 'running', null, 10000), 'Danach ist der Ton wieder da');
     });
   },
-  async teilen() {
-    await geraet('iphone'); await kim({});
-    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await finger('gibt ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue === 'ja', 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); if (await finger('knopf Close') !== 'ok') await finger('tippen 40 200'); await sleep(900); await last(); });
-    const link = async c => { await sim('openurl', udid, 'arenaclash://raum/' + c); await sleep(700); sag('     Nachfrage von iOS: ' + await finger('knopf Open')); }, drin = c => bis(c => document.querySelector('#friends.on') && document.getElementById('joinCode').value === c, c, 30000);
+  async teilen() {   // Hier zählen nur Knöpfe und Links, deshalb malt das Spiel kaum. Mit vollem Tempo und dem Teilen-Menü darüber antworteten nicht einmal mehr die Werkzeuge von Apple
+    TAKT = 500; await geraet('iphone'); await kim({});
+    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await finger('gibt ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue === 'ja', 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); if (await finger('knopf Close') !== 'ok') await finger('tippen 40 200'); await sleep(900); await ruhe(60, 150); await last(); });
+    const link = async c => { await lauf('xcrun', ['simctl', 'openurl', udid, 'arenaclash://raum/' + c], 240000); await sleep(700); sag('     Nachfrage von iOS: ' + await finger('knopf Open')); }, drin = c => bis(c => document.querySelector('#friends.on') && document.getElementById('joinCode').value === c, c, 30000);
     await teil('Einladungslink, die App läuft schon', async () => { await link('ABCDE'); if (!ok(await drin('ABCDE'), 'Einladungslink öffnet den Raum')) console.log(await finger('baum')); await sleep(600); await bild('6-link'); });
     await teil('Einladungslink startet die App', async () => { await finger('beenden'); await sleep(800); await link('FGHJK'); await bis(() => !!window.__ac, null, 60000); ok(await drin('FGHJK'), 'Einladungslink startet die App und öffnet den Raum'); ok(await tu(() => __ac.P.name + __ac.P.trophies) === 'Kim80', 'Der Spielstand ist nach dem Neustart noch da'); });
     await teil('Sicherung: iOS hat den Speicher der Seite geleert, die App legt den Spielstand zurück', async () => {
@@ -96,6 +97,15 @@ const TEILE = {
   async grafik() {   // 3D-Welt mit „Auto“ wie nach dem Einrichten, volles Tempo
     await geraet('iphone');
     await teil('3D-Welt', async () => { await tu(() => { __takt = 0; }); await runde({ gfx: 0 }); await sleep(2500); sag('     ' + JSON.stringify(await bilderJeSekunde())); await bild('11-3d'); ok(await tu(() => { const c = document.getElementById('gl'); return !__ac.gfx.on || c.width > 0 && getComputedStyle(c).display !== 'none'; }), 'Die Runde läuft, mit 3D-Welt oder von selbst vereinfacht'); });
+    /* iOS beendet bei knappem Speicher den Teil von Safari, der zeichnet. Hier tut es der Test, und zwar nur in seinem eigenen Simulator. Danach muss es ohne Zutun weitergehen, mit allen Bildern. Fehler aus dieser Zeit stehen im Protokoll, zählen aber nicht */
+    await teil('Der Zeichner von iOS stürzt mitten in der Runde ab', async () => {
+      const zeichner = async () => (await lauf('ps', ['-Ao', 'pid=,comm='])).split('\n').filter(l => /Simulator.*WebKit\.GPU/.test(l)).map(l => parseInt(l)), voll = () => tu(() => {
+        const v = c => { if (!c) return -1; try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return Math.round(n / d.length * 400); } catch (e) { return -2; } }, R = __ac.renderer, l = __ac.S.me._lg;   // wie viel Prozent sind bemalt?
+        return { zeit: +__ac.S.view.time.toFixed(1), wand: v(R.wall), busch: v(R.bushes[0]), boden: v(R.ground), karte: v(R.mini), figur: v(l && l.c) }; });
+      await tu(() => { __takt = 50; }); await runde({ gfx: 2 }); await tu(() => { __ac.S.me.hp = __ac.S.me.maxHp = 1e6; }); await bild('12-vorher'); const vor = await voll(), alt = await zeichner(), davor = errs.splice(0); sag('     ' + JSON.stringify(vor) + ', Zeichner ' + alt.join(' '));
+      for (const p of alt) process.kill(p, 'SIGKILL'); await sleep(9000); const nach = await voll(), neu = await zeichner(); await bild('13-nachher'); sag('     ' + JSON.stringify(nach) + ', Zeichner ' + neu.join(' ')); if (errs.length) sag('     Dabei gemeldet: ' + [...new Set(errs)].join(' | ')); errs.splice(0, errs.length, ...davor);
+      ok(alt.length > 0 && !neu.some(p => alt.includes(p)), 'Der Zeichner war wirklich weg'); ok(nach.zeit > vor.zeit + 1, `Das Spiel läuft weiter (bei ${vor.zeit} s abgestürzt, jetzt ${nach.zeit} s)`); ok(['wand', 'busch', 'boden', 'karte', 'figur'].every(k => nach[k] > 0 && nach[k] >= vor[k] * .6), 'Mauern, Büsche, Boden, Minikarte und Figuren sind wieder da');
+    });
   }
 };
 if (VORAB) { try { const d = await waehle(NUR); await sim('boot', d.udid); console.log(`${d.name}, ${d.os} fährt hoch`); } catch (e) { console.log(e.message); } process.exit(0); }

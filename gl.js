@@ -195,7 +195,7 @@ const hash=(x,y)=>{let n=Math.imul(x+91,73856093)^Math.imul(y+17,19349663);n=Mat
 class Scene{
   constructor(cv,g){this.cv=cv;this.gl=g;this.ok=true;this.lev=3;this.res=1;this.bilder=0;this.p={};this.t0=performance.now();this.welt=null;this.map=null;
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ok=false;});
-    cv.addEventListener('webglcontextrestored',()=>{this.p={};this.rtk='';this.welt=this.noise=this.sm=this.tt=this.dt=this.sc=this.ms=this.mi=this.lm=this.fo=this.bl=null;this.bilder=0;if(this.err)return;this.init();this.ok=true;if(this.map){const v=this.map;this.map=null;this.setMap(v,this.dec);}});
+    cv.addEventListener('webglcontextrestored',()=>{this.p={};this.rtk='';this.welt=this.noise=this.sm=this.tt=this.dt=this.sc=this.ms=this.mi=this.lm=this.fo=this.bl=null;this.bilder=0;if(this.err)return;this.ok=true;this.sicher(()=>{this.init();if(this.map){const v=this.map;this.map=null;this.baue(v,this.dec);}});});
     this.init();}
   init(){
     const g=this.gl;this.half=g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float');g.getExtension('OES_texture_float_linear');this.ani=g.getExtension('EXT_texture_filter_anisotropic');

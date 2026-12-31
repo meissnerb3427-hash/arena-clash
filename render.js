@@ -138,6 +138,8 @@ const RANK=[['#8d86b3','#3c3560','#c9c3e6'],['#d98a4a','#6b3510','#ffd0a0'],['#b
 /* Fertig gezeichnete Abzeichen für Namensschilder (nur einmal zeichnen) */
 const rankPic=[];
 function rankImg(r){if(!rankPic[r]){const c=rankPic[r]=document.createElement('canvas');c.width=c.height=72;AC.drawRank(c.getContext('2d'),36,36,28,r);}return rankPic[r];}
+/* Alle gemerkten Bilder vergessen, sie sind leer (main.js, frisch) */
+AC.vergiss=()=>{AC.GEN++;rankPic.length=0;for(const k in worldPics)delete worldPics[k];};
 AC.drawRank=function(g,x,y,r,rank){
   const[c,d,l]=RANK[clamp(rank|0,0,6)],s=r/20;g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.lineCap='round';
   if(rank>=4){g.fillStyle=l;g.strokeStyle=d;g.lineWidth=3;for(const q of[-1,1])for(const[y0,w]of rank>4?[[-7,25],[1,23],[9,20]]:[[-4,24],[5,21]]){poly(g,[[q*11,y0-1.5],[q*w,y0-4.5],[q*11,y0+6]]);g.stroke();g.fill();}}
@@ -1274,9 +1276,9 @@ const FWC=[['#ffd23f','#fff3b0'],['#ff5f9e','#ffd0e4'],['#5fd8ff','#dff7ff'],['#
 /* Leuchtpunkte einer Schrift: Mitte bei 0,0, Höhe 1 (wird gemerkt) */
 function textDots(txt){
   if(DOTS[txt])return DOTS[txt];const c=document.createElement('canvas'),h=30,g=c.getContext('2d',{willReadFrequently:true}),f=h+'px "Lilita One",system-ui';g.font=f;c.width=Math.ceil(g.measureText(txt).width)+4;c.height=h+6;
-  g.font=f;g.textBaseline='middle';g.fillText(txt,2,c.height/2);const d=g.getImageData(0,0,c.width,c.height).data,l=[],q=2.9;
+  g.font=f;g.textBaseline='middle';g.fillText(txt,2,c.height/2);let d=[];const l=[],q=2.9;try{d=g.getImageData(0,0,c.width,c.height).data;}catch(e){}
   for(let y=1;y<c.height;y+=q)for(let x=1;x<c.width;x+=q)if(d[(Math.round(y)*c.width+Math.round(x))*4+3]>120)l.push([(x-c.width/2)/h,(y-c.height/2)/h]);
-  return DOTS[txt]=l;
+  if(l.length)DOTS[txt]=l;return l;
 }
 class Fireworks{
   constructor(){this.up=[];this.dots=[];this.next=.35;this.n=0;this.txt='';this.onPop=null;}
@@ -1363,14 +1365,14 @@ function pipe(g,x,y,r,r1,h,cam){const[a,b]=AC.GL.lift(x,y,h,cam);g.moveTo(x+r,y)
 function goalNet(g,x0,y,w){g.fillStyle='rgba(10,20,30,.55)';g.fillRect(x0,y,w,T);g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=1.5;g.beginPath();
   for(let x=x0+8;x<x0+w;x+=12){g.moveTo(x,y);g.lineTo(x,y+T);}for(let q=y+8;q<y+T;q+=12){g.moveTo(x0,q);g.lineTo(x0+w,q);}g.stroke();}
 class Renderer{
-  constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.ground=null;this.mini=null;this.bushes=[];this.gl=null;this.is3d=false;this._low=0;}   // gl: 3D-Welt darunter (gl.js), setzt main.js
+  constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.ground=null;this.mini=null;this.bushes=[];this.gl=null;this.is3d=false;this._low=0;this.da=false;this.outT=0;}   // gl: 3D-Welt darunter (gl.js), setzt main.js
   setMap(v){
-    this.v=v;this.lvOn=v.units.some(u=>u.lv>1);const th=this.th=THEMES[v.theme]||THEMES.meadow;
+    this.da=false;this.v=v;this.lvOn=v.units.some(u=>u.lv>1);const th=this.th=THEMES[v.theme]||THEMES.meadow;
     this.is3d=!!(this.gl&&this.gl.ok&&this.gl.on);if(this.gl)this.gl.cv.style.display=this.is3d?'block':'none';
     if(this.is3d){   // Den Boden zeichnet gl.js, hier entstehen nur die Linien, die darauf liegen
       const at=(x,y)=>x>=0&&y>=0&&x<v.MW&&y<v.MH?v.map[y*v.MW+x]:-1,on=v.mode!=='showdown'||v.sp&&v.sp.k==='wind',c=on?mkCanvas(v.MW*T,v.MH*T):null;
-      if(on){const g=c.getContext('2d');paintWind(g,at,v.MW,v.MH);this.lines(g);if(v.mode==='ball')for(const y of[0,(v.MH-1)*T])goalNet(g,AC.BALL.goalX0*T,y,(AC.BALL.goalX1-AC.BALL.goalX0+1)*T);}this.ground=null;this.gl.setMap(v,c);this.buildMini();return;}
-    this.outside=this.g.createPattern(outsideSprite(th),'repeat');
+      if(on){const g=c.getContext('2d');paintWind(g,at,v.MW,v.MH);this.lines(g);if(v.mode==='ball')for(const y of[0,(v.MH-1)*T])goalNet(g,AC.BALL.goalX0*T,y,(AC.BALL.goalX1-AC.BALL.goalX0+1)*T);}this.ground=null;this.gl.setMap(v,c);this.buildMini();this.da=true;return;}
+    this.outside=null;this.outT=0;this.muster();
     this.wall=wallSprite(th);this.box=boxSprite();this.cactus=this.cactus||cactusSprite();this.keg=this.keg||kegSprite();this.bushes=[0,1,2].map(i=>bushSprite(th,17+i*31));
     const W=v.MW*T,H=v.MH*T,c=this.ground=mkCanvas(W,H),g=c.getContext('2d');
     for(let y=0;y<v.MH;y++)for(let x=0;x<v.MW;x++){g.fillStyle=(x+y)%2?th.g1:th.g2;g.fillRect(x*T,y*T,T,T);}
@@ -1380,8 +1382,12 @@ class Renderer{
       if(grassy&&rnd()<.5){g.fillRect(x,y,2,6);g.fillRect(x+3,y+1,2,5);}else{circ(g,x,y,1.5+rnd()*2.5);g.fill();}}
     this.decorate(g,th,W,H,v.MW*v.MH,rnd);
     if(this.raw){this.raw=mkCanvas(W,H);this.raw.getContext('2d').drawImage(c,0,0);}
-    this.floor();this.buildMini();
+    this.floor();this.buildMini();this.da=true;
   }
+  /* Muster für alles neben der Karte. Safari wirft hier einen Fehler, wenn die Grafik gerade neu startet: Dann bleibt es bei der einfachen Farbe, und gleich kommt der nächste Versuch */
+  muster(){const n=performance.now();if(this.outside||n<this.outT)return;try{this.outside=this.g.createPattern(outsideSprite(this.th),'repeat');}catch(e){this.outT=n+500;}}
+  /* Alle eigenen Bilder neu malen */
+  frisch(){this.cactus=this.keg=this.glut=this.lamp=this.dk=this.mini=null;if(this.v)this.setMap(this.v);}
   /* Was auf dem Boden liegt: Eis, Wind und die Linien des Modus. Der Karten-Baukasten hebt den leeren Boden auf (raw) und malt nach jedem Strich nur das hier neu */
   floor(){
     const v=this.v,g=this.ground.getContext('2d'),W=v.MW*T,H=v.MH*T;if(this.raw)g.drawImage(this.raw,0,0);
@@ -1441,12 +1447,12 @@ class Renderer{
 
   draw(v,me,fx,cam,aim,time){
     const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,sc=cam.scale,da=u=>Math.abs(u.x-cam.x)<W/2/sc+(u.npc===2?200:90);if(AC.figTakt)AC.figTakt();   // da: Figur ist im Bild (links und rechts, oben und unten regeln die Zeilen)
-    if(this.is3d!==!!(this.gl&&this.gl.ok&&this.gl.on))this.setMap(v);   // Grafikkarte weg oder wieder da
+    if(!this.da||this.is3d!==!!(this.gl&&this.gl.ok&&this.gl.on))this.setMap(v);   // beim letzten Mal schiefgegangen, Grafikkarte weg oder wieder da
     const so=fx.shakeOffset(),sx=so.x,sy=so.y,gl=this.is3d?this.gl:null,vis=v.units.filter(u=>u.alive&&(!me||v.visibleTo(u,me)));
     g.setTransform(this.dpr,0,0,this.dpr,0,0);
     if(gl)g.clearRect(0,0,W,H);else{g.fillStyle=this.th.edge;g.fillRect(0,0,W,H);}
     g.save();g.translate(W/2+sx,H/2+sy);g.scale(sc,sc);g.translate(-cam.x,-cam.y);
-    if(!gl&&this.outside){g.fillStyle=this.outside;g.fillRect(cam.x-W/2/sc-T,cam.y-H/2/sc-T,W/sc+2*T,H/sc+2*T);}
+    if(!gl&&!this.outside)this.muster();if(!gl&&this.outside){g.fillStyle=this.outside;g.fillRect(cam.x-W/2/sc-T,cam.y-H/2/sc-T,W/sc+2*T,H/sc+2*T);}
     const vx0=Math.max(0,Math.floor((cam.x-W/2/sc)/T)-1),vx1=Math.min(v.MW-1,Math.ceil((cam.x+W/2/sc)/T)+1);
     const vy0=Math.max(0,Math.floor((cam.y-H/2/sc)/T)-1),vy1=Math.min(v.MH-1,Math.ceil((cam.y+H/2/sc)/T)+2);
     // Boden

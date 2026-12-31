@@ -271,6 +271,7 @@ function himmel(g,p){
    ich = die eigene Figur: Sie kommt zuerst dran, damit das Zielen nicht hakt.
    alt = nur das gelagerte Bild benutzen (Spiegelung, Schweif beim Sprint) */
 const BX=61,BY=61,BW=122,BH=113,LAG={};AC.FIGBOX=[BX,BY,BW,BH];   // Zwischenbild einer Figur: wie weit nach links und oben, wie breit und hoch. So knapp wie möglich (tests/figuren.cjs misst nach)
+AC.GEN=0;   // zählt hoch, wenn alle gemerkten Bilder leer sind (AC.vergiss in render.js)
 /* Haushalt: Das Malen der Figuren darf höchstens ein Fünftel der Zeit eines Bildes brauchen, sonst würde ein langsames Gerät dadurch noch langsamer. guth = angesparte Zeit (ms), rest = wie viele in diesem Bild noch turnusmäßig drankommen. figTakt ruft der Renderer am Anfang jedes Bildes (Tests geben guth vor) */
 let rest=2,guth=0,uhr=0;AC.figTakt=v=>{const n=performance.now();guth=v===undefined?min(8,guth+min(40,n-uhr)*.2):v;uhr=n;rest=2;};
 AC.drawFigur=function(g,type,ang,walk,o={}){
@@ -278,11 +279,11 @@ AC.drawFigur=function(g,type,ang,walk,o={}){
   const L=o.lg||(g.globalAlpha<.99?LAG:null);   // halb durchsichtig (Busch, Geist): erst ganz malen, dann auf einmal durchscheinen lassen, sonst sähe man die Teile übereinander
   if(!L){male(g,fig,type,ang,walk,o);return true;}
   const m=g.getTransform(),s=max(.2,hyp(m.a,m.b)),n0=performance.now(),n=n0/1000,k=type+'/'+(o.skin|0)+'/'+(o.emo||'')+(o.flash?'w':'')+(o.dead?'x':'')+(o.kopf?'k':'')+(o.noWeapon?'o':'');
-  const alt=n-L.t,iv=o.iv||0,neu=L===LAG||L.k!==k||s>L.s*1.25||s<L.s*.55||(o.atk||0)>L.at+.05||(o.hurt||0)>L.hu+.05,dran=neu||alt>=iv-.003||alt>.03&&abs(wrap(ang-L.a))>(o.ich?.05:.22);let gemalt=false;
+  const alt=n-L.t,iv=o.iv||0,neu=L===LAG||L.gen!==AC.GEN||L.k!==k||s>L.s*1.25||s<L.s*.55||(o.atk||0)>L.at+.05||(o.hurt||0)>L.hu+.05,dran=neu||alt>=iv-.003||alt>.03&&abs(wrap(ang-L.a))>(o.ich?.05:.22);let gemalt=false;
   if(!(o.alt&&L.type===type)&&dran&&(neu||alt>.4||(o.ich?guth>-8:guth>0&&rest>0))){if(!neu&&!o.ich)rest--;gemalt=true;
     const w=Math.ceil(BW*s),h=Math.ceil(BH*s),c=L.c||(L.c=document.createElement('canvas'));if(c.width<w||c.height<h||c.width>w*1.6){c.width=w;c.height=h;}
     const q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,c.width,c.height);q.setTransform(s,0,0,s,BX*s,BY*s);male(q,fig,type,ang,walk,o);
-    L.t=L.type?n:n-Math.random()*(o.iv||0);L.type=type;L.k=k;L.s=s;L.a=ang;L.at=o.atk||0;L.hu=o.hurt||0;   // erstes Bild: verschieden alt tun, damit nicht alle Figuren im selben Moment neu gemalt werden
+    L.t=L.type?n:n-Math.random()*(o.iv||0);L.type=type;L.gen=AC.GEN;L.k=k;L.s=s;L.a=ang;L.at=o.atk||0;L.hu=o.hurt||0;   // erstes Bild: verschieden alt tun, damit nicht alle Figuren im selben Moment neu gemalt werden
   }
   const w=Math.ceil(BW*L.s),h=Math.ceil(BH*L.s);g.drawImage(L.c,0,0,w,h,-BX,-BY,w/L.s,h/L.s);if(gemalt)guth=max(-16,guth-performance.now()+n0);return true;
 };
@@ -290,8 +291,9 @@ AC.drawFigur=function(g,type,ang,walk,o={}){
 const MASS={};
 AC.kopfMass=function(type,skin){
   const k=type+(skin|0);if(MASS[k])return MASS[k];const c=document.createElement('canvas'),N=110;c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true}),f=F;F=F0;g.translate(N/2,N/2);const E=AC.FACE;AC.FACE=null;male(g,FIG[type],type,PI/2,0,{t:0,mv:0,skin,noWeapon:1,kopf:1});AC.FACE=E;F=f;
-  const d=g.getImageData(0,0,N,N).data;let a=N,b=N,p=0,q=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]>60){a=min(a,x);b=min(b,y);p=max(p,x+1);q=max(q,y+1);}
-  return MASS[k]={x:(a+p)/2-N/2,y:(b+q)/2-N/2,w:p-a,h:q-b};
+  let d=[],a=N,b=N,p=0,q=0;try{d=g.getImageData(0,0,N,N).data;}catch(e){}   // Safari wirft hier einen Fehler, wenn die Grafik gerade neu startet
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(d[(y*N+x)*4+3]>60){a=min(a,x);b=min(b,y);p=max(p,x+1);q=max(q,y+1);}
+  return p>a?MASS[k]={x:(a+p)/2-N/2,y:(b+q)/2-N/2,w:p-a,h:q-b}:{x:0,y:-6,w:46,h:50};   // nichts zu sehen: ungefähr, beim nächsten Mal wird wieder gemessen
 };
 function male(g,fig,type,ang,walk,o){
   SK=AC.look(type,o.skin|0);B=SK.b;F=AC.FACE||F0;WEISS=!!o.flash;Q=[];
