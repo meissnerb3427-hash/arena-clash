@@ -1630,7 +1630,8 @@ const inRoom=()=>!!(L&&L.myPid&&!L.retry),training=()=>!!S&&S.view.mode==='train
 const FR=new AC.Friends({P:()=>P,ring:invited,back:friendBack,news:friendNews,
   me(){if(document.hidden)return null;const r=inRoom();return{s:S&&!training()?'g':r?'r':'m',...r?{c:L.code,m:L.mode,z:L.players.length,h:L.net.isHost}:{}};}});
 const friendRun=()=>FR.run(!!P.settings.fr&&!localTest,TOK);
-setInterval(()=>{if(document.hidden)return;FR.tick(screen==='friends'||isOn('invite'));if(invLate){if(performance.now()-invLate.t>AC.FRIENDS.inv*1000)invLate=null;else if(quiet())openInvited(invLate);}},1000);
+setInterval(()=>{if(document.hidden)return;friendRun();FR.tick(screen==='friends'||isOn('invite'));if(invLate){if(performance.now()-invLate.t>AC.FRIENDS.inv*1000)invLate=null;else if(quiet())openInvited(invLate);}
+  if(screen==='friends'&&$('frSay').textContent!==friendHint())renderFriends();if(isOn('invite')&&L&&$('ivSay').textContent!==friendHint(true))renderInvite();},1000);
 
 /* ----- Die Liste ----- */
 const agoText=t=>{const d=AC.dayOf()-AC.dayOf(new Date(t*6e4));return d<=0?'heute':d===1?'gestern':d<14?'vor '+d+' Tagen':d<60?'vor '+Math.round(d/7)+' Wochen':'vor '+Math.round(d/30)+' Monaten';};
@@ -1679,7 +1680,7 @@ function friendNews(f){
 function meetRoom(){
   if(!L||!L.myPid||!P.settings.fr)return;const neu=[];let neues=false;
   for(const p of L.players){if(p.pid===L.myPid)continue;const r=AC.meet(P,{id:p.fi,n:p.name,b:p.brawler,s:p.skin});if(r)neues=true;if(r==='neu')neu.push(p.name);}
-  if(!neues)return;save();friendRun();friendNews();if(!neu.length||P.seen.fr)return;P.seen.fr=1;save();
+  if(!neues)return;save();friendRun();if(neu.length)FR.ask(true);friendNews();if(!neu.length||P.seen.fr)return;P.seen.fr=1;save();
   const n=neu.length>1?neu.slice(0,-1).join(', ')+' und '+neu[neu.length-1]:neu[0];setTimeout(()=>{if(!S)toast(n+(neu.length>1?' stehen':' steht')+' jetzt in deiner Freundesliste. Nächstes Mal reicht ein Tipp zum Einladen.',6000);},1800);
 }
 /* Eine Runde im Raum ist vorbei: mitzählen, wer mit wem gespielt und als Team gewonnen hat */
@@ -1877,7 +1878,7 @@ document.addEventListener('visibilitychange',()=>{const hid=document.hidden,now=
   if(hid){hidAt=now;hostNote();if(L&&!L.net.isHost&&L.myPid)roomNote({code:L.code,t:now});}
   else if(mo&&mo.role==='send'&&mo.net)mo.net.wake(hidAt?now-hidAt:0);
   else if(L){L.net.wake(hidAt?now-hidAt:0);if(!S)requestWake();}});   // nach dem Verschicken der Einladung wieder da: beim Vermittlungsserver neu melden, Bildschirm anlassen
-addEventListener('online',()=>{if(L)L.net.wake(0);if(FR.wire)FR.wire.wake(0);});addEventListener('pagehide',()=>FR.bye());
+addEventListener('online',()=>{if(L)L.net.wake(0);if(FR.wire)FR.wire.wake(1/0);});addEventListener('pagehide',()=>FR.bye());
 
 /* ================= Spielstand umziehen =================
    Neues Handy, oder vom Browser in die App: Das Gerät mit dem Spielstand zeigt einen Code, das andere holt ihn damit ab (Direktverbindung wie bei einem Raum).

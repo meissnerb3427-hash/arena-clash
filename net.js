@@ -5,12 +5,10 @@ const AC=window.AC;
 const PREFIX='arenaclash2-';
 const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 AC.newCode=()=>Array.from({length:5},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
-/* STUN sagt jedem Gerät, unter welcher Adresse es im Internet zu erreichen ist. Lässt eines der beiden Netze keine direkte Verbindung zu (manche Mobilfunk- und Schulnetze), läuft alles über einen Umweg (TURN).
-   Beides sind freie Dienste ohne Garantie, deshalb zwei verschiedene Anbieter: openrelay und der, den PeerJS von Haus aus mitbringt */
-const relay=(name,pass,...urls)=>({urls,username:name,credential:pass});
-const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:global.stun.twilio.com:3478']},
-  relay('openrelayproject','openrelayproject','turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'),
-  relay('peerjs','peerjsp','turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478')]};
+/* STUN sagt jedem Gerät, unter welcher Adresse es im Internet zu erreichen ist. Lässt eines der beiden Netze keine direkte Verbindung zu (manche Mobilfunk- und Schulnetze), liefe alles über einen Umweg (TURN).
+   Der hier ist ein freier Dienst ohne Garantie: Bei der Prüfung am 31.12.2026 hat er nicht geantwortet. Wirklich verlässlich wäre nur ein eigener Zugang */
+const ICE=AC.ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:global.stun.twilio.com:3478']},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
 
 /* Zwei Wege: send() kommt sicher und in Reihenfolge an (Schüsse, Ereignisse, Lobby). fast() ist für Schnappschüsse und Bewegungen: Geht davon etwas
    verloren, wird es nicht nachgeliefert, weil gleich das nächste kommt. So hält ein verlorenes Paket im Funkloch nicht alles andere auf. */

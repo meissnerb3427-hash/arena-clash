@@ -1,14 +1,15 @@
 /* Arena Clash – Freunde: Wer mit einem in einem Raum war, steht danach in der Liste (P.fr). Man sieht, wer gerade da ist, und lädt mit einem Tipp ein.
-   Kein eigener Server: Solange das Spiel offen ist, meldet sich das Gerät unter seiner Freundes-Kennung (P.fid) beim Vermittler von PeerJS an, demselben, der auch die Räume zusammenbringt.
-   Fragen und Einladungen sind nur winzige Nachrichten über ihn, eine Verbindung zwischen den Geräten entsteht erst im Raum. Namen stehen nie darin: Den kennt der andere schon aus seiner Liste.
-   Geantwortet wird nur Freunden aus der eigenen Liste. Wer jemanden entfernt, ist für ihn immer „nicht da“.
+   Kein eigener Server: Solange das Spiel offen ist, ist das Gerät unter seiner Freundes-Kennung (P.fid) zu finden, so wie ein Raum unter seinem Code (net.js). Sind zwei Freunde da, steht zwischen ihren Geräten eine direkte Leitung,
+   genau wie in einem Raum. Alles Weitere läuft nur darüber: wer was macht, Einladungen, Antworten. Der Vermittler von PeerJS hilft bloß, dass sich die beiden finden, und erfährt davon nichts.
+   Abgenommen wird nur bei Freunden aus der eigenen Liste. Wer jemanden entfernt, ist für ihn immer „nicht da“.
    Ganz unten: der QR-Code für Einladungen. Kein DOM, läuft auch in Node. */
 (function(){
 'use strict';
 const AC=window.AC;
 const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ID=/^[A-HJ-NP-Z2-9]{14}$/,ROOM=/^[A-HJ-NP-Z2-9]{5}$/,PRE='arenaclash2-f-';
-/* max Freunde, gone gemerkte Entfernte · Sekunden: fresh so lange gilt eine Antwort, near/far Abstand der Fragen (Liste offen / sonst), wait so lange wartet man auf eine Antwort, inv so lange gilt eine Einladung, calm Mindestabstand zweier Einladungen */
-AC.FRIENDS={max:40,gone:60,fresh:100,near:12,far:45,wait:6,inv:180,calm:4};
+/* max Freunde, gone gemerkte Entfernte, calls Anrufe gleichzeitig · Sekunden: fresh so lange gilt eine Antwort, near/far Abstand der Fragen (Liste offen / sonst), wait so lange wartet man auf eine Antwort, inv so lange gilt eine Einladung, calm Mindestabstand zweier Einladungen,
+   ring so lange klingelt ein Anruf, gap Abstand zwischen zwei Anrufen, lost so lange darf eine Leitung wackeln, soon/again frühestens dann der nächste Versuch bei jemandem, der nicht da war (man sieht nach / von selbst) */
+AC.FRIENDS={max:40,gone:60,calls:5,fresh:100,near:12,far:45,wait:6,inv:180,calm:4,ring:9,gap:.12,lost:4,soon:60,again:600};
 const F=AC.FRIENDS,nn=(v,max=1e9)=>Number.isFinite(+v)?Math.min(max,Math.max(0,Math.floor(+v))):0,minute=ms=>Math.floor(ms/6e4);
 const clean=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
 
@@ -38,48 +39,92 @@ AC.mergeFriends=(A,B,same)=>{
   const fx=AC.cleanGone([...(A.fx||[]),...(B.fx||[])]);return{fid,fr:AC.cleanFriends(l.filter(f=>!fx.includes(f.id)),fid),fx};
 };
 
-/* ================= Der Draht zum Vermittler ================= */
-/* o: tok Zufallswert des Geräts · up() angemeldet, down() weg, got(von, was) Nachricht, gone(an) der andere ist nicht angemeldet */
+/* ================= Die Leitungen ================= */
+/* Wer nach einem Freund sieht, ruft ihn an. Nimmt er ab, bleibt die Leitung stehen, bis einer geht. Es reicht, wenn einer den anderen erreicht: Wer neu dazukommt, ruft alle seine Freunde einmal an, danach ist Ruhe.
+   Rufen sich zwei im selben Augenblick an, gibt es eben zwei Leitungen. Das ist einfacher und sicherer, als sich auf eine zu einigen: Gesprochen wird über die neueste.
+   o: tok Zufallswert des Geräts · knows(id) steht in der Liste · now() Uhr · up() angemeldet, down() Vermittler weg · got(id, nachricht) · gone(id) keine Leitung mehr zu ihm, oder es kam keine zustande */
 class Wire{
-  constructor(id,o){this.id=id;this.o=o;this.on=false;this.n=0;this.open();}
+  static can(){return typeof window.Peer==='function'&&typeof RTCPeerConnection!=='undefined';}
+  constructor(id,o){this.id=id;this.o=o;this.on=false;this.n=0;this.lines=[];this.queue=new Map();this.tried=new Map();this.open();}   // lines: die neueste zuerst · queue: wer noch angerufen wird, mit den Nachrichten für ihn · tried: letzter vergeblicher Anruf
+  /* Beim Vermittler anmelden, nach einem Aussetzer noch einmal. Bestehende Leitungen stört es nicht, wenn er weg ist */
   open(){
-    if(this.over||this.ws)return;clearTimeout(this.to);let ws;
-    // Der Zufallswert (tok) gehört zum Gerät: Mit ihm nimmt der Vermittler dieselbe Kennung nach einem Aussetzer sofort wieder an
-    try{ws=this.ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id='+PRE+this.id+'&token='+this.o.tok+'&version=1.5.5');}catch(e){this.later();return;}
-    const ready=()=>{if(this.ws!==ws||this.on||ws.no)return;this.on=true;this.n=0;clearInterval(this.hb);this.hb=setInterval(()=>this.put({type:'HEARTBEAT'}),20000);this.o.up();};
-    ws.onopen=()=>setTimeout(ready,2500);   // Kennt der Vermittler die Kennung noch von eben, nimmt er sie ohne ein eigenes OPEN wieder an
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!m||this.ws!==ws)return;const src=String(m.src||'');
-      if(m.type==='OPEN')ready();else if(m.type==='ID-TAKEN'||m.type==='ERROR'||m.type==='INVALID-KEY')ws.no=true;   // zum Beispiel ist das Spiel in zwei Tabs offen: Dann gilt der erste
-      else if(src.startsWith(PRE)){const id=src.slice(PRE.length);if(m.type==='EXPIRE')this.o.gone(id);else if(m.type==='OFFER'&&m.payload&&m.payload.type==='ac')this.o.got(id,m.payload);}};
-    ws.onclose=ws.onerror=()=>{if(this.ws!==ws)return;this.ws=null;clearInterval(this.hb);const was=this.on;this.on=false;if(was)this.o.down();this.later();};
+    clearTimeout(this.to);this.to=0;if(this.over)return;let p=this.peer;
+    if(p&&!p.destroyed){if(p.disconnected)try{p.reconnect();}catch(e){this.later();}return;}
+    // Der Zufallswert (tok) gehört zum Gerät: Mit ihm nimmt der Vermittler dieselbe Kennung nach einem Aussetzer sofort wieder an. Ist das Spiel in zwei Tabs offen, gilt der erste
+    p=this.peer=new window.Peer(PRE+this.id,{debug:0,config:AC.ICE,token:this.o.tok,pingInterval:20000});
+    p.on('open',()=>{this.on=true;this.since=Date.now();this.o.up();});
+    p.on('disconnected',()=>{const was=this.on;this.on=false;this.queue.clear();if(was){if(Date.now()-this.since>6e4)this.n=0;this.o.down();}this.later();});
+    p.on('close',()=>this.later());
+    p.on('connection',c=>{const id=this.who(c.peer);if(id&&this.o.knows(id))this.add(id,c);else c.close();});   // sofort geschlossen: Ein Fremder bekommt keine Antwort, auch nicht vom Browser
+    p.on('error',e=>{const id=e.type==='peer-unavailable'&&this.who(String(e.message).split(' ').pop()),l=id&&this.lines.find(l=>l.id===id&&!l.open);if(l)this.cut(l);});   // nicht da. Alles andere meldet schon „disconnected“
   }
-  later(){if(!this.over){clearTimeout(this.to);this.to=setTimeout(()=>this.open(),Math.min(120,3*2**this.n++)*1000);}}   // immer längere Pausen, höchstens zwei Minuten
-  /* Die Seite ist wieder sichtbar oder das Gerät wieder online. Nach längerem Schlaf ist die alte Leitung oft tot, ohne dass der Browser es merkt */
-  wake(slept){this.n=0;if(this.ws&&slept>20000){const w=this.ws;this.ws=null;this.on=false;clearInterval(this.hb);w.close();}this.open();}
-  put(m){if(this.ws&&this.ws.readyState===1)try{this.ws.send(JSON.stringify(m));}catch(e){}}
-  say(to,m){this.put({type:'OFFER',dst:PRE+to,payload:{type:'ac',...m}});}
-  close(){this.over=true;clearTimeout(this.to);clearInterval(this.hb);const w=this.ws;this.ws=null;this.on=false;if(w)try{w.close();}catch(e){}}
+  who(p){p=String(p||'');return p.startsWith(PRE)&&AC.isFriendId(p.slice(PRE.length))?p.slice(PRE.length):'';}
+  later(){if(!this.over&&!this.to)this.to=setTimeout(()=>this.open(),Math.min(120,3*2**this.n++)*1000);}   // immer längere Pausen, höchstens zwei Minuten
+  /* Die Leitung zu diesem Freund: am liebsten eine, die steht, sonst eine, bei der es noch klingelt */
+  line(id){return this.lines.find(l=>l.id===id&&l.open)||this.lines.find(l=>l.id===id);}
+  get talking(){return[...new Set(this.lines.filter(l=>l.open).map(l=>l.id))];}
+  /* Ein Anruf, ein eigener oder der eines Freundes. m = was gesagt wird, sobald jemand abnimmt */
+  add(id,c,m=[]){
+    const l={id,c,m,open:false},weg=()=>this.cut(l);this.lines.unshift(l);l.to=setTimeout(weg,F.ring*1000);
+    c.on('open',()=>{l.open=true;clearTimeout(l.to);this.tried.delete(id);for(const x of l.m.splice(0))this.put(l,x);this.next();});
+    c.on('data',d=>{if(d&&typeof d==='object'&&this.lines.includes(l))this.o.got(id,d);});c.on('close',weg);c.on('error',weg);
+    // Funkloch oder abgestürzt: Nach etwa fünf Sekunden meldet der Browser „unterbrochen“. Kommt gleich wieder etwas an, ist alles gut, sonst ist der Freund weg. Von selbst zu ginge die Leitung erst nach einer knappen Minute
+    const pc=c.peerConnection;if(pc)pc.addEventListener('iceconnectionstatechange',()=>{clearTimeout(l.wk);if(pc.iceConnectionState==='disconnected')l.wk=setTimeout(weg,F.lost*1000);});
+    const all=this.lines.filter(x=>x.id===id);if(all.length>3)this.cut(all[3]);
+  }
+  cut(l){
+    const i=this.lines.indexOf(l);if(i<0)return;this.lines.splice(i,1);clearTimeout(l.to);clearTimeout(l.wk);try{l.c.close();}catch(e){}
+    const rest=this.lines.filter(x=>x.id===l.id);if(!rest.some(x=>x.open)&&(l.open||!rest.length)){if(!l.open)this.tried.set(l.id,this.o.now());this.o.gone(l.id);}this.next();   // weg ist, zu wem keine Leitung mehr steht, auch wenn es noch bei ihm klingelt
+  }
+  put(l,m){try{l.c.send(m);}catch(e){}}
+  /* Nur sagen, wenn schon eine Leitung steht */
+  tell(id,m){const l=this.line(id);if(!l||!l.open)return false;this.put(l,m);return true;}
+  /* Sagen und dafür notfalls erst anrufen. Von jeder Art Nachricht (k) wartet nur die neueste */
+  call(id,m){
+    if(this.tell(id,m))return;const l=this.line(id);if(!l&&!this.on)return;
+    const q=l?l.m:this.queue.get(id)||[],i=q.findIndex(x=>x.k===m.k);if(i<0)q.push(m);else q[i]=m;if(!l){this.queue.set(id,q);this.next();}
+  }
+  /* Nur wenige Anrufe gleichzeitig und immer nur einen auf einmal beginnen: Jeder kostet ein Handy ein paar Millisekunden */
+  next(){
+    if(this.nt||!this.on||this.over||!this.queue.size||this.lines.filter(l=>!l.open).length>=F.calls)return;
+    const[id,m]=this.queue.entries().next().value;this.queue.delete(id);this.nt=setTimeout(()=>{this.nt=0;this.next();},F.gap*1000);
+    if(this.line(id)){for(const x of m)this.call(id,x);return;}const c=this.peer.connect(PRE+id,{serialization:'json',reliable:true});if(c)this.add(id,c,m);
+  }
+  /* Die Seite ist wieder sichtbar oder das Gerät wieder online. Nach längerem Schlaf sind Leitungen oft tot, ohne dass der Browser es merkt: Dann fängt alles neu an */
+  wake(slept){
+    this.n=0;const p=this.peer;if(slept>20000){for(const l of this.lines.slice())this.cut(l);this.tried.clear();if(p&&p.open)p.disconnect();}
+    if(!this.on)this.open();
+  }
+  /* Jede Leitung einzeln auflegen: destroy() von PeerJS vergisst jede zweite zum selben Freund */
+  close(){this.over=true;this.on=false;this.queue.clear();clearTimeout(this.to);clearTimeout(this.nt);for(const l of this.lines.slice())this.cut(l);try{this.peer.destroy();}catch(e){}}
 }
 
 /* ================= Wer ist da? ================= */
 /* o: P() Spielstand · me() was man gerade macht {s: 'm' Menü, 'r' im Raum, 'g' in einer Runde; im Raum dazu c Code, m Modus, z Spieler darin, h Gastgeber}, null = nicht da (das Spiel ist im Hintergrund)
       ring(freund, einladung) zeigt eine Einladung, liefert 'y' (steht da), 'g' (mitten in der Runde, kommt danach) oder 'n' · back(freund, k) Antwort auf eine eigene · news(freund) etwas hat sich geändert (freund: ist eben gekommen)
-   Nachrichten (k): q bist du da? · a ja · b tschüss · i Einladung · y, g, n Antwort darauf. Den Code des Raums verrät nur der Gastgeber, ein Gast bloß mit einer Einladung */
+   Nachrichten (k): q bist du da? · a ja, und das mache ich · b tschüss · i Einladung · y, g, n Antwort darauf. Den Code des Raums verrät nur der Gastgeber, ein Gast bloß mit einer Einladung. Namen stehen nie darin: Den kennt der andere schon aus seiner Liste */
 AC.Friends=class{
-  constructor(o){this.o=o;this.at=new Map();this.sent=new Map();this.wire=null;this.last=-1e9;this.now=()=>performance.now()/1000;}
+  constructor(o){this.o=o;this.at=new Map();this.sent=new Map();this.wire=null;this.last=-1e9;this.told='';this.now=()=>performance.now()/1000;}
   friend(id){return(this.o.P().fr||[]).find(f=>f.id===id);}
-  /* Anmelden, sobald es Freunde gibt. on = der Spieler will gesehen werden */
+  /* Zu finden sein, sobald es Freunde gibt. on = der Spieler will gesehen werden. Läuft bei jeder Änderung der Liste und zur Sicherheit jede Sekunde mit */
   run(on,tok){
-    const P=this.o.P(),want=on&&(P.fr||[]).length>0&&typeof WebSocket!=='undefined';if(this.wire&&(!want||this.wire.id!==P.fid)){if(!want)this.bye();this.wire.close();this.wire=null;this.at.clear();this.sent.clear();this.o.news();}
-    if(want&&!this.wire)this.wire=new Wire(AC.friendId(P),{tok,up:()=>this.ask(true),down:()=>{this.at.clear();this.o.news();},got:(id,m)=>this.got(id,m),gone:id=>{if(this.at.delete(id))this.o.news();const s=this.sent.get(id);if(s&&!s.k){s.k='x';this.o.back(this.friend(id)||{id},'x');}}});
+    const P=this.o.P(),want=on&&(P.fr||[]).length>0&&Wire.can();if(this.wire&&(!want||this.wire.id!==P.fid)){this.wire.close();this.wire=null;this.at.clear();this.sent.clear();this.o.news();}
+    if(want&&!this.wire)this.wire=new Wire(AC.friendId(P),{tok,knows:id=>!!this.friend(id),now:()=>this.now(),up:()=>this.ask(true),down:()=>this.o.news(),got:(id,m)=>this.got(id,m),gone:id=>this.gone(id)});
+    const w=this.wire;if(w){for(const l of w.lines.slice())if(!this.friend(l.id))w.cut(l);for(const id of w.tried.keys())if(!this.friend(id))w.tried.delete(id);}   // aus der Liste genommen: auflegen
   }
-  get on(){return!!(this.wire&&this.wire.on);}
+  /* Keine Leitung (mehr) zu diesem Freund */
+  gone(id){const s=this.sent.get(id),da=this.at.delete(id);if(s&&!s.k){s.k='x';this.o.back(this.friend(id)||{id},'x');}if(da||s)this.o.news();}
+  get on(){const w=this.wire;return!!w&&(w.on||w.lines.some(l=>l.open));}
   mine(inv){const m=this.o.me();return m&&{s:m.s,...m.c&&(m.h||inv)?{c:m.c,m:m.m,z:m.z}:{}};}
-  /* Alle fragen, ob sie da sind */
-  ask(now){const t=this.now();if(!this.on||!now&&t-this.last<F.near)return;this.last=t;const me=this.mine();if(me)for(const f of this.o.P().fr||[])this.wire.say(f.id,{k:'q',...me});}
+  /* Nach allen Freunden sehen: Wer eine Leitung hat, wird darüber gefragt, die übrigen werden angerufen. Wer eben nicht da war, nicht gleich wieder, denn wer kommt, meldet sich von selbst. Mitten in einer Runde ruft niemand an */
+  ask(now){
+    const t=this.now(),w=this.wire;if(!w||!now&&t-this.last<F.near)return;this.last=t;const me=this.mine();if(!me)return;
+    for(const f of this.o.P().fr||[]){const m={k:'q',...me};if(!w.tell(f.id,m)&&me.s!=='g'&&t-(w.tried.get(f.id)??-1e9)>=(now?F.soon:F.again))w.call(f.id,m);}
+  }
   /* Läuft jede Sekunde mit. near = Freundesliste ist zu sehen */
   tick(near){
-    const t=this.now();if(this.on&&t-this.last>=(near?F.near:F.far))this.ask(true);
+    const t=this.now(),w=this.wire,me=this.mine(),s=JSON.stringify(me);if(w&&me&&s!==this.told){this.told=s;for(const id of w.talking)w.tell(id,{k:'a',...me});}   // in einen Raum gegangen, Runde begonnen: Das sehen Freunde gleich
+    if(t-this.last>=(near?F.near:F.far))this.ask();
     let neu=false;for(const[id,a]of this.at)if(t-a.t>F.fresh){this.at.delete(id);neu=true;}
     for(const[id,s]of this.sent){if(!s.k&&t-s.t>F.wait){s.k='x';this.o.back(this.friend(id)||{id},'x');neu=true;}if(t-s.t>F.inv){this.sent.delete(id);neu=true;}}
     if(neu)this.o.news();
@@ -87,11 +132,11 @@ AC.Friends=class{
   /* Was macht dieser Freund gerade? null = nicht da */
   state(id){const a=this.at.get(id);return a&&this.now()-a.t<=F.fresh?a:null;}
   get count(){let n=0;for(const f of this.o.P().fr||[])if(this.state(f.id))n++;return n;}
-  invite(id){if(!this.on)return false;const t=this.now(),s=this.sent.get(id);if(s&&t-s.t<F.calm)return false;const me=this.mine(true);if(!me||!me.c)return false;this.sent.set(id,{t,k:''});this.wire.say(id,{k:'i',...me});this.o.news();return true;}
-  say(id,k){const me=this.mine();if(this.on&&me)this.wire.say(id,{k,...me});}
-  bye(){if(this.on)for(const id of this.at.keys())this.wire.say(id,{k:'b'});}
+  invite(id){const t=this.now(),s=this.sent.get(id),me=this.mine(true);if(!this.on||!me||!me.c||s&&t-s.t<F.calm)return false;this.sent.set(id,{t,k:''});this.wire.call(id,{k:'i',...me});this.o.news();return true;}
+  say(id,k){const me=this.mine();if(this.wire&&me)this.wire.tell(id,{k,...me});}
+  bye(){this.told='';if(this.wire)for(const id of this.wire.talking)this.wire.tell(id,{k:'b'});}
   got(id,m){
-    const f=this.friend(id);if(!f)return;const k=m.k;   // wer nicht in der Liste steht, bekommt keine Antwort
+    const f=this.friend(id);if(!f)return;const k=m.k;
     if(k==='b'){if(this.at.delete(id))this.o.news();return;}if(!'qaiygn'.includes(k)||typeof k!=='string'||k.length!==1)return;
     const a={t:this.now(),s:['m','r','g'].includes(m.s)?m.s:'m'},neu=!this.state(id);if(typeof m.c==='string'&&ROOM.test(m.c)){a.c=m.c;a.m=AC.MODE_KEYS.includes(m.m)?m.m:'showdown';a.z=Math.max(1,nn(m.z,6));}
     this.at.set(id,a);
