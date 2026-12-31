@@ -135,8 +135,28 @@ jobs:
         if: always()
         with: { name: "Bilder-Android-${{ matrix.android }}${{ matrix.datei && '-Play' || '' }}", path: test-output/app/, if-no-files-found: ignore }
 
+  stores:   # Bilder aus dem echten Spiel, dazu Texte und Anleitung (tools/laden). Klappt das einmal nicht, hält es die Veröffentlichung nicht auf
+    needs: bauen
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Browser
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium > /dev/null
+      - name: Bilder machen und packen
+        run: |
+          node tools/laden/bilder.mjs
+          python3 tools/laden/packen.py
+      - uses: actions/upload-artifact@v4
+        with: { name: Stores, path: test-output/laden/ArenaClash-Stores.zip, retention-days: 7 }
+
   veroeffentlichen:
-    needs: pruefen
+    needs: [pruefen, stores]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -153,13 +173,20 @@ jobs:
           gh release create android ArenaClash.apk --target "$GITHUB_SHA" --latest --title "Arena Clash für Android" --notes "Zum Installieren: ArenaClash.apk auf dem Handy öffnen und „Aus dieser Quelle installieren“ erlauben. Gebaut aus ${GITHUB_SHA::7}."
       - uses: actions/download-artifact@v4
         with: { name: Google-Play }
-      - name: Fassung für Google Play in den privaten Entwurf „Für die Stores“ legen
-        run: |   # Entwürfe sehen nur Leute, denen das Repository gehört. Von dort lädt man die Datei von Hand in die Play Console
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: Stores }
+      - name: Dateien für die Stores in den privaten Entwurf „Für die Stores“ legen
+        run: |   # Entwürfe sehen nur Leute, denen das Repository gehört. Von dort lädt man die Dateien von Hand in die Play Console und zu App Store Connect
           REL=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[]|select(.draft and .name=="Für die Stores")][0].id // empty')
           if [ -z "$REL" ]; then
             REL=$(gh api -X POST "repos/$GH_REPO/releases" -f tag_name=stores -f name="Für die Stores" -F draft=true \
-              -f body="Dateien zum Hochladen in Google Play und den App Store. Bitte als Entwurf lassen (nicht veröffentlichen). Freunde nehmen die APK aus dem Release „Arena Clash für Android“." --jq .id)
+              -f body="Dateien zum Hochladen in Google Play und den App Store. Bitte als Entwurf lassen (nicht veröffentlichen). Freunde nehmen die APK aus dem Release „Arena Clash für Android“. Wie es geht, steht in der Anleitung in der ZIP." --jq .id)
           fi
-          ALT=$(gh api "repos/$GH_REPO/releases/$REL/assets" --jq '[.[]|select(.name=="ArenaClash.aab")][0].id // empty')
-          if [ -n "$ALT" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$ALT"; fi
-          gh api -X POST -H "Content-Type: application/octet-stream" --input ArenaClash.aab "https://uploads.github.com/repos/$GH_REPO/releases/$REL/assets?name=ArenaClash.aab" > /dev/null
+          for DATEI in ArenaClash.aab ArenaClash-Stores.zip; do
+            if [ ! -s "$DATEI" ]; then echo "$DATEI fehlt diesmal, die alte bleibt liegen"; continue; fi
+            ALT=$(gh api "repos/$GH_REPO/releases/$REL/assets" --jq "[.[]|select(.name==\"$DATEI\")][0].id // empty")
+            if [ -n "$ALT" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$ALT"; fi
+            gh api -X POST -H "Content-Type: application/octet-stream" --input "$DATEI" "https://uploads.github.com/repos/$GH_REPO/releases/$REL/assets?name=$DATEI" > /dev/null
+            echo "$DATEI liegt im Entwurf"
+          done

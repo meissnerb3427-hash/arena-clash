@@ -21,6 +21,11 @@ APP = {'MainActivity.java': [MAIN + 'java/de/meiss/arenaclash/'], 'SpielPlugin.j
 RES = os.path.join(ROOT, 'tools', 'android', 'res')                  # App-Symbole aus tools/symbole.mjs
 SYMBOLE = {MAIN + 'res/' + os.path.relpath(os.path.join(o, f), RES).replace(os.sep, '/'): os.path.join(o, f) for o, _, fs in sorted(os.walk(RES)) for f in sorted(fs)}
 KEEP = {'cordova.js', 'cordova_plugins.js'}                         # gehört zu Capacitor
+PLAY = '''## Für den Play Store
+Die Datei für Google Play (`ArenaClash.aab`, schon signiert) baut GitHub bei jeder Veröffentlichung. Sie liegt im Repository unter *Releases* im Entwurf „Für die Stores“, den nur die Besitzer des Repositorys sehen. Daneben liegt `ArenaClash-Stores.zip` mit Bildern, Texten und einer Schritt-für-Schritt-Anleitung.
+
+Nur diese Datei hochladen, keine selbst gebaute: Google Play nimmt nur Fassungen mit demselben Schlüssel an.
+'''
 
 
 
@@ -52,7 +57,7 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         if n == 'app/ANLEITUNG-ANDROID.md':
             text, k = re.subn(r'Spielstand in dieser ZIP: Version [^\n]*', f'Spielstand in dieser ZIP: Version {version}.', data.decode('utf-8'), count=1)
             assert k == 1, 'Versionszeile in der Anleitung nicht gefunden'
-            data = text.encode('utf-8')
+            data = (text[:text.index('## Für den Play Store')] + PLAY).encode('utf-8')
         if n == 'app/package.json':
             j = json.loads(data)
             j['version'] = version
