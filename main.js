@@ -1371,7 +1371,7 @@ const TUT=[
   {n:'Super',ok:'STARK!',glow:'super',pc:'Treffer laden deinen Super auf. Jetzt ist er voll: Drück die '+kb('Leertaste')+'!',hand:'Treffer laden deinen Super auf. Jetzt ist er voll: <b>Tipp auf den Stern!</b>',
     go(v,me,s){me.sup=1;s.n=me.supN;},at:(v,me,s)=>me.supN>s.n?1:0},
   {n:'Trick',ok:'KLASSE!',glow:'trick',pc:k=>trickSays(k)+' Drück '+kb('Q')+'!',hand:k=>trickSays(k)+' <b>Tipp auf den türkisen Knopf!</b>',
-    go(v,me,s){me.trT=0;s.n=me.trN;},at(v,me,s){if(me.trN>s.n)return 1;if(me.type==='funke')me.ammo=0;return 0;}}
+    go(v,me,s){me.trT=0;s.n=me.trN;this.at(v,me,s);},at(v,me,s){if(me.trN>s.n)return 1;if(me.type==='funke')me.ammo=0;return 0;}}
 ];
 /* Funke hat in der Einführung keine Schüsse mehr, damit man sieht, was der Trick bringt */
 const trickSays=k=>(k==='funke'?'Keine Schüsse mehr? ':'')+'Jeder Brawler hat einen Trick: '+BR[k].name+' '+AC.TRICKS[k].txt+'.';

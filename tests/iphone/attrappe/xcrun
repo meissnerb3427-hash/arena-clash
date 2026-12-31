@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// Probelauf der iPhone-Prüfung ohne Mac: Die drei Dateien in diesem Ordner tun so, als wären sie die Werkzeuge von Apple.
+// ATTRAPPE=$(mktemp -d) PATH=$PWD/tests/iphone/attrappe:$PATH node tests/iphone.mjs teilen
+// Das findet Fehler in der Prüfung selbst. Ob das Spiel auf einem iPhone läuft, zeigt nur der echte Simulator bei GitHub.
+const fs = require('fs'), a = process.argv.slice(3), Z = process.env.ATTRAPPE; if (!Z) throw Error('ATTRAPPE (leerer Ordner) fehlt');
+if (a[0] === 'list') console.log(JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [{ udid: 'AAAA', name: 'iPhone 17 Pro', state: 'Shutdown' }, { udid: 'BBBB', name: 'iPhone 17', state: 'Shutdown' }, { udid: 'CCCC', name: 'iPad Pro 13-inch (M5)', state: 'Shutdown' }, { udid: 'DDDD', name: 'iPad (A16)', state: 'Booted' }] } }));
+else if (a[0] === 'io') { fs.writeFileSync(Z + '/bild', a[3]); const e = Date.now() + 8000; while (fs.existsSync(Z + '/bild') && Date.now() < e) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40); }
+else if (a[0] === 'openurl') fs.writeFileSync(Z + '/link', a[2].split('/').pop());
+else if (a[0] === 'get_app_container') console.log(Z + '/daten-' + a[1]);
+else console.error('(' + a.join(' ') + ')');

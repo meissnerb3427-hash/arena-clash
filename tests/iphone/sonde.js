@@ -1,6 +1,8 @@
 /* Nur in der Prüf-Fassung der iPhone-App (tools/ios/bauen.sh pruefen): führt aus, was tests/iphone.mjs schickt, und meldet das Ergebnis zurück. In keiner echten Fassung enthalten. */
 (() => {
   const ort = 'http://localhost:9460/', fehler = [];
+  // Das Spiel malt in dieser Fassung nur alle __takt Millisekunden ein Bild: Der Mac bei GitHub käme sonst nicht hinterher. 0 = volles Tempo
+  const bild = requestAnimationFrame.bind(window); window.__takt = 50; window.requestAnimationFrame = f => __takt ? setTimeout(() => bild(f), __takt) : bild(f);
   addEventListener('error', e => fehler.push(e.message)); addEventListener('unhandledrejection', e => fehler.push(String(e.reason && e.reason.message || e.reason)));
   (async () => {
     for (;;) try {

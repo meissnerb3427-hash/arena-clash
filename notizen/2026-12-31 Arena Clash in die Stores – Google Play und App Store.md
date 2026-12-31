@@ -31,6 +31,8 @@ Alles, was ohne Konto geht, ist fertig: die App für Google Play (signiert), die
 ## Was ich dabei gelernt habe
 - **Man braucht keinen Mac.** GitHub hat welche und baut dort die iPhone-App, startet sie im Simulator und spielt sie mit echten Fingertipps durch.
 - **Nachmessen statt hinsehen:** Ein Test vergleicht jetzt 51 Bildschirmgrößen und findet jeden Text, der aus seinem Knopf läuft. Durch die längeren Namen seit 5.1 gab es davon einige, vor allem auf Tablets und schmalen Handys. Auf großen Tablets war außerdem die Lobby viel zu klein.
+- **Die Macs bei GitHub sind klein.** Die iPhone-Prüfung lief dort zweimal in die Zeitgrenze, ohne dass etwas kaputt war: Ein frischer Simulator räumt minutenlang auf, und das Spiel malte daneben 60 Bilder je Sekunde. Jetzt teilen sich vier Macs die Arbeit, der Simulator startet vorher, und das Spiel malt dort langsamer.
+- **Prüfungen erst nachstellen, dann losschicken.** Ein Nachbau der Apple-Werkzeuge zeigt Fehler in der Prüfung in zwei Minuten statt nach einer halben Stunde.
 - Texte für die Stores nennen Zahlen (22 Brawler, 6 Modi). Ein Test prüft, ob sie noch zum Spiel passen.
 - Google will ab 2027 weltweit nur noch Apps von angemeldeten Entwicklern ohne Umwege installieren lassen. Das trifft auch eine APK, die man Freunden schickt. Es gibt ein kostenloses Konto für bis zu 50 Geräte.
 

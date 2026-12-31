@@ -1,0 +1,2 @@
+#!/bin/sh
+for z; do :; done; printf 'kein echtes Bild' > "$z"

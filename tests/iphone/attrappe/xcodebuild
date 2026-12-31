@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// Attrappe (siehe xcrun): der „Finger“ in einem Chromium, darin das Spiel mit der Sonde und einem nachgestellten Capacitor
+const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright'), Z = process.env.ATTRAPPE, FD = process.env.TEST_RUNNER_FINGER_DATEI, R = path.join(__dirname, '../../../');
+(async () => {
+  const typ = { html: 'text/html', js: 'text/javascript', json: 'application/json', png: 'image/png', woff2: 'font/woff2' }, srv = http.createServer((q, r) => { const f = q.url.split('?')[0].slice(1) || 'index.html', p = f === 'sonde.js' ? R + 'tests/iphone/sonde.js' : R + f; if (!fs.existsSync(p)) { r.statusCode = 404; return r.end(); } let b = fs.readFileSync(p); if (f === 'index.html') b = b.toString().replace('</body>', '<script src="sonde.js"></script></body>'); r.setHeader('content-type', typ[f.split('.').pop()] || 'text/plain'); r.end(b); }).listen(0); await new Promise(r => srv.once('listening', r));
+  const ipad = /DDDD/.test(process.argv.join()), b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] }); let sicher = null, code = '', teilen = false, ctx, pg, hier = Z + '/daten-' + (ipad ? 'DDDD' : 'BBBB') + '/Library/WebKit';
+  const gross = { quer: ipad ? [1180, 820] : [874, 402], hoch: [820, 1180] };
+  const auf = async () => { const alt = ctx && !weggeworfen() ? await ctx.storageState() : undefined; if (ctx) await ctx.close(); fs.mkdirSync(hier, { recursive: true }); ctx = await b.newContext({ viewport: { width: gross.quer[0], height: gross.quer[1] }, hasTouch: true, isMobile: true, storageState: alt, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 ArenaClashStore' });
+    await ctx.exposeFunction('__nativ', (n, o) => { if (n === 'merken') sicher = o.text; if (n === 'teilen') teilen = true; if (n === 'link') { const c = code; code = ''; return { code: c }; } return {}; });
+    await ctx.addInitScript(s => { if (s && !localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', s); window.Capacitor = { getPlatform: () => 'ios', isNativePlatform: () => true, nativePromise: (p, n, o) => __nativ(n, o), Plugins: {} }; }, sicher);
+    pg = await ctx.newPage(); await pg.goto(`http://localhost:${srv.address().port}/index.html`); };
+  const weggeworfen = () => !fs.existsSync(hier), sicht = async v => pg.evaluate(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+  setInterval(async () => { if (fs.existsSync(Z + '/bild')) { const p = fs.readFileSync(Z + '/bild', 'utf8'); if (p) { try { await pg.screenshot({ path: p }); } catch (e) { fs.writeFileSync(p, Buffer.alloc(40)); } fs.rmSync(Z + '/bild', { force: true }); } } }, 100);
+  let letzte = 0; fs.writeFileSync(FD + '.ok', '0 bereit');
+  for (;;) {
+    let z = ''; try { z = fs.readFileSync(FD, 'utf8'); } catch (e) {} const n = parseInt(z); if (!(n > letzte)) { await new Promise(r => setTimeout(r, 50)); continue; } letzte = n; const t = z.trim().split(' '), w = t.slice(2).map(Number); let a = 'ok';
+    try {
+      if (t[1] === 'starten') await auf(); else if (t[1] === 'tippen') await pg.touchscreen.tap(w[0], w[1]);
+      else if (t[1] === 'ziehen') { const c = await ctx.newCDPSession(pg), p = (x, y) => [{ x, y, id: 1 }]; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p(w[0], w[1]) }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: p(w[2], w[3]) }); await pg.waitForTimeout(w[4] * 1000); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+      else if (t[1] === 'drehen') await pg.setViewportSize({ width: gross[t[2]][0], height: gross[t[2]][1] });
+      else if (t[1] === 'weg') await sicht(true); else if (t[1] === 'her') await sicht(false); else if (t[1] === 'beenden') { const s = await ctx.storageState(); await pg.goto('about:blank'); }
+      else if (t[1] === 'knopf') { a = 'fehlt'; if (t[2] === 'Open' && fs.existsSync(Z + '/link')) { code = fs.readFileSync(Z + '/link', 'utf8'); fs.rmSync(Z + '/link'); if (pg.url() === 'about:blank') await auf(); else await pg.evaluate(() => window.acLink && acLink()); a = 'ok'; } if (t[2] === 'Close' && teilen) { teilen = false; a = 'ok'; } }
+      else if (t[1] === 'gibt') a = teilen ? 'ja' : 'nein'; else if (t[1] === 'baum') a = '(Baum)'; else if (t[1] === 'ende') { fs.writeFileSync(FD + '.ok', n + ' ok'); await b.close(); process.exit(0); }
+    } catch (e) { a = 'Attrappe: ' + e.message; console.error(e); }
+    fs.writeFileSync(FD + '.ok.neu', n + ' ' + a); fs.renameSync(FD + '.ok.neu', FD + '.ok');
+  }
+})().catch(e => { console.error(e); process.exit(1); });

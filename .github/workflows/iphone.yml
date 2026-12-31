@@ -15,24 +15,33 @@ concurrency:
   group: iphone-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  pruefen:   # drei Teile nebeneinander, jeder auf einem eigenen Mac: Hält einer davon an, sieht man die anderen trotzdem
-    strategy: { fail-fast: false, matrix: { teil: [iphone, ipad, grafik] } }
+  pruefen:   # vier Teile nebeneinander, jeder auf einem eigenen Mac (die sind klein, alles zusammen war zu viel)
+    strategy: { fail-fast: false, matrix: { teil: [iphone, teilen, ipad, grafik] } }
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - name: Werkzeuge
-        run: xcodebuild -version && xcrun simctl list runtimes && HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet xcodegen
+        run: |
+          xcodebuild -version
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install --quiet xcodegen
+      - name: Simulator schon einmal hochfahren   # Ein neuer Simulator räumt nach dem ersten Start minutenlang auf. Das geht neben dem Bauen her
+        run: node tests/iphone.mjs vorab ${{ matrix.teil }}
       - name: Prüf-Fassung bauen
         run: bash tools/ios/bauen.sh pruefen
       - name: Im Simulator durchspielen
+        timeout-minutes: 28
         run: node tests/iphone.mjs ${{ matrix.teil }}
         env:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
+      - name: Simulator aus   # sonst ist der Mac so beschäftigt, dass weder Bilder noch Protokoll ankommen
+        if: always()
+        run: xcrun simctl shutdown all || true; pkill -9 xcodebuild || true
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 5
         with: { name: 'Bilder-${{ matrix.teil }}', path: 'test-output/iphone/*.*', if-no-files-found: ignore }
 
   hochladen:
