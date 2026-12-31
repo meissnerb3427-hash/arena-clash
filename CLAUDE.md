@@ -134,7 +134,8 @@ Arena Clash ist ein Top-Down-Arena-Brawler (im Stil von Brawl Stars, aber mit ei
   - Zeiten an `menuT` (Uhr der Menüs) immer in `showResult` mit zurücksetzen, sonst jubelt eine Figur ewig.
   - Testen mit gestellter Uhr: `context.clock.install({time})`, danach `clock.runFor(ms)`.
 - **Lichtblitze (seit v3.10):** Einstellung *Lichtblitze* Normal oder Sanft (`settings.flash`, von Anfang an Sanft, wenn das Gerät „Bewegung reduzieren“ meldet). `applySettings()` setzt alle Einstellungen auf einmal, bei Sanft ist `AC.soft` wahr.
-  - Große helle Flächen dürfen höchstens dreimal je Sekunde blitzen (WCAG 2.3.1, Schutz bei lichtempfindlicher Epilepsie). `tests/flash.mjs` misst das in einer absichtlich übertriebenen Szene: Normal höchstens 25 % eines Felds, Sanft höchstens 14 %. Einzelne Verursacher findet `OHNE=Ringe node tests/flash.mjs`.
+  - Große helle Flächen dürfen höchstens dreimal je Sekunde blitzen (WCAG 2.3.1, Schutz bei lichtempfindlicher Epilepsie). `tests/flash.mjs` misst das in einer absichtlich übertriebenen Szene: Normal höchstens 25 % eines Felds, Sanft höchstens 14 %. Zufall und Uhr sind dabei gestellt, derselbe Lauf gibt immer dieselbe Zahl. Einzelne Verursacher findet `OHNE=Ringe node tests/flash.mjs` (auch `Licht`, `Feuer`, `Linien`).
+  - Mündungsfeuer und Blitzlinien immer über `FX.blitz(liste,o)` anlegen: Kommen mehr als zehn in einer Sekunde (in echten Runden höchstens neun), beleuchtet jedes die 3D-Welt schwächer (`k`), sonst flackert in der Nachtwelt der ganze Boden (seit v5.3.3, vorher bis 26 %).
   - Neue Effekte: Blinken über `blink(t,w)` (steht bei Sanft still), ganzflächiges Aufleuchten nur schwach, kein Zittern bei jedem Bild.
 - **Trainingsplatz und Einführung (seit v3.5):**
   - Modus `training` (in `AC.MODES`, absichtlich nicht in `MODE_KEYS`), Karte und Puppen in `AC.TRAIN`. Die Puppen sind Einheiten vom Typ `puppe` (nicht aufzählbar in `AC.BRAWLERS`, taucht also in keiner Liste auf), `u.kind` = `stand|move|shoot`, Verhalten in `World.dummyBot`. Schaden je Sekunde: `dps()`, `bestDps`. Die Runde endet nie.
@@ -334,7 +335,7 @@ npm run skins                 # Skins anprobieren, kaufen, tragen; Aufgaben; Ges
 npm run truhen                # Truhen öffnen (Maus, Tasten, Finger), leveln, neue Brawler, Bot-Stärke, alter Spielstand, Level im Raum, zehn Bildschirme
 npm run karten                # Karten-Baukasten im Browser: bauen (Maus, Tastatur, Finger), testen, teilen, einfügen, im Raum, zehn Bildschirme; muss "Karten ok" melden
 npm run event                 # Event des Tages und Spaßregeln im Browser: spielen, gewinnen, Mitternacht, im Raum, zehn Bildschirme; muss "Event ok" melden
-npm run flash                 # Lichtblitze: Blitzt nirgends zu viel, weder Normal noch Sanft? (SAAT=42 nimmt andere Zufallszahlen, der Wert schwankt um 2 Punkte)
+npm run flash                 # Lichtblitze: Blitzt nirgends zu viel, weder Normal noch Sanft? (prüft jede Szene mit zwei Zufallsfolgen, SAAT=5 nimmt eine andere)
 npm run grafik                # 3D-Welt: alle Welten und Modi, Verdeckung, einfacher werden auf langsamen Geräten, Grafikkarte weg, Shader kaputt, Bild schwarz, Absturz, Neustart der Grafik wie auf dem iPhone; muss "Grafik ok" melden (NUR=absturz nur dieser letzte Teil)
 npm run stats                 # Ränge und Statistik, Fokus in Fenstern, passt alles auf 10 Bildschirme?
 npm run training              # Einführung und Trainingsplatz mit echter Tastatur, Maus und Fingern auf 5 Bildschirmen
