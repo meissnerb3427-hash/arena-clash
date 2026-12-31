@@ -1488,13 +1488,16 @@ $('rNext').onclick=()=>afterRank(leaveResult);
 
 /* ================= Multiplayer ================= */
 let L=null;
-/* Siege im Raum zählen (nur der Gastgeber). tally merkt sich je Gerät (tok) Siege w und Runden n, damit nach einem Verbindungsabbruch nichts weg ist */
+/* Siege im Raum zählen (nur der Gastgeber). tally merkt sich je Gerät (tok) Siege w und Runden n, damit nach einem Verbindungsabbruch nichts weg ist.
+   L.weg = wer während dieser Runde gegangen ist. Riss die Leitung erst nach dem Abpfiff, zählt die Runde noch ganz normal. Vorher spielt ein Bot für ihn zu Ende: kein Punkt, aber im Turnier trotzdem ein Platz auf dem Podest */
 const tallyKey=p=>p.host?'host':'t'+p.tok;
 function tallyRound(res){
-  const cup=L.cup&&!res.boss,pts=cup?AC.cupPoints(res,L.players.map(p=>p.pid)):[];
-  for(const p of L.players){const u=res.units.find(x=>x.pid===p.pid);if(!u)continue;const k=tallyKey(p),t=L.tally[k]=L.tally[k]||{w:0,n:0};t.n++;if(AC.wonRound(res,u))t.w++;
-    if(cup){t.cn=(t.cn|0)+1;t.c=(t.c|0)+(pts.includes(p.pid)?1:0);}p.w=t.w;p.n=t.n;p.c=t.c|0;p.cn=t.cn|0;}
-  if(cup)cupRound();
+  const wer={},da=new Map(L.players.map(p=>[tallyKey(p),p]));for(const u of S.view.units)wer[u.id]=u.pid==='host'?'host':'t'+u.tok;
+  for(const p of L.weg)if(!da.has(tallyKey(p))&&!L.ban.has(p.tok))da.set(tallyKey(p),p);
+  const alle=res.units.filter(u=>u.pid&&da.has(wer[u.id])),cup=L.cup&&!res.boss,pts=cup?AC.cupPoints(res,alle.map(u=>u.pid)):[];
+  for(const u of alle){if(u.isBot)continue;const k=wer[u.id],p=da.get(k),t=L.tally[k]=L.tally[k]||{w:0,n:0};t.n++;if(AC.wonRound(res,u))t.w++;
+    if(cup){t.cn=(t.cn|0)+1;t.c=(t.c|0)+(pts.includes(u.pid)?1:0);}p.w=t.w;p.n=t.n;p.c=t.c|0;p.cn=t.cn|0;}
+  if(cup)cupRound([...da.values()]);
 }
 /* ----- Turnier im Raum -----
    Wer zuerst L.cup Siege hat, gewinnt (Regeln: AC.CUP in rewards.js). Im Buch des Gastgebers (L.tally) stehen dafür c = Siege und cn = Runden im laufenden Turnier, L.cupId ist seine Kennung.
@@ -1514,8 +1517,8 @@ function renderCup(){
 }
 $('lCup').onclick=openCup;$('cuOk').onclick=()=>$('cup').classList.remove('on');
 function cupMix(){if(!L.cup||L.cupF||L.players.length<2)return;const t=AC.cupTeams(L.players.map(p=>p.c|0));L.players.forEach((p,i)=>p.team=t[i]);}
-function cupRound(){
-  const l=L.players.filter(p=>p.cn);
+function cupRound(alle){
+  const l=alle.filter(p=>p.cn);
   if(l.length>1&&l.some(p=>p.c>=L.cup)){const o=L.pod={id:L.cupId,g:L.cup,n:Math.max(...l.map(p=>p.cn)),l:AC.cupPlaces(l.map(p=>({k:tallyKey(p),n:p.name,b:p.brawler,s:p.skin|0,c:p.c})))};newCup();podGot(o,o.l.findIndex(x=>x.k==='host'));}
   cupMix();
 }
@@ -1637,7 +1640,7 @@ async function createRoom(again){
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
   const from=again||roomEv||P;roomEv=null;
-  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,cup:AC.cupGoal(again&&again.cup),cupF:again&&again.cupF?1:0,cupId:again&&again.cupId||AC.newId(),pod:null,tally,seat:again&&again.seat||{},ban:new Set(again&&again.ban||[]),players:[{...t0,pid:'host',name:P.name,...myCard(P.sel),fi:myFid(),team:again&&again.seat&&again.seat['t'+TOK]===1?1:0,host:true}],myPid:'host'};
+  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,cup:AC.cupGoal(again&&again.cup),cupF:again&&again.cupF?1:0,cupId:again&&again.cupId||AC.newId(),pod:null,weg:[],tally,seat:again&&again.seat||{},ban:new Set(again&&again.ban||[]),players:[{...t0,pid:'host',name:P.name,...myCard(P.sel),fi:myFid(),team:again&&again.seat&&again.seat['t'+TOK]===1?1:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
   if(again)toast(again.heir?'Du bist jetzt der Gastgeber.':'Dein Raum ist wieder offen.');
@@ -1912,7 +1915,7 @@ function hostMsg(pid,m){
 }
 function hostLeave(pid,silent){
   if(!L)return;const p=L.players.find(x=>x.pid===pid);if(!p)return;L.seat['t'+p.tok]=p.team;   // kommt er wieder, dann in sein Team
-  L.players=L.players.filter(x=>x!==p);if(!silent)toast(p.name+' hat den Raum verlassen');
+  L.players=L.players.filter(x=>x!==p);if(S&&S.kind==='host')L.weg.push(p);if(!silent)toast(p.name+' hat den Raum verlassen');
   if(S&&S.kind==='host'&&S.uOf[pid]){const u=S.uOf[pid];delete S.uOf[pid];
     u.isBot=true;u.remote=u.away=false;u.tok=p.tok;u.name=p.name+' (Bot)';u.ai.tgt=u.ai.goal=null;u.ai.think=0;tellWho(u);}
   if(!silent)broadcastLobby();
@@ -1934,7 +1937,7 @@ function seatGuest(p){
 }
 function hostStart(){
   if(!L||!L.net.isHost)return;tryFullscreen();
-  const mode=L.mode,lvl=botLvl(mode),teams=MODES[mode].teams,bots=L.fill?botPlayers:()=>[];reteam();if(startBlock()){toast(startBlock());return;}L.pod=null;
+  const mode=L.mode,lvl=botLvl(mode),teams=MODES[mode].teams,bots=L.fill?botPlayers:()=>[];reteam();if(startBlock()){toast(startBlock());return;}L.pod=null;L.weg=[];
   const mid=Math.round(L.players.reduce((s,p)=>s+p.lv,0)/L.players.length);   // so stark sind die Spieler im Schnitt, danach richten sich die Level der Bots
   const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,skin:p.skin,rk:p.rk,lv:L.eq?1:p.lv,team:MODES[mode].coop?0:p.team,pid:p.pid,remote:p.pid!=='host'}));
   let players;

@@ -147,11 +147,12 @@ AC.eventWin=function(P,res,me,day=AC.dayOf()){
    Damit am Ende einer allein gewinnen kann, werden die Teams nach jeder Runde neu gemischt. Der Gastgeber kann sie auch fest lassen, dann gewinnt ein Team gemeinsam */
 AC.CUP={goals:[2,3,5],keys:3,rest:1};   // keys: Schlüssel für jeden weiteren Sieg am selben Tag (der erste bringt eine Truhe), rest: für alle, die mitgespielt haben
 AC.cupGoal=v=>AC.CUP.goals.includes(v)?v:0;
-/* Wer bekommt für diese Runde einen Punkt? pids = die echten Spieler. In Team-Modi alle aus dem Siegerteam, im Showdown der Beste von ihnen, auch wenn ein Bot vor ihm lag. Bei Unentschieden, gegen den Boss und ohne Gegner niemand */
+/* Wer bekommt für diese Runde einen Punkt? pids = die echten Spieler, auch wer mittendrin gegangen ist (isBot: ein Bot hat für ihn zu Ende gespielt). Der zählt noch als Gegner, sonst könnte man anderen den Sieg wegnehmen, bekommt aber selbst nichts.
+   In Team-Modi alle aus dem Siegerteam, im Showdown der Beste von ihnen, auch wenn ein Bot vor ihm lag. Bei Unentschieden, gegen den Boss und ohne Gegner niemand */
 AC.cupPoints=function(res,pids){
-  const l=res.units.filter(u=>u.pid&&pids.includes(u.pid));if(res.boss||l.length<2)return[];
-  if(res.mode==='showdown')return[l.reduce((a,b)=>(b.rank||1)<(a.rank||1)?b:a).pid];
-  return l.every(u=>u.team===l[0].team)?[]:l.filter(u=>AC.wonRound(res,u)).map(u=>u.pid);
+  const l=res.units.filter(u=>u.pid&&pids.includes(u.pid)),da=l.filter(u=>!u.isBot);if(res.boss||l.length<2||!da.length)return[];
+  if(res.mode==='showdown')return[da.reduce((a,b)=>(b.rank||1)<(a.rank||1)?b:a).pid];
+  return l.every(u=>u.team===l[0].team)?[]:da.filter(u=>AC.wonRound(res,u)).map(u=>u.pid);
 };
 /* Teams für die nächste Runde. pts = Siege der Spieler, zurück kommt für jeden 0 oder 1. Der Erste spielt mit dem Vierten, der Zweite mit dem Dritten: So bleibt es bis zum Schluss spannend. Wer gleichauf liegt, wird ausgelost, ebenso die Farbe */
 AC.cupTeams=function(pts,rnd=Math.random){

@@ -17,6 +17,7 @@ Eigene Idee, passend zu „verbessere auch die mit freunden spielen Funktion“ 
 - Team-Modi: Alle Freunde aus dem Siegerteam bekommen einen Sieg. Bots zählen nicht.
 - Showdown: Der Beste von euch bekommt den Sieg, auch wenn ein Bot vor ihm lag. Sonst käme man mit Bots kaum ans Ziel.
 - Unentschieden bringt niemandem etwas. Im Bosskampf spielt ihr zusammen, dort ruht das Turnier.
+- **Verbindung weg:** Reißt sie nach dem Abpfiff, zählt die Runde noch. Vorher spielt ein Bot zu Ende: Dann gibt es keinen Sieg, aber trotzdem einen Platz auf dem Podest. Wer absichtlich geht, nimmt den anderen den Sieg nicht weg.
 - Die Teams werden nicht einfach ausgelost: Der Erste spielt mit dem Vierten, der Zweite mit dem Dritten. So kann sich niemand vom Führenden mitziehen lassen.
 
 ## Nachgerechnet
@@ -34,6 +35,7 @@ Geteilt heißt: Zwei aus demselben Team erreichen das Ziel in derselben Runde un
 ## Was ich dabei gelernt habe
 - **Ein volles Fenster wird nicht besser, wenn man noch eine Zeile dazusetzt.** Zuerst stand das Turnier in „Runde einstellen“. Auf kleinen Handys musste man dann scrollen. Ein eigenes Fenster mit eigenem Knopf ist übersichtlicher und zeigt auch gleich die Rangliste.
 - **Belohnungen brauchen eine Kennung.** Die Nachricht vom Ende eines Turniers kann zweimal kommen, etwa wenn jemand neu lädt. Jedes Turnier hat deshalb eine Nummer und zählt nur einmal.
+- **Ein Test, der nur manchmal durchfällt, hat oft recht.** Zwischen Abpfiff und Ergebnis liegen 1,6 Sekunden. Wer genau dann die Verbindung verlor, bekam nichts. Im ruhigen Test war das Gerät immer schnell genug wieder da, erst unter Last fiel es auf. Ein Handy braucht zum Neuladen länger als 1,6 Sekunden.
 - Bilder immer auf allen Größen ansehen, auch auf den mittleren: Das Podest passte aufs Handy und auf den großen Bildschirm, nur bei 1024 × 600 nicht.
 
 ## Offen

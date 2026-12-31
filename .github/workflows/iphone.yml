@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: iphone-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # dauert lange: eine laufende Prüfung zu Ende bringen, die nächste wartet so lange
 jobs:
   pruefen:   # vier Teile nebeneinander, jeder auf einem eigenen Mac (die sind klein, alles zusammen war zu viel)
     strategy: { fail-fast: false, matrix: { teil: [iphone, teilen, ipad, grafik] } }
