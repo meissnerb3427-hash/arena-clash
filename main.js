@@ -82,11 +82,11 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('
 /* Standbild einer Figur. Klasse 'pic': Zeichenfläche ist per CSS 1,35-mal so groß wie ihr Platz, damit Waffen nicht abgeschnitten werden */
 function portrait(cv,type,ang=.6,locked=false,skin=0){
   const g=cv.getContext('2d'),k=cv.classList.contains('pic')?1.35:1,s=cv.width/120/k,o=60*(k-1)*s;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
-  g.setTransform(s,0,0,s,o,o);
-  const gr=g.createRadialGradient(60,70,5,60,70,58);gr.addColorStop(0,AC.look(type,skin).b.color+'66');gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,120,120);
-  g.translate(60,70);g.scale(1.9,1.9);if(locked)g.filter='brightness(.62)';
-  AC.drawBrawler(g,type,ang,0,{t:1,mv:0,noBlink:1,skin});g.filter='none';
+  g.setTransform(s,0,0,s,o,o);g.save();g.translate(60,70);g.scale(1.9,1.9);AC.drawBrawler(g,type,ang,0,{t:1,mv:0,noBlink:1,skin});g.restore();if(locked)dunkler(g);
+  g.globalCompositeOperation='destination-over';const gr=g.createRadialGradient(60,70,5,60,70,58);gr.addColorStop(0,AC.look(type,skin).b.color+'66');gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,120,120);g.globalCompositeOperation='source-over';
 }
+/* Gesperrte Figuren sind dunkler. Ohne g.filter: Der rechnet jeden Strich einzeln um, auf schwachen Handys stand die Brawler-Seite damit viele Sekunden */
+function dunkler(g){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore();}
 /* Würfel für „Zufall“: groß als eigenes Zeichen (mode 'mix') oder klein in der Ecke eines Modus-Zeichens */
 function dice(g,x,y,r,tilt){
   g.save();g.translate(x,y);g.rotate(tilt);g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=Math.max(3,r*.2);g.beginPath();g.roundRect(-r,-r,r*2,r*2,r*.42);g.stroke();g.fill();
@@ -116,18 +116,17 @@ let showT=0,menuT=0,resultAnim=null;
    Maße in Figuren-Einheiten: Fläche 121 breit, Boden bei 73 % der Höhe. */
 function animPortrait(cv,type,t,o={}){
   const g=cv.getContext('2d'),W=cv.width,s=W/121;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,W);
-  const gr=g.createRadialGradient(W/2,W*.58,4*s,W/2,W*.58,38*s);gr.addColorStop(0,AC.look(type,o.skin|0).b.color+(o.locked?'33':'88'));gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,W,W);
+  const glow=()=>{const gr=g.createRadialGradient(W/2,W*.58,4*s,W/2,W*.58,38*s);gr.addColorStop(0,AC.look(type,o.skin|0).b.color+(o.locked?'33':'88'));gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,W,W);};
+  const schatten=k=>{g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,19.6*k,5.2*k,0,0,7);g.fill();};if(!o.locked)glow();
   let jump=0,sq=0;
   if(o.win){const p=t%1.1;jump=p<.55?Math.sin(p/.55*Math.PI):0;sq=p>=.55&&p<.75?Math.sin((p-.55)/.2*Math.PI):0;}
   else if(!o.sad&&!o.locked){const p=t%5;jump=p<.45?Math.sin(p/.45*Math.PI)*.55:0;sq=p>=.45&&p<.6?Math.sin((p-.45)/.15*Math.PI)*.6:0;}
-  g.translate(W/2,W*.73);g.scale(s,s);
-  const sh=1-jump*.35;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,19.6*sh,5.2*sh,0,0,7);g.fill();
+  g.translate(W/2,W*.73);g.scale(s,s);if(!o.locked)schatten(1-jump*.35);
   if(o.ring){g.strokeStyle='#ffd23f88';g.lineWidth=.9;g.beginPath();g.ellipse(0,0,22.4,6.3,0,0,7);g.stroke();}
-  g.scale(1+sq*.12,1-sq*.12);g.translate(0,-15-jump*18);
-  if(o.locked)g.filter='brightness(.62)';
+  g.save();g.scale(1+sq*.12,1-sq*.12);g.translate(0,-15-jump*18);
   const ang=o.sad?1+Math.sin(t*.8)*.14:.25+Math.sin(t*.7)*.75;
   AC.drawBrawler(g,type,ang,0,{t,skin:o.skin,mv:0,atk:jump>.25&&!o.sad?1:0,sad:o.sad,noBlink:o.locked});
-  g.filter='none';
+  g.restore();if(o.locked){dunkler(g);g.globalCompositeOperation='destination-over';schatten(1);g.setTransform(1,0,0,1,0,0);glow();g.globalCompositeOperation='source-over';}   // Schatten und Schein liegen darunter und bleiben, wie sie sind
 }
 function drawShowcase(dt){
   showT+=dt;menuT+=dt;if(demoOn()){demoTick(dt);return;}   // hinter einem Fenster mit Vorschau steht alles still
@@ -568,7 +567,7 @@ function renderBrawlers(){
     if(un)d.append(lvCv(i.lv,26));else{const x=elm('div','lock');x.innerHTML=LOCK+'<span style="color:'+b.light+'">'+b.name+'</span><small>'+wayShort(k)+'</small>';d.append(x);}
     if(un&&i.can)d.insertAdjacentHTML('beforeend',UPSVG);if(rk){const c=rankCv(rk,26);c.classList.add('crk');d.append(c);}
     d.setAttribute('role','button');d.setAttribute('aria-label',b.name+', '+b.role+(un?', '+plural(P.bt[k]|0,'Trophäe','Trophäen')+', Level '+i.lv+(rk?', Rang '+AC.RANKS[rk].name:'')+(i.can?', kann aufsteigen':''):', gesperrt, '+waySays(k)));
-    d.onclick=()=>{const kb=document.activeElement===d;detailSel=k;skinView=null;cheerEnd=0;renderBrawlers();if(kb){const c=cardOf(k);if(c)c.focus();}};
+    d.onclick=()=>{detailSel=k;skinView=null;cheerEnd=0;for(const c of grid.querySelectorAll('.bc'))c.classList.toggle('sel',c===d);renderDetail();};   // nur die Auswahl wandert: 22 Bilder jedes Mal neu zu malen dauerte auf schwachen Handys zu lange
     grid.append(d);portrait(cv,k,.6,!un,mySkin(k));
   }}
   renderDetail();
@@ -604,7 +603,7 @@ function renderDetail(){
     else{const miss=sk.price-P.coins;btn.disabled=miss>0;btn.innerHTML=miss>0?'NOCH '+num(miss)+' '+COIN+' SAMMELN':'KAUFEN · '+num(sk.price)+' '+COIN;btn.className='btn green';btn.onclick=()=>buySkin(k,si);}
     return;}
   if(k===P.sel){btn.innerHTML='<i>AUS</i>GEWÄHLT';btn.className='btn green';}else btn.innerHTML='<i>AUS</i>WÄHLEN';btn.setAttribute('aria-label',b.name+(k===P.sel?' ist ausgewählt':' auswählen'));
-  btn.onclick=()=>{P.sel=k;skinView=null;save();if(L)lobbyPick(k);if(brawlerReturn==='lobby'){show('lobby',false);navStack.length=0;navStack.push('home');}else renderBrawlers();};
+  btn.onclick=()=>{P.sel=k;skinView=null;save();if(L)lobbyPick(k);if(brawlerReturn==='lobby'){show('lobby',false);navStack.length=0;navStack.push('home');}else renderDetail();};
 }
 /* Level-Knopf: gefüllt so weit wie die XP. Geht es noch nicht, erklärt ein Tipp, was fehlt */
 function levelBtn(k){
