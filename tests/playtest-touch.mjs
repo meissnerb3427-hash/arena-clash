@@ -59,8 +59,7 @@ log('Knöpfe außerhalb des Bildschirms:', outside.length ? JSON.stringify(outsi
 // ---------- Menü per Tippen ----------
 const MK = await pg.evaluate(() => AC.MODE_KEYS);
 await pg.evaluate(k => { const o = window.__ac.P.own; if (!AC.starter(k)) o[k] = 1; window.__ac.setP({}); }, brawler);   // gehört dir schon: Hier geht es ums Spielen, nicht ums Freischalten
-// Bot-Stufe von Hand einstellen
-await pg.tap('#lvlChip'); await pg.waitForTimeout(250); await pg.screenshot({ path: OUT + '01b-stufe.png' }); await pg.tap(`#lvls button:nth-child(${lvl})`); await pg.waitForTimeout(120); if (await pg.isVisible('#lvlOk')) await pg.tap('#lvlOk'); await pg.waitForTimeout(200);
+await pg.evaluate(l => { window.__ac.lvl = l; }, +lvl);   // feste Bot-Stufe für den Test, im Spiel geht das nur im Raum mit Freunden
 await pg.tap('#toBrawlers'); await pg.waitForTimeout(350);
 const card = `#bgrid [data-k=${brawler}]`;
 await pg.locator(card).scrollIntoViewIfNeeded(); await pg.tap(card); await pg.waitForTimeout(250);
@@ -73,7 +72,7 @@ await pg.tap('#toModes'); await pg.waitForTimeout(350);
 await pg.screenshot({ path: OUT + '03-modi.png' });
 const mc = `#mgrid .mc:nth-child(${MK.indexOf(mode) + 1})`; await pg.locator(mc).scrollIntoViewIfNeeded(); await pg.tap(mc); await pg.waitForTimeout(350);
 await pg.screenshot({ path: OUT + '04-home.png' });
-log('Menü:', JSON.stringify(await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, lvl: document.querySelector('#lvlHome').textContent }))));
+log('Menü:', JSON.stringify(await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, short: document.querySelector('#modeShort').textContent }))));
 await pg.evaluate(() => { const f = window.__ptf = { n: 0, slow: 0, worst: 0, last: performance.now(), sum: 0 };
   const tick = t => { const d = t - f.last; f.last = t; if (d < 1000) { f.n++; f.sum += d; if (d > 50) f.slow++; if (d > f.worst) f.worst = d; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
 if (process.env.CPU) { const c0 = await ctx.newCDPSession(pg); await c0.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); log('CPU gebremst x' + process.env.CPU); }

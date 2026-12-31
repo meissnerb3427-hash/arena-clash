@@ -43,8 +43,7 @@ await pg.screenshot({ path: OUT + '01-start.png' });
 const keysList = await pg.evaluate(() => [AC.BRAWLER_KEYS, AC.MODE_KEYS]);
 const MK = keysList[1];
 await pg.evaluate(k => { const o = window.__ac.P.own; if (!AC.starter(k)) o[k] = 1; window.__ac.setP({}); }, brawler);   // gehört dir schon: Hier geht es ums Spielen, nicht ums Freischalten
-// Bot-Stufe von Hand einstellen
-await pg.click('#lvlChip'); await pg.waitForTimeout(250); await pg.screenshot({ path: OUT + '01b-stufe.png' }); await pg.click(`#lvls button:nth-child(${lvl})`); await pg.waitForTimeout(120); if (await pg.isVisible('#lvlOk')) await pg.click('#lvlOk'); await pg.waitForTimeout(200);
+await pg.evaluate(l => { window.__ac.lvl = l; }, +lvl);   // feste Bot-Stufe für den Test, im Spiel geht das nur im Raum mit Freunden
 await pg.click('#toBrawlers'); await pg.waitForTimeout(300);
 await pg.click(`#bgrid [data-k=${brawler}]`); await pg.waitForTimeout(200);
 const selTxt = await pg.innerText('#bdetail .btn:not(.blue):not(.lvl)');
@@ -56,7 +55,7 @@ await pg.click('#toModes'); await pg.waitForTimeout(300);
 await pg.screenshot({ path: OUT + '03-modi.png' });
 await pg.click(`#mgrid .mc:nth-child(${MK.indexOf(mode) + 1})`); await pg.waitForTimeout(300);
 await pg.screenshot({ path: OUT + '04-home.png' });
-const homeInfo = await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, lvl: document.querySelector('#lvlHome').textContent }));
+const homeInfo = await pg.evaluate(() => ({ name: document.querySelector('#bName').textContent, mode: document.querySelector('#modeName').textContent, short: document.querySelector('#modeShort').textContent }));
 log('Menü:', JSON.stringify(homeInfo));
 
 // FPS-Messung (nur messen)

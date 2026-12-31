@@ -9,7 +9,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;   // im Gerät
 const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
-   Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
+   Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl und bl = Stufe der Bots und des Bosses im eigenen Raum, 0 = Automatisch. Allein geht beides immer von selbst (botLvl), bf = Niederlagen gegen den Boss in Folge */
 function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,maps:[],games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
   settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0,gfx:0},seen:{}};}
 /* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
@@ -24,7 +24,7 @@ P.coins=Math.max(0,Math.round(+P.coins)||0);if(!P.skins)P.skins={};if(!P.skin)P.
 if(P.st)P.st=Object.assign(AC.newStats(),P.st);else{AC.statsOf(P);save();}   // Statistik und Ränge (v3.7): Wer schon gespielt hat, bekommt Punkte für seine Runden
 if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen (v4.0): Alte Spielstände behalten ihre Brawler, und die Bots passen sich ab jetzt von selbst an
 if(!Array.isArray(P.chests))P.chests=[];for(const k of['lv','xp','own'])if(!P[k]||typeof P[k]!=='object')P[k]={};P.keys=Math.max(0,P.keys|0);
-if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);
+if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);P.bf=clamp(P.bf|0,0,4);
 if(!P.id){P.id=AC.newId();save();}   // Kennung dieses Spielstands (mergeProfile in progress.js)
 }
 {let t=null,o=null;try{t=localStorage.getItem(KEY);o=JSON.parse(t||'null');}catch(e){try{if(t)localStorage.setItem(KEY+'_kaputt',t);}catch(x){}}adopt(o);}   // unlesbar? Den alten Text aufheben, statt ihn zu überschreiben
@@ -145,12 +145,12 @@ function drawShowcase(dt){
 
 /* ================= Startbildschirm ================= */
 function renderHome(){
-  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);$('statBtn').parentNode.classList.toggle('eng',(P.trophies+num(P.coins)).length>10);renderLevels();renderTasks();chestBtn();eventBtn();
+  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderTasks();chestBtn();eventBtn();
   $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
   $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
-  $('modeName').textContent=MODES[P.mode].name;const ru=soloRule();$('modeShort').textContent=[P.mix?AC.MIX.name:'',ru?ruleName(ru):'',MODES[P.mode].short,P.world?worldName(P.world):''].filter(Boolean).join(' · ');modeIcon($('modeIcon'),P.mode,P.mix,ru);
+  $('modeName').textContent=MODES[P.mode].name;const ru=soloRule();$('modeShort').textContent=[P.mix?AC.MIX.name:'',ru?ruleName(ru):'',MODES[P.mode].coop?'Stufe '+bossLvl():'',MODES[P.mode].short,P.world?worldName(P.world):''].filter(Boolean).join(' · ');modeIcon($('modeIcon'),P.mode,P.mix,ru);
   // Trophäenweg: der nächste Brawler oder die nächste Truhe
   const n=AC.roadNext(P),bar=elm('div','bar'),i=elm('i');i.style.width=clamp((P.trophies-n.from)/(n.at-n.from),0,1)*100+'%';bar.append(i);
   $('road').replaceChildren((n.k?BR[n.k].name+(n.chest?' und eine Truhe':''):'Nächste Truhe')+' bei '+n.at+' Trophäen',bar);
@@ -929,42 +929,29 @@ function openSettings(){
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
       b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();openSettings();};});});
-  $('gfxRow').hidden=gfx.no;renderLevels();seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
+  $('gfxRow').hidden=gfx.no;seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
   $('settings').classList.add('on');
 }
 /* ----- Stärke der Bots -----
-   P.settings.lvl = von Hand eingestellt, 0 = Automatisch: nach Trophäen und Rang (AC.autoLevel), im Raum der Schnitt aller Mitspieler.
-   Im Bosskampf zählt P.bl, 0 = die nächste Stufe, die noch nicht besiegt ist. Weiter als eine über der höchsten besiegten geht es nicht */
+   Allein immer von selbst: nach Trophäen und Rang (AC.autoLevel). Im Bosskampf die nächste Stufe, die noch nicht besiegt ist, nach je zwei Niederlagen in Folge eine leichter (P.bf).
+   Nur im eigenen Raum von Hand (Fenster #setup): P.settings.lvl = Stufe der Bots, 0 = Automatisch, dann zählt der Schnitt aller Mitspieler. P.bl = Stufe des Bosses, 0 = die nächste. Weiter als eine über der höchsten besiegten geht es nicht */
+let testLvl=0;   // nur für Tests (__ac.lvl): eine feste Stufe
 const lvlText=l=>'Stufe '+l+' · '+AC.BOT_LEVEL_NAMES[l],lvlCol=l=>'hsl('+(125-(l-1)*13.5)+',62%,40%)';
 const autoLvl=()=>{const l=L?L.players.map(p=>p.al|0).filter(Boolean):[];return l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):AC.autoLevel(P);};
-const bossMax=()=>Math.min(10,AC.bossTop(P)+1),bossLvl=()=>Math.min(P.bl||10,bossMax()),botLvl=mode=>MODES[mode].coop?bossLvl():P.settings.lvl||autoLvl();
-let lvlCoop=false;   // Das Fenster zeigt gerade die Stufen des Bosses
+const bossMax=()=>Math.min(10,AC.bossTop(P)+1),bossLvl=()=>L?Math.min(P.bl||10,bossMax()):Math.max(1,bossMax()-(P.bf>>1)),botLvl=mode=>testLvl||(MODES[mode].coop?bossLvl():L&&P.settings.lvl||autoLvl());
 function pickLevel(l,coop){
   if(coop){const m=bossMax();if(l>m){toast('Besiege zuerst Stufe '+m+'. Dann geht es weiter.');return;}P.bl=l===m?0:l;}else P.settings.lvl=l;
   save();renderLevels();if(L&&L.net.isHost)broadcastLobby();
 }
-/* Knöpfe 1 bis 10 in ein Feld legen, auto = davor noch „Auto“ */
-function levelGrid(box,coop,auto){
-  const foc=[...box.children].indexOf(document.activeElement),cur=coop?bossLvl():P.settings.lvl,a=coop?0:autoLvl(),max=bossMax(),top=AC.bossTop(P);box.textContent='';box.classList.toggle('au',!!auto&&!coop);box.classList.toggle('bo',coop);
+/* Knöpfe 1 bis 10 im Fenster „Runde einstellen“, für die Bots davor noch „Auto“ */
+function renderLevels(){
+  const box=$('suLvls'),coop=!!L&&MODES[L.mode].coop,foc=[...box.children].indexOf(document.activeElement),s=P.settings.lvl,cur=coop?bossLvl():s,a=coop?0:autoLvl(),max=bossMax();box.textContent='';box.classList.toggle('au',!coop);box.classList.toggle('bo',coop);
   const add=(t,l,on,say)=>{const b=elm('button',on?'on':'',t);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',say);b.onclick=()=>pickLevel(l,coop);box.append(b);return b;};
-  if(auto&&!coop)add('Auto',0,!cur,'Automatisch, gerade Stufe '+a).classList.add('auto');
+  if(!coop)add('Auto',0,!cur,'Automatisch, gerade Stufe '+a).classList.add('auto');
   for(let i=1;i<=10;i++){const zu=coop&&i>max,b=add(i,i,i===cur,coop?'Boss-Stufe '+i+(zu?', noch gesperrt':(P.boss||{})[i]?', besiegt':''):'Bot-Stufe '+i+': '+AC.BOT_LEVEL_NAMES[i]);b.style.setProperty('--c',lvlCol(i));if(!coop&&!cur&&i===a)b.classList.add('now');if(zu)b.classList.add('zu');if((P.boss||{})[i]&&coop)b.append(elm('small','','✓'));}
   if(foc>=0&&box.children[foc])box.children[foc].focus({preventScroll:true});
+  $('suLvl').textContent=!L?'':coop?'Stufe '+bossLvl():(s?'':'Automatisch: ')+lvlText(s||a);
 }
-function renderLevels(){
-  const s=P.settings.lvl,a=autoLvl(),bo=MODES[P.mode].coop,l=botLvl(P.mode),room=!!L&&MODES[L.mode].coop,e=AC.easyK(s||a,a);
-  levelGrid($('lvls'),lvlCoop);levelGrid($('suLvls'),room,true);
-  $('suLvl').textContent=L?(room||s?'':'Automatisch: ')+(room?'Stufe '+bossLvl():lvlText(s||a)):'';$('lvlOpen').textContent=s?lvlText(s):'Automatisch · Stufe '+a;
-  $('lvlWhat').textContent=bo?'BOSS':s?'BOTS':'BOTS · AUTO';$('lvlHome').textContent='Stufe '+l;$('lvlChip').style.setProperty('--c',lvlCol(l));$('lvlChip').setAttribute('aria-label',(bo?'Boss: Stufe '+l:'Stärke der Bots: '+(s?'':'automatisch, ')+lvlText(l))+'. Ändern');
-  // Fenster
-  const c=lvlCoop,B=(P.boss||{})[bossLvl()];$('lvlTtl').textContent=c?'König Groll':'Stärke der Bots';$('lvlAuto').hidden=c;$('lvlAuto').textContent='AUTOMATISCH · STUFE '+a;$('lvlAuto').classList.toggle('on',!s);$('lvlAuto').setAttribute('aria-pressed',!s);
-  $('lvls').setAttribute('aria-label',c?'Stufe des Bosses':'Bot-Stufe von Hand');
-  $('lvlNote').innerHTML=c?(B?'Stufe '+bossLvl()+' hast du schon besiegt, deine Bestzeit ist '+mmss(B)+'.':'Stufe '+bossLvl()+' wartet noch auf dich. Für den ersten Sieg gibt es '+AC.COINS.bossFirst+' '+COIN+' und eine '+AC.CHESTS[AC.bossChest(bossLvl())].name+'.')+(AC.bossTop(P)<9?' Jeder Sieg öffnet die nächste Stufe.':'')
-    :!s?'Die Bots wachsen mit deinen Trophäen und dem Rang von '+BR[P.sel].name+' mit. Neue Brawler kannst du so in Ruhe ausprobieren.'
-    :e<1?'Stufe '+s+' ist leichter als deine Stufe '+a+'. Du bekommst dann nur '+pct(e)+' der Trophäen und Schlüssel.':lvlText(s)+'. Automatisch wäre gerade Stufe '+a+'.';
-}
-function openLevels(coop){lvlCoop=!!coop;renderLevels();$('lvlWin').classList.add('on');}
-$('lvlChip').onclick=()=>openLevels(MODES[P.mode].coop);$('lvlOpen').onclick=()=>openLevels(false);$('lvlAuto').onclick=()=>pickLevel(0,false);$('lvlOk').onclick=()=>$('lvlWin').classList.remove('on');
 $('setClose').onclick=()=>{P.name=cleanName($('sName').value);save();$('settings').classList.remove('on');if(screen==='home')renderHome();};
 
 /* ================= Eingabe ================= */
@@ -1005,7 +992,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',lvlWin:'lvlOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -1343,7 +1330,7 @@ onTap($('tutSkip'),()=>{if(!S||!S.tut)return;const o=S.next;P.seen.tut=1;save();
 /* ----- Pause ----- */
 $('pauseBtn').onclick=()=>openPause();
 function openPause(){if(!S)return;
-  $('pauseInfo').textContent=S.kind==='offline'?'Das Spiel ist angehalten.':'Im Mehrspielermodus läuft das Spiel weiter.';
+  $('pauseInfo').textContent=S.kind==='offline'?'Das Spiel ist angehalten.'+(S.view.mode==='training'?'':S.view.boss?' König Groll kämpft auf Stufe '+S.view.lvl+'.':' Die Bots spielen auf Stufe '+S.view.lvl+', passend zu deinen Trophäen.'):'Im Mehrspielermodus läuft das Spiel weiter.';
   const ru=AC.RULES[S.view.rule];$('pauseRule').hidden=!ru;if(ru)$('pauseRule').innerHTML='<b>'+ru.name+':</b> '+ru.txt;
   const tr=S.view.mode==='training';$('pauseTut').hidden=!tr||!!S.tut;
   $('quit').textContent=tr?'TRAINING BEENDEN':S.test?'ZURÜCK ZUM BAUEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
@@ -1384,7 +1371,7 @@ function showResult(res){
   const mvp=AC.mvpOf(res);
   // Münzen für die Runde und Fortschritt bei den Tagesaufgaben
   const friends=kind!=='offline'&&res.units.some(u=>u.id!==meId&&!u.isBot),coins=AC.coinsFor(res,me,lvl,friends);
-  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null;
+  const day=AC.playedRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,keys:AC.keysFor(res,me,friends,easy)});P.coins+=coins+day.coins;const rank=AC.recordRound(P,{res,me,win,best:!!mvp&&mvp.id===meId,lvl}),rec=res.boss&&win?AC.bossWin(P,res.boss):null,leichter=res.boss&&kind==='offline'&&!win&&P.bf<4&&P.bf%2===1&&bossLvl()>1;if(res.boss&&kind==='offline')P.bf=win?0:Math.min(4,P.bf+1);
   // Schlüssel, Truhen und neue Brawler
   const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;mapAgain=S.own&&kind==='offline'?{map:S.map,mode:res.mode}:null;
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec,ev:evNew}),nc=got.chests.length;heroQ.push(...got.neu);save();
@@ -1393,7 +1380,7 @@ function showResult(res){
   const rt=$('rTasks');rt.textContent='';rt.append(rankRow(me.type,rank));for(const t of day.list)if(t.moved)rt.append(taskRow(t));
   if(day.all){const a=document.createElement('span');a.className='task done fresh';a.innerHTML='<span>Alle drei Tagesaufgaben geschafft!</span><span class="tv">+'+AC.COINS.allTasks+' '+COIN+' und Truhe</span>';rt.append(a);}
   setTimeout(()=>Audio.play(day.coins?'task':'coin'),win?1150:900);
-  $('rUnlock').textContent=(evNew?'Event geschafft! ':isEv&&!AC.eventDone(P,evDay)?'Event noch offen! ':'')+(rec&&rec.first?'Stufe '+res.boss.lvl+' zum ersten Mal besiegt: +'+rec.coins+' Münzen! ':rec&&rec.fast?'Neue Bestzeit auf Stufe '+res.boss.lvl+' (vorher '+mmss(rec.old)+')! ':'')+(nc?nc>1?nc+' neue Truhen! ':'Neu: '+AC.CHESTS[got.chests[0].kind].name+'! ':'')+(mvp&&mvp.id===meId?'⭐ Bester Spieler!':'');
+  $('rUnlock').textContent=(evNew?'Event geschafft! ':isEv&&!AC.eventDone(P,evDay)?'Event noch offen! ':'')+(rec&&rec.first?'Stufe '+res.boss.lvl+' zum ersten Mal besiegt: +'+rec.coins+' Münzen! ':rec&&rec.fast?'Neue Bestzeit auf Stufe '+res.boss.lvl+' (vorher '+mmss(rec.old)+')! ':'')+(nc?nc>1?nc+' neue Truhen! ':'Neu: '+AC.CHESTS[got.chests[0].kind].name+'! ':'')+(leichter?'Groll wird für dich eine Stufe leichter. ':'')+(mvp&&mvp.id===meId?'⭐ Bester Spieler!':'');
   const tb=$('rTable');tb.textContent='';
   const isBall=res.mode==='ball',isZone=res.mode==='zone';
   const hr=document.createElement('tr');for(const h of res.boss?['Name','Brawler','Schaden','Gerettet','Tode']:[res.mode==='showdown'?'Platz':'Team','Name','Brawler',...(isBall?['Tore']:isZone?['Zone']:[]),'Besiegt','Tode',...(isBall||isZone?[]:['Schaden'])])hr.append(Object.assign(document.createElement('th'),{textContent:h,className:h==='Team'?'tm':''}));tb.append(hr);
@@ -1839,7 +1826,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','lvlWin','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,map:okMap({c:m.mc,n:m.mn}),
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
@@ -1996,7 +1983,7 @@ setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={renderer,gfx,openSettings,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={renderer,gfx,openSettings,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

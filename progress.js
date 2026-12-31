@@ -150,7 +150,7 @@ AC.bossChest=lvl=>lvl>=9?'gold':lvl>=5?'silber':'holz';
 
 /* ================= Stärke der Bots =================
    Von selbst passend: aus allen Trophäen (tro[i] = ab hier Stufe i+1) und dem Rang des gewählten Brawlers (rank), damit man neue Brawler in Ruhe ausprobieren kann.
-   Beim Rang Meister mit vielen Trophäen ist Stufe max erreicht: anspruchsvoll, aber leichter als die 10. Die gibt es nur von Hand */
+   Beim Rang Meister mit vielen Trophäen ist Stufe max erreicht: anspruchsvoll, aber leichter als die 10. Stufe 9 und 10 gibt es nur im Raum mit Freunden, dort stellt der Gastgeber ein */
 AC.BOT_AUTO={tro:[0,20,60,130,240,400,650,1000],rank:[1,2.5,3.5,4.5,5.5,6.5,8],mix:.4,max:8};
 AC.autoLevel=function(P,k=P.sel){
   const A=AC.BOT_AUTO,t=P.trophies|0;let i=0;while(i<A.tro.length-1&&t>=A.tro[i+1])i++;
@@ -196,7 +196,7 @@ AC.cleanProfile=function(o){
     own:perK(o.own,(v,k)=>v&&!AC.starter(k)?1:0),lv:perK(o.lv,v=>v?AC.validLevel(v):0),xp:perK(o.xp,v=>nn(v,1e4)),keys:nn(o.keys,AC.KEYS.chest-1),box:nn(o.box,1e6),pity:nn(o.pity,AC.CHEST.pity-1),
     chests:(Array.isArray(o.chests)?o.chests:[]).filter(c=>typeof c==='string'&&AC.CHEST_KEYS.includes(c)).slice(0,AC.CHEST.max),
     skins:perK(o.skins,(l,k)=>{l=Array.isArray(l)?[1,2].filter(i=>l.includes(i)):[];return l.length?l:null;}),skin:skin(o.skin),gifts:['xmas','party'].filter(g=>Array.isArray(o.gifts)&&o.gifts.includes(g)),giftY:nn(o.giftY,9999),partyY:nn(o.partyY,9999),
-    boss,day,seen:flag(o.seen,1e6),settings:flag(o.settings,10),mode:AC.MODE_KEYS.includes(o.mode)?o.mode:'showdown',mix:o.mix?1:0,world:AC.THEME_KEYS.includes(o.world)?o.world:'',special:o.special===0?0:1,bl:nn(o.bl,10),
+    boss,day,seen:flag(o.seen,1e6),settings:flag(o.settings,10),mode:AC.MODE_KEYS.includes(o.mode)?o.mode:'showdown',mix:o.mix?1:0,world:AC.THEME_KEYS.includes(o.world)?o.world:'',special:o.special===0?0:1,bl:nn(o.bl,10),bf:nn(o.bf,4),
     rule:o.rule==='*'||AC.isRule(o.rule)?o.rule:'',ev:isO(o.ev)&&nn(o.ev.d)?{d:nn(o.ev.d),n:nn(o.ev.n,1e5)}:null,maps:AC.cleanMaps(o.maps)};
   if(o.hats)P.hats=1;if(isO(o.party))P.party=skin(o.party);if(isO(o.moved))P.moved={all:o.moved.all?1:0,lv:nn(o.moved.lv,99)};
   for(const k in P.skin)if(!AC.ownsSkin(P,k,P.skin[k]))delete P.skin[k];if(!AC.owns(P,P.sel))P.sel='funke';return P;
