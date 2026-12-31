@@ -28,7 +28,7 @@ Der Finger des nachgestellten Handys drückt eine Sekunde lang auf „Einstellun
 | Android 17, Fassung für Google Play | berührt, Menü gewünscht, losgelassen, **kein Klick** | nach 91 ms |
 | iPhone (iOS 26.5) | berührt, losgelassen, Klick | nichts nötig, der Knopf löst trotzdem nur einmal aus |
 
-- Auch von den kurzen Tipps in dieser Prüfung kam der Klick bei zwei oder drei zu spät oder gar nicht. Ohne die Änderung wäre es also bald wieder passiert.
+- Auch von den kurzen Tipps in dieser Prüfung ging etwas verloren: Auf zwei der drei nachgestellten Handys blieb je einer ganz ohne Klick, und bei zwei bis vier kam er zu spät. Ohne die Änderung wäre es also bald wieder passiert. Kommt der Klick doch noch, schluckt ihn das Spiel, damit der Knopf nicht zweimal auslöst.
 - Neun Fälle im Browser, jeder mit genau der richtigen Zahl an Auslösungen (`tests/touch.mjs`).
 - Lichtblitze in einer absichtlich übertriebenen Szene in der Nachtwelt, acht Zufallsfolgen (erlaubt sind höchstens 25 % eines Felds):
 
