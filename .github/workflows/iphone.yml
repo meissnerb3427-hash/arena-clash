@@ -15,9 +15,10 @@ concurrency:
   group: iphone-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  pruefen:
+  pruefen:   # drei Teile nebeneinander, jeder auf einem eigenen Mac: Hält einer davon an, sieht man die anderen trotzdem
+    strategy: { fail-fast: false, matrix: { teil: [iphone, ipad, grafik] } }
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,12 +28,12 @@ jobs:
       - name: Prüf-Fassung bauen
         run: bash tools/ios/bauen.sh pruefen
       - name: Im Simulator durchspielen
-        run: node tests/iphone.mjs
+        run: node tests/iphone.mjs ${{ matrix.teil }}
         env:
           BILDER: ${{ github.ref != 'refs/heads/main' && '1' || '' }}   # auf den Arbeitszweigen die Bilder mit ins Protokoll
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: Bilder-iPhone, path: 'test-output/iphone/*.*', if-no-files-found: ignore }
+        with: { name: 'Bilder-${{ matrix.teil }}', path: 'test-output/iphone/*.*', if-no-files-found: ignore }
 
   hochladen:
     needs: pruefen
