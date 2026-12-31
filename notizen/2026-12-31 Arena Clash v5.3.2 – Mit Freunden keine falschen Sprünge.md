@@ -26,6 +26,7 @@ Sechs seltene Fehler im Spiel mit Freunden. Gefunden habe ich sie, weil ich die 
 | Geschosse am richtigen Ort | 4 von 24 Arten falsch | alles richtig |
 
 - Dazu 23 verschiedene Zufallstage mit ganzen Runden bei vier Leitungsqualitäten.
+- Hat ein Freund noch 5.3.1, spielt ihr trotzdem zusammen. Dann bleibt ein Teil der alten Fehler, neue kommen keine dazu (`tests/misch.cjs`).
 
 ## Was ich dabei gelernt habe
 - **Wenn zwei Geräte sich uneinig sind, darf keins davon etwas aufheben und später nachholen.** Bis dahin passt es nicht mehr. Besser gleich ablehnen und nichts dafür berechnen.
