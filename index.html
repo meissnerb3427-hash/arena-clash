@@ -573,7 +573,8 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .fb{flex:1 1 0;display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;text-align:left;color:#fff;min-height:44px;border-radius:10px}.fb:focus-visible{outline:3px solid #fff}.fb canvas{width:44px;height:44px;flex:none}
 .frd:not(.da) .fb canvas{opacity:.55}.ft{display:flex;flex-direction:column;gap:2px}.ft b{font-weight:400;font-size:19px;line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ft small{font:700 12.5px/1.2 system-ui;opacity:.8}.frd.da .ft small{color:#b9ffb3;opacity:1}
 .frd .btn{flex:none;font-size:16px;padding:4px 12px}.frd .btn[hidden]{display:none}#frOn{align-self:flex-start}#frOn[hidden]{display:none}
-@media (max-width:640px) and (orientation:portrait){.fcol{grid-template-columns:minmax(0,1fr);max-width:520px}.fcol.hat .fleft{display:contents}.fcol.hat #frMk{order:1}.fcol.hat>.card{order:2}.fcol.hat .fleft>.card:last-child{order:3}}
+@media (max-width:640px) and (orientation:portrait){.fcol{grid-template-columns:minmax(0,1fr);max-width:520px}.fcol.hat #frMk .sub:last-child{display:none}}   /* Wer schon Freunde hat, sieht Erstellen, Beitreten und die Liste auf einen Blick */
+@media (max-height:600px) and (max-width:640px) and (orientation:portrait){.fcol{gap:8px;margin-top:6px}.fleft{gap:8px}.fcol .card{padding:9px 12px;gap:7px}.fcol .card>.btn,.fcol .row .btn{min-height:46px;font-size:21px;padding:4px 14px}.fcol input[type=text]{min-height:46px;padding:6px 14px}}
 @media (max-height:500px){.fcol{gap:8px 10px;margin-top:8px}.fleft{gap:8px}.fcol .card{padding:9px 12px;gap:7px;border-radius:14px}.fcol .btn{min-height:44px;font-size:20px;padding:5px 14px}.fcol .frd .btn{font-size:15px;min-height:40px;padding:3px 10px}.fcol input[type=text]{min-height:44px;padding:6px 12px;font-size:20px}.frh{font-size:19px}#frMk .sub:last-child{display:none}}
 @media (max-height:500px) and (max-width:640px){.fcol input.code{letter-spacing:3px;padding:6px 4px}}
 @media (max-width:359px){.fcol .row input.code{letter-spacing:3px}.frd .btn{font-size:14px;padding:3px 9px}.ft b{font-size:17px}}
@@ -625,13 +626,12 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .lbtns{flex:none;display:flex;gap:10px;align-items:stretch;justify-content:center}.lbtns .btn{white-space:nowrap;flex:none}.lbtns i{font-style:normal}#lMix,#lEmo{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}#lEmo{background:#fff;padding:6px 12px}#lEmo svg{width:30px;height:28px}
 .lbtns #lStart{flex:1 1 200px;max-width:420px;padding:6px 20px;font-size:32px}#lStart:disabled{filter:grayscale(1) brightness(.75)}#lStatus{flex:none;color:#fff;font-size:13px;min-height:0}
 /* Auswahl der Sprechblasen: in der Lobby unten über den Knöpfen */
-#emoPanel.lob{top:auto;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%)}
 /* Handy quer: alles flach, Karte und Modus ohne zweite Zeile */
 @media (max-height:500px){
   #lobby{padding-top:calc(6px + var(--st));padding-bottom:calc(4px + var(--sb))}.lob{gap:6px}.lhead{gap:7px}.lhead .btn{font-size:16px;padding:3px 11px;min-height:44px}#lLeave span{display:none}#lCode{font-size:25px;letter-spacing:3px;margin-right:-3px}#copyCode{padding:2px 10px}#copyCode small{font-size:8.5px}
   .lmr{gap:7px}.lmr .modebtn{min-height:44px;font-size:17px;padding:2px 9px;gap:7px}.lmr .modebtn canvas{width:32px;height:32px}.lmr small{font-size:10.5px}
   .stage{border-radius:14px}#lModeShort{font-size:11.5px;padding-top:4px}.plist{padding:0 6px 4px}.pl .n{font-size:15px}.pl .s{font-size:10.5px;min-height:12px}.kro{width:19px;height:19px}.pe .rb{width:20px!important;height:20px!important}.pl .n .lvb{width:17px!important;height:17px!important}.pw .rw{font-size:13px}.pl .plus{width:min(40px,58%);font-size:23px;border-width:2px}
-  .lbtns{gap:7px}.lbtns .btn{font-size:16px;padding:3px 12px;min-height:44px}.lbtns i{display:none}#lStart{font-size:25px;padding:2px 16px}#lStatus{font-size:11.5px;line-height:1.15}#emoPanel.lob{bottom:calc(66px + var(--sb))}
+  .lbtns{gap:7px}.lbtns .btn{font-size:16px;padding:3px 12px;min-height:44px}.lbtns i{display:none}#lStart{font-size:25px;padding:2px 16px}#lStatus{font-size:11.5px;line-height:1.15}
 }
 @media (max-height:500px) and (max-width:700px){.lhead{gap:5px}.lhead .btn{padding:3px 8px;font-size:14px}.lhead .btn svg{width:19px;height:19px}.lmr{gap:5px}.lmr .modebtn{font-size:14.5px;padding:2px 7px;gap:5px}.lmr .modebtn canvas{width:26px;height:26px}#lCode{font-size:21px;letter-spacing:2px;margin-right:-2px}#copyCode{padding:2px 7px}.lmr small,.lmr .chg{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}.lb{transform-origin:50% 100%;scale:.8}}
 /* Hochformat: Code und EINLADEN oben, darunter Modus und Karte, die Bühne mit zwei Reihen */
@@ -643,10 +643,10 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 }
 @media (max-width:560px) and (orientation:portrait){
   .lob{gap:8px}.lhead{gap:7px}.lhead .btn{font-size:17px;padding:4px 11px}#lLeave span{display:none}#lCode{font-size:28px}.lmr{gap:7px}.lmr .modebtn{font-size:16.5px;padding:3px 8px;gap:7px;min-height:48px}.lmr .modebtn canvas{width:32px;height:32px}.lmr small{font-size:10.5px}
-  .pl .n{font-size:15px}.pl .s{font-size:11px}.lbtns{flex-wrap:wrap;gap:7px}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:4px 10px}.lbtns i{display:none}.lbtns #lStart{flex:1 0 100%;max-width:none;font-size:30px;padding:7px 20px}.lbtns #lMix,.lbtns #lEmo{flex:0 0 52px}#lVs b{font-size:23px}#lStatus{font-size:12px}#emoPanel.lob{bottom:calc(130px + var(--sb))}
+  .pl .n{font-size:15px}.pl .s{font-size:11px}.lbtns{flex-wrap:wrap;gap:7px}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:4px 10px}.lbtns i{display:none}.lbtns #lStart{flex:1 0 100%;max-width:none;font-size:30px;padding:7px 20px}.lbtns #lMix,.lbtns #lEmo{flex:0 0 52px}#lVs b{font-size:23px}#lStatus{font-size:12px}
 }
 @media (max-height:660px) and (orientation:portrait){.plist.boss{grid-template-rows:repeat(2,minmax(0,1fr));gap:10px 4px}.boss #lVs{display:none}}   /* kleines Handy hochkant: Der Platz gehört den Figuren */
-@media (max-width:359px) and (orientation:portrait){.lob{gap:6px}#lStatus{font-size:11.5px!important}.lhead .btn{font-size:15px;padding:3px 9px}#lCode{font-size:24px;letter-spacing:3px;margin-right:-3px}.lmr .modebtn{font-size:14px;gap:5px;padding:2px 6px;min-height:44px}.lmr .modebtn canvas{width:26px;height:26px}.lmr small{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}#lStart{font-size:25px;padding:3px 20px}.lb{transform-origin:50% 100%;scale:.85}#emoPanel.lob{bottom:calc(120px + var(--sb))}}
+@media (max-width:359px) and (orientation:portrait){.lob{gap:6px}#lStatus{font-size:11.5px!important}.lhead .btn{font-size:15px;padding:3px 9px}#lCode{font-size:24px;letter-spacing:3px;margin-right:-3px}.lmr .modebtn{font-size:14px;gap:5px;padding:2px 6px;min-height:44px}.lmr .modebtn canvas{width:26px;height:26px}.lmr small{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}#lStart{font-size:25px;padding:3px 20px}.lb{transform-origin:50% 100%;scale:.85}}
 </style>
 <div id="lobby" class="scr">
   <div class="lob">

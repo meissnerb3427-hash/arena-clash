@@ -1,0 +1,33 @@
+# Prüft mit offenem Internet, was die anderen Tests nur nachbauen: den Vermittler von PeerJS, die Umweg-Server (TURN) und damit Freundesliste, Einladung und Raumübergabe zwischen echten Browsern.
+# Es sind fremde, kostenlose Dienste. Fällt hier etwas durch, kann es auch an ihnen liegen, deshalb hält dieser Lauf keine Veröffentlichung auf.
+name: Verbindungen prüfen
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['net.js', 'friends.js', 'peerjs.min.js', 'tests/echt.mjs', 'tests/freunde.mjs', '.github/workflows/netz.yml']
+permissions:
+  contents: read
+concurrency:
+  group: netz-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  netz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Browser
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps --only-shell chromium
+      - name: Vermittler und Umweg-Server
+        if: always()
+        run: node tests/echt.mjs
+        env:   # Vorschläge für weitere freie Umweg-Server, nur zum Ausprobieren
+          MEHR: 'turn:freestun.net:3478|free|free turns:freestun.net:5350|free|free turn:freeturn.net:3478|free|free turns:freeturn.net:5349|free|free'
+      - name: Freunde über den echten Vermittler
+        if: always()
+        run: node tests/freunde.mjs
+        env:
+          ECHT: '1'

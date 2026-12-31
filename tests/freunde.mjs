@@ -1,24 +1,25 @@
 // Freunde: Wer zusammen in einem Raum war, steht danach in der Liste, sieht, wer da ist, und lädt mit einem Tipp ein. Dazu die Lobby mit den Figuren, Sprechblasen, die Karte eines Mitspielers,
 // Rauswerfen und die Raumübergabe, wenn der Gastgeber geht. Echte WebRTC-Verbindungen zwischen getrennten Browsern, nur der Vermittler von PeerJS ist nachgebaut.
-// Aufruf: npm run freunde
+// Aufruf: npm run freunde   (NUR=1 nur der erste Teil, NUR=2 auch die Raumübergabe, NUR=4 nur die zehn Bildschirme)
+// ECHT=1: mit dem echten Vermittler statt dem nachgebauten. Braucht offenes Internet, läuft bei GitHub (.github/workflows/netz.yml)
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); const start = require('./serve.cjs');
 import { peers, aus, wire, direkt, ARGS } from './vermittler.mjs';
-const PORT = 9600 + Math.floor(Math.random() * 50), URL0 = `http://localhost:${PORT}/index.html?season=none`;
+const ECHT = !!process.env.ECHT, PORT = 9600 + Math.floor(Math.random() * 50), URL0 = `http://localhost:${PORT}/index.html?season=none`;
 const srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
 let fail = 0; const t0 = Date.now(), ok = (c, m, x) => { console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ' → ' + JSON.stringify(x)) + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (!c) fail++; return c; };
 const errs = [];
 const PROFIL = { ur: 1, mode: 'bounty', seen: { ur: 1, tut: 1, skins: 1, stats: 1 }, st: {}, own: { flora: 1, volt: 1, mira: 1, rex: 1 }, settings: { sound: 0, music: 0 } };
 async function page(name, o = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 760, height: 430 }, ...o.ctx }); await wire(ctx); await direkt(ctx);
+  const ctx = await browser.newContext({ viewport: { width: 760, height: 430 }, ...o.ctx }); if (!ECHT) { await wire(ctx); await direkt(ctx); }
   await ctx.addInitScript(P => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify(P)); }, { ...PROFIL, name, sel: o.b || 'funke', ...o.P });
   const p = await ctx.newPage(); p._n = name;
   p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load|WebSocket/.test(m.text())) errs.push(name + ': ' + m.text()); });
   await p.goto(URL0); await p.waitForFunction(() => window.__ac);
   return p;
 }
-const wait = (p, f, a, ms = 12000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+const wait = (p, f, a, ms = 12000) => p.waitForFunction(f, a, { timeout: ms * (ECHT ? 3 : 1) }).then(() => true, () => false);
 const create = async p => { await p.click('#toFriends'); await p.fill('#fName', p._n); await p.click('#createRoom'); await wait(p, () => window.__ac.L && window.__ac.L.code); return p.innerText('#lCode'); };
 const join = async (p, code) => { await p.click('#toFriends'); await p.fill('#fName', p._n); await p.fill('#joinCode', code); await p.click('#joinRoom'); };
 const names = p => p.evaluate(() => __ac.L ? __ac.L.players.map(x => x.name).sort().join() : ''), scr = p => p.evaluate(() => (document.querySelector('.scr.on') || {}).id || (__ac.S ? 'Runde' : ''));
@@ -60,6 +61,8 @@ async function clique() {
   await Promise.all([A, B, C].map(p => p.click('#rNext'))); ok((await Promise.all([A, B, C].map(p => inRoom(p, 3)))).every(Boolean) && /Anna \(du\), .*1 Sieg in diesem Raum/.test(await A.locator('#plist .pl.me').getAttribute('aria-label')), 'Danach stehen alle wieder auf der Bühne, die Siege daneben', await A.locator('#plist .pl.me').getAttribute('aria-label'));
   return { A, B, C, code };
 }
+const stop = e => ok(false, 'Abbruch: ' + e.message.split('\n').slice(0, 3).join(' '));
+if (process.env.NUR === '4') { await schirme().catch(stop); await ende(); }
 console.log('--- Raum, Bühne, Sprechblasen'); const { A, B, C, code } = await clique().catch(e => { ok(false, 'Abbruch: ' + e.message.split('\n')[0]); return {}; });
 if (process.env.NUR === '1' || !A) { await ende(); }
 
@@ -71,7 +74,7 @@ async function uebergabe() {
   const h = await B.evaluate(() => ({ host: __ac.L.net.isHost, code: __ac.L.code, mode: __ac.L.mode, fill: __ac.L.fill, pl: __ac.L.players.map(p => p.name + p.team + (p.w | 0)).sort().join() })), h2 = await C.evaluate(() => ({ host: __ac.L.net.isHost, code: __ac.L.code, mode: __ac.L.mode, pl: __ac.L.players.map(p => p.name + p.team + (p.w | 0)).sort().join() }));
   ok(h.host && !h2.host && h.code === code && h2.code === code && h.mode === 'zone' && h2.mode === 'zone' && h.fill === 0, 'Derselbe Code, Ben ist Gastgeber, alle Einstellungen sind geblieben', [h, h2]); ok(h.pl === vorher.split(',').filter(s => !/Anna/.test(s)).join() && h2.pl === h.pl, 'Teams und Siege auch', [vorher, h.pl, h2.pl, z]);
   // Anna sieht beide online, kommt mit einem Tipp zurück und bekommt ihren Sieg wieder
-  await A.evaluate(() => __ac.show('friends', false)); ok(await wait(A, () => window.__ac.FR.count === 2, null, 15000), 'Anna sieht in der Liste: Beide sind da', await A.innerText('#frList')); ok(await wait(A, () => [...document.querySelectorAll('#frList .frd')].some(e => /Ben/.test(e.textContent) && /Zonenkampf · 2 von 6/.test(e.textContent) && /BEITRETEN/.test(e.textContent)), null, 14000), 'Bei Ben steht sein Raum, der Knopf heißt BEITRETEN', await A.innerText('#frList'));
+  await A.evaluate(() => __ac.show('friends', false)); ok(await wait(A, () => window.__ac.FR.count === 2, null, 15000), 'Anna sieht in der Liste: Beide sind da', await A.innerText('#frList')); ok(await wait(A, () => [...document.querySelectorAll('#frList .frd')].some(e => /Ben/.test(e.textContent) && /Zonenkampf · 2\svon\s6/.test(e.textContent) && /BEITRETEN/.test(e.textContent)), null, 14000), 'Bei Ben steht sein Raum, der Knopf heißt BEITRETEN', await A.innerText('#frList'));
   ok(/ist in einem Raum/.test(await text(A, 'Cem')) && await row(A, 'Cem').locator('.btn').innerText() === 'EINLADEN', 'Cem ist nur Gast: Sein Raum bleibt geheim', await text(A, 'Cem')); await row(A, 'Ben').locator('.btn').click();
   ok(await inRoom(A, 3) && await B.evaluate(() => __ac.L.players.find(p => p.name === 'Anna').w) === 1 && !(await A.evaluate(() => __ac.L.net.isHost)), 'Ein Tipp, und Anna ist als Gast zurück, mit ihrem Sieg', await B.evaluate(() => __ac.L.tally));
   // Mitten in der Runde
@@ -111,14 +114,47 @@ async function einladen() {
   await B.evaluate(() => __ac.FR.ask(true)); await B.waitForTimeout(500); ok(await B.evaluate(id => !__ac.FR.state(id), idD), 'Auch auf Nachfrage nicht'); await D.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); }); ok(await wait(B, id => !!window.__ac.FR.state(id), idD, 5000), 'Handy wieder in der Hand: wieder da');
   await D.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide'))); ok(await wait(B, id => !window.__ac.FR.state(id), idD, 5000), 'Spiel verlassen: nicht mehr da');   // Beim echten Schließen verschluckt der nachgebaute Vermittler die letzte Nachricht
   await B.evaluate(() => __ac.FR.ask(true)); const da = await wait(B, id => !!window.__ac.FR.state(id), idD, 5000); await D.context().close(); await B.evaluate(() => __ac.FR.ask(true)); ok(da && await wait(B, id => !window.__ac.FR.state(id), idD, 5000), 'Abgestürzt oder hart beendet: Spätestens die nächste Frage merkt es');
+  if (ECHT) return;   // Der echte Vermittler lässt sich nicht abschalten
   // Vermittler nicht zu erreichen: Das Spiel läuft weiter, die Seite sagt, was los ist, und meldet sich später von selbst wieder an
   aus.alles = true; for (const [id, ws] of [...peers]) if (/-f-/.test(id)) { peers.delete(id); ws.close(); }
   ok(await wait(B, () => !window.__ac.FR.on && window.__ac.FR.count === 0), 'Vermittler weg: niemand wird mehr als online angezeigt'); await B.click('#inviteBtn'); ok(await wait(B, () => /lässt sich im Moment nicht abfragen.*Link/.test(document.getElementById('ivSay').textContent)), 'Die Seite sagt es und rät zum Link', await B.innerText('#ivSay')); ok(await B.evaluate(() => __ac.L.players.length) === 3, 'Der Raum bleibt davon unberührt');
   aus.alles = false; ok(await wait(B, () => window.__ac.FR.on, null, 15000), 'Vermittler wieder da: Das Spiel meldet sich von selbst neu an');
 }
-const stop = e => ok(false, 'Abbruch: ' + e.message.split('\n').slice(0, 3).join(' '));
-if (process.env.NUR !== '2') await uebergabe().then(einladen).catch(stop); else await uebergabe().catch(stop);
+await Promise.all([process.env.NUR === '2' ? uebergabe().catch(stop) : uebergabe().then(einladen).catch(stop), process.env.NUR === '2' || ECHT ? 0 : schirme().catch(stop)]);
 await ende();
+
+/* ---------- Zehn Bildschirme: Freunde-Seite, Lobby mit offener Tafel, die drei neuen Fenster, Einstellung ---------- */
+async function schirme() {
+  const G = [[320, 568], [360, 640], [390, 844], [568, 320], [640, 360], [740, 304], [844, 390], [768, 1024], [1024, 600], [1280, 720]], arm = async () => { for (let g; (g = G.shift());) await schirm(...g); }; await Promise.all([arm(), arm()]);
+}
+async function schirm(w, h) {
+  const id = i => 'ABCDEFGHJKLM' + 'NPQRS'[i] + '2', t = Math.floor(Date.now() / 6e4), fr = [['Ben', 'rex', 3, 12, 7], ['Wunderkerze1', 'junkie', 1560, 31, 14], ['Bartholomäus', 'bollwerk', 7200, 2, 0], ['Mimi', 'flora', 28800, 1, 1], ['Cem', 'kasimir', 129600, 0, 0]].map(([n, b, m, r, w], i) => ({ id: id(i), n, b, s: 0, t: t - m, r, w }));
+  const p = await page('Annalena', { ctx: { viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 }, P: { fr, seen: { ...PROFIL.seen, fr: 1 } } }), bad = [];
+  await p.evaluate(() => { const b = document.querySelector('#rotate button'); if (b) b.click(); });
+  const da = () => p.evaluate(ids => { const F = __ac.FR; F.at.set(ids[0], { t: F.now(), s: 'm' }); F.at.set(ids[1], { t: F.now(), s: 'r', c: 'ABCDE', m: 'ball', z: 2 }); F.at.set(ids[2], { t: F.now(), s: 'g' }); }, [0, 1, 2].map(id));
+  // Knöpfe und Texte: ganz zu sehen (in einer Liste darf man blättern), nichts abgeschnitten, jeder Knopf groß genug für einen Finger
+  const pruef = async (wo, sel, fest) => { bad.push(...await p.evaluate(([wo, sel, fest]) => {
+    const o = [], box = document.querySelector(sel), B = box.getBoundingClientRect(), drin = (e, r, R) => r.left >= R.left - 1 && r.right <= R.right + 1 && r.top >= R.top - 1 && r.bottom <= R.bottom + 1, S = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    if (!drin(box, B, S) && box.classList.contains('box')) o.push('Fenster ragt hinaus');
+    for (const e of box.querySelectorAll('button,input,h2,h3,b,small,.n,.s,.sub,.status')) { const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('#gfwCv')) continue; const n = e.id || e.className || e.textContent.slice(0, 20), c = getComputedStyle(e), l = e.closest('.frl');
+      if (r.left < -1 || r.right > innerWidth + 1) o.push(n + ' seitlich draußen'); if (!l && !e.closest('.pl') && fest && !drin(e, r, S)) o.push(n + ' nicht zu sehen'); if (e.matches('button') && r.height < 36) o.push(n + ' zu flach: ' + Math.round(r.height));
+      // Die Schrift selbst messen: Ragt sie aus ihrem Knopf oder dem Fenster?
+      if (c.textOverflow !== 'ellipsis' && !e.closest('.pl')) for (const k of e.childNodes) if (k.nodeType === 3 && k.data.trim()) { const g = document.createRange(); g.selectNodeContents(k); const t = g.getBoundingClientRect(), R = (e.closest('button') || box).getBoundingClientRect(); if (t.width && (t.left < R.left - 1 || t.right > R.right + 1)) o.push(n + ' abgeschnitten: ' + k.data.slice(0, 24)); } }
+    for (const l of box.querySelectorAll('.frl')) { const r = l.getBoundingClientRect(); if (r.width && l.children.length > 2 && r.height < 84) o.push('Liste zu klein: ' + Math.round(r.height)); }
+    return o.map(x => wo + ': ' + x); }, [wo, sel, fest])); };
+  await da(); await p.evaluate(() => __ac.show('home', false)); await p.waitForTimeout(80); if (!/3 online/.test(await p.innerText('#toFriends'))) bad.push('Start: „3 online“ fehlt: ' + await p.innerText('#toFriends')); bad.push(...await p.evaluate(() => { const b = document.getElementById('toFriends').getBoundingClientRect(), r = document.getElementById('frTag').getBoundingClientRect(); return r.left < b.left || r.right > b.right + 9 || r.top < b.top - 16 || r.bottom > b.bottom || r.right > innerWidth ? ['Start: „online“ sitzt falsch'] : []; }));
+  await p.evaluate(() => __ac.show('friends')); await p.waitForTimeout(120); await pruef('Freunde', '#friends', false);
+  bad.push(...await p.evaluate(() => { const o = []; for (const id of ['fName', 'createRoom', 'joinCode', 'joinRoom']) if (document.getElementById(id).getBoundingClientRect().bottom > innerHeight) o.push('Freunde: ' + id + ' nicht zu sehen'); const z = [...document.querySelectorAll('#frList .frd')].filter(e => e.getBoundingClientRect().bottom <= innerHeight + 1).length; if (z < 2) o.push('Freunde: nur ' + z + ' ohne Blättern zu sehen'); return o; }));
+  if (await p.locator('#frList .frd').count() !== 5) bad.push('Freunde: nicht alle in der Liste'); await p.evaluate(() => __ac.openSettings()); await p.waitForTimeout(80); await p.evaluate(() => document.querySelector('[data-key="fr"]').scrollIntoView({ block: 'center' })); bad.push(...await p.evaluate(() => { const b = document.querySelector('[data-key="fr"]'), z = b.closest('.set') || b.parentElement, r = z.getBoundingClientRect(), f = document.querySelector('#settings .mfoot').getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || z.scrollWidth > z.clientWidth + 1 || r.bottom > f.top + 1 ? ['Einstellung für Freunde nicht ganz zu sehen'] : []; })); await p.evaluate(() => document.getElementById('settings').classList.remove('on'));
+  await p.evaluate(() => { const b = document.getElementById('createRoom'); b.scrollIntoView(); b.click(); }); if (!(await inRoom(p, 1))) throw Error(`${w}×${h}: kein Raum`);
+  await p.evaluate(() => { const L = __ac.L; for (const [n, b, t] of [['Maximilian', 'nova', 1], ['Wunderkerze1', 'junkie', 1], ['Bartholomäus', 'bollwerk', 0], ['Mimi', 'flora', 1]]) L.players.push({ pid: 'x' + n, tok: n, name: n, brawler: b, skin: 0, rk: 6, lv: 10, team: t, w: 12, n: 20, at: '' }); document.getElementById('lMode').click(); document.getElementById('suOk').click(); });
+  await p.waitForTimeout(100); await pruef('Lobby', '#lobby', true); await p.click('#lEmo'); await p.waitForTimeout(60);
+  bad.push(...await p.evaluate(() => { const r = document.getElementById('emoPanel').getBoundingClientRect(), k = document.getElementById('lEmo').getBoundingClientRect(), l = document.querySelector('.lbtns').getBoundingClientRect(); return r.width > 320 || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > l.top + 1 || r.left > k.left || r.right < k.right ? ['Tafel sitzt falsch: ' + [r.left, r.top, r.right, r.bottom].map(Math.round)] : []; })); await p.keyboard.press('Escape');
+  await da(); await p.click('#inviteBtn'); await p.waitForTimeout(150); await pruef('Einladen', '#invite .box', true); const qr = await p.evaluate(() => { const r = document.getElementById('ivQr').getBoundingClientRect(); return Math.min(r.width, r.height); }); if (qr < 110) bad.push('QR-Code zu klein: ' + qr); if (await p.locator('#ivList .frd').count() !== 5) bad.push('Einladen: Liste unvollständig'); await p.click('#ivOk');
+  await p.click('#plist .pl:has-text("Barthol")'); await p.waitForTimeout(100); await pruef('Karte', '#mate .box', true); await p.click('#maOk');
+  await p.evaluate(() => { __ac.show('home', false); }); await p.evaluate(() => __ac.FR.o.ring(__ac.P.fr[1], { c: 'ABCDE', m: 'zone', z: 5, s: 'r' })); await p.waitForTimeout(100); if (!(await p.locator('#invited.on').count())) { await p.reload(); await wait(p, () => window.__ac); await p.evaluate(() => { const b = document.querySelector('#rotate button'); if (b) b.click(); __ac.FR.o.ring(__ac.P.fr[1], { c: 'ABCDE', m: 'zone', z: 5, s: 'r' }); }); await p.waitForSelector('#invited.on'); } await pruef('Einladung', '#invited .box', true);
+  ok(!bad.length, `${w}×${h}: Freunde-Seite, Lobby, Tafel, Fenster und Einstellung passen`, [...new Set(bad)].slice(0, 6)); await p.context().close();
+}
 
 async function ende() {
   ok(errs.length === 0, 'Keine Fehlermeldungen' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));

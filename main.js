@@ -1110,9 +1110,12 @@ function onTap(el,fn){el.addEventListener('touchstart',e=>{e.preventDefault();e.
 let emoT=0;const emoOpen=()=>$('emoPanel').classList.contains('on');
 function emoPanel(on){const p=$('emoPanel');if(on===emoOpen())return;p.classList.toggle('on',on);$('emoBtn').setAttribute('aria-expanded',on);
   if(!on){if(p.contains(document.activeElement))document.activeElement.blur();return;}
-  emoT=performance.now();document.body.classList.toggle('touch',touchMode);p.classList.toggle('lob',!S);
+  emoT=performance.now();document.body.classList.toggle('touch',touchMode);
   if(!p.children.length)AC.EMOTES.forEach((e,i)=>{const b=document.createElement('button'),c=document.createElement('canvas'),k=document.createElement('b');
-    c.width=128;c.height=116;k.textContent=i+1;b.setAttribute('aria-label',e.name);b.title=e.name+' (Taste '+(i+1)+')';b.append(c,k);onTap(b,()=>doEmote(i));p.append(b);});}
+    c.width=128;c.height=116;k.textContent=i+1;b.setAttribute('aria-label',e.name);b.title=e.name+' (Taste '+(i+1)+')';b.append(c,k);onTap(b,()=>doEmote(i));p.append(b);});
+  p.style.top=p.style.left=p.style.bottom='';if(S)return;   // im Spiel unter dem Knopf oben links, in der Lobby genau über dem Knopf in der Leiste
+  const r=$('lEmo').getBoundingClientRect(),w=p.offsetWidth;p.style.top='auto';p.style.bottom=innerHeight-r.top+9+'px';p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';}
+addEventListener('resize',()=>{if(!S)emoPanel(false);});
 function drawEmoPanel(t){if(!emoOpen())return;if(performance.now()-emoT>7000||S&&(!S.me.alive||S.paused)){emoPanel(false);return;}const me=S?S.me:{type:P.sel,skin:mySkin(P.sel)};
   [...$('emoPanel').children].forEach((b,i)=>{const g=b.firstChild.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,128,116);g.setTransform(2,0,0,2,64,58);AC.drawEmote(g,i,me.type,t,52,me.skin);});}
 function doEmote(i){emoPanel(false);if(!S&&L&&screen==='lobby'){lobbyEmote(i);return;}if(!S||!S.me||!S.me.alive||S.paused||!AC.EMOTES[i])return;
@@ -1635,7 +1638,7 @@ const hereNow=f=>!!L&&L.players.some(p=>p.fi===f.id),canJoin=a=>!!a&&!!a.c&&a.z<
 function friendSay(f){
   const a=FR.state(f.id),s=FR.sent.get(f.id);if(hereNow(f))return'ist hier im Raum';
   if(s&&L)return{y:'hat deine Einladung bekommen …',g:'spielt noch eine Runde, sieht es danach',n:'kann gerade nicht',x:'ist gerade nicht erreichbar'}[s.k]||'Einladung ist unterwegs …';
-  return!a?'zuletzt zusammen '+agoText(f.t):a.s==='g'?'spielt gerade':a.c?MODES[a.m].name+' · '+a.z+' von 6':a.s==='r'?'ist in einem Raum':'ist gerade da';
+  return!a?'zuletzt zusammen '+agoText(f.t):a.s==='g'?'spielt gerade':a.c?MODES[a.m].name+' · '+a.z+'\u00a0von\u00a06':a.s==='r'?'ist in einem Raum':'ist gerade da';
 }
 /* Freunde in einen Kasten schreiben. Jede Zeile bleibt bestehen, nur Text und Knopf ändern sich. Wer da ist, steht oben, aber nach den ersten zwei Sekunden rutscht niemand mehr unter dem Finger weg. room = im Fenster „Einladen“ */
 function friendList(box,room){
