@@ -11,7 +11,7 @@ const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ID=/^[A-HJ-NP-Z2-9]{14}$/,ROOM=/^
    ring so lange klingelt ein Anruf, gap Abstand zwischen zwei Anrufen, lost so lange darf eine Leitung wackeln, soon/again frühestens dann der nächste Versuch bei jemandem, der nicht da war (man sieht nach / von selbst) */
 AC.FRIENDS={max:40,gone:60,calls:5,fresh:100,near:12,far:45,wait:6,inv:180,calm:4,ring:9,gap:.12,lost:4,soon:60,again:600};
 const F=AC.FRIENDS,nn=(v,max=1e9)=>Number.isFinite(+v)?Math.min(max,Math.max(0,Math.floor(+v))):0,minute=ms=>Math.floor(ms/6e4);
-const clean=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
+const clean=s=>{const n=String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12);return!n||AC.grob(n)?'Spieler':n;};
 
 /* ================= Die Liste ================= */
 AC.isFriendId=s=>typeof s==='string'&&ID.test(s);

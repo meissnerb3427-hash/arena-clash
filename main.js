@@ -39,12 +39,15 @@ const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="#ffd23f" aria-
 const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>',COIN=ICON('coin'),KEYS=ICON('key'),CUP=ICON('tro'),GIFT=ICON('gift').replace('ci"','ci gi"');   // Zeichen für Texte: Münze, Schlüssel, Trophäe
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}if(AC.LADEN==='ios')sichern();}
 /* iPhone-App: iOS darf den Speicher von Webseiten leeren, wenn der Platz knapp wird. Deshalb liegt eine Sicherung bei der App selbst (tools/ios/CapacitorView.swift), höchstens alle zwei Sekunden neu. Fehlt der Spielstand beim Start, legt sie ihn zurück */
-let sichT=0;function sichern(){if(!sichT&&window.Capacitor)sichT=setTimeout(()=>{sichT=0;nativ('merken',{text:JSON.stringify(P)}).catch(()=>{});},2000);}
+function sichern(){if(!sichern.t&&window.Capacitor)sichern.t=setTimeout(()=>{sichern.t=0;nativ('merken',{text:JSON.stringify(P)}).catch(()=>{});},2000);}
 /* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes','maps'].includes(screen))show(screen,false);});
 const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;if(gfx)gfxSet();};let gfx=null;applySettings();
 const isUnlocked=k=>AC.owns(P,k);
-const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
+const cleanName=s=>{const n=String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12);return!n||AC.grob(n)?'Spieler':n;};
+const nett=l=>{for(const p of Array.isArray(l)?l:[])if(AC.grob(p.name))p.name='Spieler';return l;};   // Namen, die der Gastgeber schickt (seine Fassung hat vielleicht keinen Filter, siehe AC.grob)
+/* Der eigene Name aus einem Eingabefeld */
+const myName=id=>{const v=$(id).value;if(AC.grob(v)){$(id).value=P.name;toast('Bitte nimm einen anderen Namen.',3500);}else P.name=cleanName(v);save();};
 
 let touchMode=!!window.Capacitor||matchMedia('(pointer:coarse)').matches,rotDismissed=false;
 /* ================= UI-Helfer ================= */
@@ -971,7 +974,7 @@ function renderLevels(){
   if(foc>=0&&box.children[foc])box.children[foc].focus({preventScroll:true});
   $('suLvl').textContent=!L?'':coop?'Stufe '+bossLvl():(s?'':'Automatisch: ')+lvlText(s||a);
 }
-$('setClose').onclick=()=>{P.name=cleanName($('sName').value);save();$('settings').classList.remove('on');if(screen==='home')renderHome();};
+$('setClose').onclick=()=>{myName('sName');$('settings').classList.remove('on');if(screen==='home')renderHome();};
 
 /* ================= Eingabe ================= */
 const cv=$('game'),renderer=new AC.Renderer(cv);
@@ -1533,7 +1536,7 @@ let creating=false;
 /* again={code,mode,mix,rule,map,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück.
    Mit heir:1 (und seat = wer in welchem Team war) hat ihn der alte Gastgeber gerade übergeben (handOver) */
 async function createRoom(again){
-  if(creating||L)return;creating=true;joining=null;if(screen==='friends')P.name=cleanName($('fName').value);save();
+  if(creating||L)return;creating=true;joining=null;if(screen==='friends')myName('fName');else save();
   const st=t=>{$('fStatus').textContent=t;};let net=null,code=null,err='Kein freier Code gefunden. Versuch es nochmal.';
   st(again?'Dein Raum '+again.code+' wird wieder geöffnet …':'Raum wird erstellt …');
   for(let i=0;i<(again?8:4)&&!code;i++){
@@ -1569,7 +1572,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let joining=null;   // laufender Versuch {code}. Ein anderer Bildschirm oder ein neuer Versuch bricht ihn ab
 /* link: über einen Einladungslink gekommen. Verschickt der Gastgeber gerade noch Einladungen, schläft das Spiel auf seinem Handy: dann 2 Minuten lang weiter anklopfen */
 async function joinRoom(link){
-  link=link===true;P.name=cleanName($('fName').value);save();
+  link=link===true;myName('fName');
   const code=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5||code[0]==='0'){$('fStatus').textContent='Ein Raum-Code hat 5 Zeichen.'+(code.length===4||code[0]==='0'?' Einen Spielstand holst du in den Einstellungen.':'');return;}
   if(L&&L.myPid||joining&&joining.code===code)return;if(L){L.net.close();L=null;}
   const me=joining={code},end=performance.now()+(link?120000:14000);
@@ -2008,7 +2011,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
-      L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=nett(m.players);L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();meetRoom();
@@ -2019,12 +2022,12 @@ function clientMsg(_,m){
     case 'heir':heirNow(m);return;
     case 'le':if(m.p!==L.myPid&&!S)lobbySay(m.p,m.i|0);return;
     case 'P':if(S&&S.kind==='client'){const a=S.pings=S.pings||[];a.push(performance.now()-m.c);if(a.length>9)a.shift();S.rtt=a.slice().sort((x,y)=>x-y)[a.length>>1];S.view.rtt=S.rtt;}return;
-    case 'who':if(S&&S.kind==='client'){const u=S.view.unitById(m.id);if(u&&u!==S.me){u.name=String(m.name);u.isBot=!!m.isBot;u.rk=AC.validRank(m.rk);}}return;
-    case 'start':clientStart(m);return;
+    case 'who':if(S&&S.kind==='client'){const u=S.view.unitById(m.id);if(u&&u!==S.me){u.name=nett([{name:String(m.name)}])[0].name;u.isBot=!!m.isBot;u.rk=AC.validRank(m.rk);}}return;
+    case 'start':nett(m.roster);clientStart(m);return;
     case 's':if(S&&S.kind==='client')S.view.apply(m);return;
     case 'v':if(S&&S.kind==='client'){const v=S.view;v.tiles(m.tc);if(v.dirty){v.dirty=false;renderer.tiles();}
       if(m.ev)fx.process(m.ev.filter(e=>e.o!==S.me.id),v,S.me,Audio);}return;   // o: Effekte eigener Aktionen hat der Gast schon gezeigt
-    case 'end':if(S&&S.kind==='client'&&!S.endAt){S.result=m.result;S.endAt=performance.now()+endWait(m.result);S.view.over=true;}return;
+    case 'end':if(S&&S.kind==='client'&&!S.endAt){nett((m.result||{}).units);S.result=m.result;S.endAt=performance.now()+endWait(m.result);S.view.over=true;}return;
   }
 }
 /* „mit Anna und Ben“ (echte Mitspieler im Team), sonst „gegen Anna“ */
