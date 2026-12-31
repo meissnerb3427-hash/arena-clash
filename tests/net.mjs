@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright'); const start = require('./serve.cjs');
 import { peers, asleep, wire, direkt, ARGS } from './vermittler.mjs';
-const PORT = 9500 + Math.floor(Math.random() * 90), URL0 = `http://localhost:${PORT}/index.html`;
+const PORT = 9500 + Math.floor(Math.random() * 50), URL0 = `http://localhost:${PORT}/index.html`;
 const srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
 let fail = 0; const t0 = Date.now(), ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (!c) fail++; };
 const errs = [];

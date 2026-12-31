@@ -6,7 +6,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), start = require('./serve.cjs');
 const OUT = 'test-output/flash/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const PORT = 9800 + Math.floor(Math.random() * 90), srv = await start(PORT), browser = await chromium.launch(), errs = [], res = {}, W = 1024, H = 768; let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; };
+const PORT = 9150 + Math.floor(Math.random() * 50), srv = await start(PORT), browser = await chromium.launch(), errs = [], res = {}, W = 1024, H = 768; let fails = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; };
 const page = async (flash, q) => { const pg = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage(); pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript('window.__saat=' + (+process.env.SAAT || 7)); await pg.addInitScript(F => { let s = window.__saat; Math.random = () => { s = s * 16807 % 2147483647; return s / 2147483647; }; window.requestAnimationFrame = f => { window.__raf = f; return 1; };   // Bilder kommen nur auf Zuruf
     localStorage.arenaclash2_profile = JSON.stringify({ name: 'Test', trophies: 900, sel: 'funke', mode: 'bounty', games: 9, own: { flora: 1, volt: 1, gummi: 1, glut: 1, frost: 1, rex: 1, bumm: 1, stachel: 1, hein: 1 }, seen: { tut: 1, skins: 1, stats: 1 }, st: {}, settings: { flash: F, shake: 0, sound: 0, music: 0, lvl: 5 } });

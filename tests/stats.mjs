@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const start = require('./serve.cjs');
 const OUT = 'test-output/stats/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const PORT = 9600 + Math.floor(Math.random() * 90), srv = await start(PORT), browser = await chromium.launch(), errs = [];
+const PORT = 9600 + Math.floor(Math.random() * 50), srv = await start(PORT), browser = await chromium.launch(), errs = [];
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FEHL ') + msg); if (!cond) fails++; };
 const open = async (ctx, q, prof) => {
   const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push('Seitenfehler: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });

@@ -4,7 +4,7 @@ import { createRequire } from 'module'; import fs from 'fs'; import path from 'p
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), start = require('./serve.cjs');
 import { wire, direkt, ARGS } from './vermittler.mjs';
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../test-output/umzug/'); fs.mkdirSync(OUT, { recursive: true });
-const PORT = 9700 + Math.floor(Math.random() * 90), URL0 = `http://localhost:${PORT}/index.html`, srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
+const PORT = 9650 + Math.floor(Math.random() * 50), URL0 = `http://localhost:${PORT}/index.html`, srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
 let fail = 0; const t0 = Date.now(), errs = [], gleich = (a, b) => { const f = o => Array.isArray(o) ? o.map(f) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, f(o[k])])) : o; return JSON.stringify(f(a)) === JSON.stringify(f(b)); }, ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (!c) fail++; };
 const wait = (p, f, a, ms = 15000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false), txt = (p, s) => p.innerText(s), sicht = (p, v) => wait(p, v => document.querySelector('#move.on') && document.getElementById('move').dataset.v === v, v);
 /* Ein Spielstand, wie er nach gut 200 Runden aussieht */

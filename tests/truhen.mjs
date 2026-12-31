@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const start = require('./serve.cjs');
 const OUT = 'test-output/truhen/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const PORT = 9560 + Math.floor(Math.random() * 60), srv = await start(PORT), browser = await chromium.launch(), errs = [];
+const PORT = 9560 + Math.floor(Math.random() * 40), srv = await start(PORT), browser = await chromium.launch(), errs = [];
 let fails = 0; const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FEHL ') + msg); if (!cond) fails++; };
 const seen = { tut: 1, controls: 1, trick: 1, skins: 1, stats: 1 }, basis = { name: 'Truhentest', trophies: 0, coins: 0, games: 20, wins: 10, sel: 'funke', mode: 'gems', st: {}, own: {}, seen, giftY: 2026, settings: { sound: 0, music: 0 } };
 const open = async (ctx, prof, q = '?season=none') => {

@@ -6,7 +6,7 @@ import fs from 'fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const start = require('./serve.cjs');
-const PORT = 9100 + Math.floor(Math.random() * 100);
+const PORT = 9100 + Math.floor(Math.random() * 50);
 const srv = await start(PORT);
 const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
 const pg = await browser.newPage({ viewport: { width: 1024, height: 600 } });

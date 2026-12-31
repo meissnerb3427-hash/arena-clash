@@ -509,8 +509,9 @@ let nyT=0,nyShow=0,nyCheer=0,nyLast='';
 const popAt=v=>{Audio.play('pop',v);};
 fw.onPop=r=>{if(menuT<nyShow||r.mine)popAt(r.mine?.55:.4);if(r.k==='text')nyCheer=menuT-menuT%1.1+1.65;};
 gfw.onPop=()=>{if(isOn('gift')&&menuT-giftT<9)popAt(.3);};wfw.onPop=()=>{if(wfw.loud-->0)popAt(.4);};
-/* Band über der Figur: Am 31. Dezember läuft die Zeit bis Mitternacht, danach steht dort der Gruß */
-function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');b.hidden=!t||!$('newsBar').hidden;if(b.textContent!==t)b.textContent=t;return t;}
+/* Band über der Figur: Am 31. Dezember läuft die Zeit bis Mitternacht, danach steht dort der Gruß. Ungelesene Neuigkeiten gehen vor, nur nicht in der Stunde vor und nach Mitternacht (prost) */
+const prost=()=>{const d=new Date(),h=d.getHours();return !!YEAR&&(d.getMonth()===11?h===23:d.getDate()===1&&h===0);};
+function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');if(t&&P.news&&!$('newsBar').hidden&&prost()&&!UP.ready&&!UP.apk)$('newsBar').hidden=true;b.hidden=!t||!$('newsBar').hidden;if(b.textContent!==t)b.textContent=t;return t;}
 /* Läuft überall mit: Im Raum, in den anderen Menüs und mitten in der Runde zählen die letzten zehn Sekunden als Meldung herunter, um Mitternacht steigt darüber ein durchscheinendes Feuerwerk auf (mfw) */
 const mfw=new AC.Fireworks();let mfwT=0;mfw.onPop=()=>popAt(S?.2:.4);
 function newYearTick(dt){
@@ -1929,8 +1930,8 @@ const UP=AC.Update,shortV=v=>v.replace(/\.0$/,'');let hand=-1e9;
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{hand=performance.now();},true);
 function verInfo(){$('homeVer').textContent='Version '+shortV(AC.VERSION);$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
 /* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? Wer hier noch nie gespielt hat, kann seinen Spielstand von einem anderen Gerät holen */
-const otherDev=()=>!YEAR&&AC.isFresh(P);
-function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!YEAR,o=!v&&!n&&otherDev();b.hidden=!v&&!n&&!o;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
+const otherDev=()=>!prost()&&AC.isFresh(P);
+function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!prost(),o=!v&&!n&&otherDev();b.hidden=!v&&!n&&!o;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
 if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
 function openNews(){
   $('newsList').innerHTML=AC.NEWS.slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');

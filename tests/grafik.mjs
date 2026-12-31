@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), start = require('./serve.cjs');
 const OUT = 'test-output/grafik/'; fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const PORT = 9700 + Math.floor(Math.random() * 90), srv = await start(PORT), browser = await chromium.launch(), errs = []; let fails = 0;
+const PORT = 9750 + Math.floor(Math.random() * 50), srv = await start(PORT), browser = await chromium.launch(), errs = []; let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; };
 /* Seite öffnen. halt: Bilder nur auf Zuruf (pg.evaluate(() => __bild())), init: eigener Code vor dem Spiel */
 const page = async (q, { w = 480, h = 270, halt = true, init, store = {} } = {}) => {
