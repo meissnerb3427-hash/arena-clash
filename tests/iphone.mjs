@@ -17,7 +17,7 @@ let nr = 0, wartet = null, liegt = null; const offen = new Map(), srv = VORAB ? 
   let b = ''; q.on('data', d => b += d); q.on('end', () => { r.end('ok'); if (!b) return; const d = JSON.parse(b); errs.push(...d.seite || []); const f = offen.get(d.n); offen.delete(d.n); if (f) f(d); });
 }).listen(9460);
 const tu = (f, a, ms = 30000) => new Promise((gut, schlecht) => { const j = { n: ++nr, f: f.toString(), a }, z = setTimeout(() => { offen.delete(j.n); if (liegt === j) liegt = null; schlecht(new Error('Die App antwortet nicht auf ' + j.f.slice(0, 80))); }, ms); offen.set(j.n, d => { clearTimeout(z); d.fehler ? schlecht(new Error(d.fehler + ' bei ' + j.f.slice(0, 80))) : gut(d.wert); }); if (wartet) { wartet.end(JSON.stringify(j)); wartet = null; } else liegt = j; });
-const bis = async (f, a, ms = 20000) => { const ende = Date.now() + ms; let r; do { r = await tu(f, a, Math.max(3000, ende - Date.now())).catch(() => null); if (r) return r; await sleep(150); } while (Date.now() < ende); return r; }, an = (id, ms) => bis(i => document.getElementById(i).classList.contains('on'), id, ms);
+const bis = async (f, a, ms = 20000) => { const ende = Date.now() + ms; let r; do { r = await tu(f, a, Math.max(3000, ende - Date.now())).catch(() => null); if (r) return r; await sleep(150); } while (Date.now() < ende); return r; }, spur = async n => sag('     Das kam an: ' + (await tu(n => (window.__finger || []).slice(-n), n).catch(() => ['nichts lesbar'])).join(' · ')), an = async (id, ms) => { const da = await bis(i => document.getElementById(i).classList.contains('on'), id, ms); if (!da) await spur(12); return da; };
 
 /* Der Finger: Aufträge und Antworten über eine Datei */
 const FD = OUT + 'finger', FLOG = OUT + 'finger-log.txt'; let fn = 0, hand = null, udid = '';
@@ -29,7 +29,7 @@ const finger = async (was, ms = 90000) => {
     if (!hand || hand.exitCode !== null) throw new Error('Der Finger ist weg: ' + fs.readFileSync(FLOG, 'utf8').slice(-1500)); await sleep(60);
   } throw new Error('Der Finger antwortet nicht: ' + was);
 };
-const tipp = async s => { const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await finger('tippen ' + q.map(Math.round).join(' ')); };
+const tipp = async (s, lang) => { const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await finger((lang ? 'druecken ' : 'tippen ') + q.map(Math.round).join(' ') + (lang ? ' ' + lang : '')); };   // lang: so viele Sekunden gedrückt halten
 const bild = async (n, quer = true) => { try { const p = OUT + n + '.png'; await lauf('xcrun', ['simctl', 'io', udid, 'screenshot', p], 50000); const k = fs.readFileSync(p), hoch = k.readUInt32BE(16) < k.readUInt32BE(20);
   await lauf('sips', [...(quer === hoch ? ['-r', '270'] : []), '-s', 'format', 'jpeg', '-s', 'formatOptions', '45', '-Z', '820', p, '--out', OUT + n + '.jpg']); if (process.env.BILDER) fs.readFileSync(OUT + n + '.jpg').toString('base64').match(/.{1,3000}/g).forEach((z, i) => console.log(`BILD ${n} ${i} ${z}`)); } catch (e) { sag('     Bild ' + n + ' ging nicht: ' + e.message); } };
 
@@ -58,6 +58,8 @@ const kim = o => tu(o => { __ac.setP({ name: 'Kim', trophies: 80, games: 5, mode
 const runde = async o => { await kim({ ...o, start: 1 }); if (!await bis(() => __ac.S && __ac.S.view.time > 4.2, null, 60000)) throw new Error('Die Runde beginnt nicht'); };
 const gewonnen = () => tu(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); __ac.S.paused = false; __ac.S.view.finish({ winTeam: 0 }); __ac.step(2); __ac.S.endAt = 1; __ac.step(1); }).then(() => bis(() => document.querySelector('#result.on')));
 
+/* Ist etwas mit diesem Namen da? Auf dem überlasteten Mac dauert das Aufgehen manchmal lange, deshalb höchstens ms lang immer wieder nachsehen */
+const da = async (n, ms = 75000) => { const t0 = Date.now(); while (await finger('gibt ' + n) !== 'ja') if (Date.now() > t0 + ms) return false; const s = Math.round((Date.now() - t0) / 1000); if (s > 8) sag(`     ${n} war erst nach ${s} s da`); return true; };
 /* Teilen-Menü zumachen: neben das Fenster tippen, den Knopf drücken oder es nach unten wischen, wie es gerade klappt. Mit dem Menü darüber ist der kleine Mac überlastet und braucht für eine Berührung oft viele Sekunden, deshalb nach jedem Versuch länger nachsehen. Bleibt es offen, geht danach nichts mehr */
 const zuMenue = async () => {
   const t0 = Date.now(), wege = ['tippen 30 200', 'knopf Schließen', 'tippen 850 200', 'ziehen 437 24 437 390 0'];
@@ -70,7 +72,8 @@ const TEILE = {
     await geraet('iphone');
     await teil('Start', async () => {
       const i = await lage(); console.log(JSON.stringify(i)); ok(i.v === V && i.schirm === 'home', 'App startet mit Fassung ' + V); ok(i.art === 'ios' && i.laden === 'ios', 'Das Spiel weiß, dass es die Fassung aus dem App Store ist'); ok(i.b > i.h && i.b >= 640, `Quer und bildschirmfüllend: ${i.b} × ${i.h}, Ränder ${i.rand.join('/')}`); ok(i.rtc, 'Verbindungen zu Freunden sind möglich (WebRTC)'); ok(i.gl, 'WebGL 2 ist da'); ok(i.apk && i.inst, 'Kein Link zur Android-App, kein „App installieren“');
-      await sleep(1000); await bild('1-start'); await tipp('#setBtn'); ok(await an('settings'), 'Einstellungen gehen mit dem Finger auf'); await sleep(400); await bild('1b-einstellungen'); await tu(() => document.getElementById('settings').classList.remove('on')); await last();
+      await sleep(1000); await bild('1-start'); await tipp('#setBtn'); ok(await an('settings'), 'Einstellungen gehen mit dem Finger auf'); await sleep(400); await bild('1b-einstellungen'); const schliess = () => tu(() => document.getElementById('settings').classList.remove('on')); await schliess(); await sleep(500);
+      await tipp('#setBtn', 1); ok(await an('settings'), 'Eine Sekunde auf einen Knopf drücken löst ihn aus'); await sleep(400); await spur(3); await schliess(); await last();
     });
     await teil('Spielen mit echten Fingern', async () => {
       await runde({}); const st = await tu(() => ({ x: __ac.ui.moveHome.x, y: __ac.ui.moveHome.y, ax: __ac.ui.aimHome.x, ay: __ac.ui.aimHome.y, px: __ac.S.me.x, py: __ac.S.me.y }));
@@ -87,7 +90,7 @@ const TEILE = {
   },
   async teilen() {   // Hier zählen nur Knöpfe und Links, deshalb malt das Spiel kaum. Mit vollem Tempo und dem Teilen-Menü darüber antworteten nicht einmal mehr die Werkzeuge von Apple
     TAKT = 500; await geraet('iphone'); await kim({});
-    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await finger('gibt ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue === 'ja', 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); await zuMenue(); await ruhe(60, 150); await last(); });
+    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await da('ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue, 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); await zuMenue(); await ruhe(60, 150); await last(); });
     const link = async c => { await lauf('xcrun', ['simctl', 'openurl', udid, 'arenaclash://raum/' + c], 240000); await sleep(700); sag('     Nachfrage von iOS: ' + await finger('knopf Open')); }, drin = c => bis(c => document.querySelector('#friends.on') && document.getElementById('joinCode').value === c, c, 30000);
     await teil('Einladungslink, die App läuft schon', async () => { await link('ABCDE'); if (!ok(await drin('ABCDE'), 'Einladungslink öffnet den Raum')) console.log(await finger('baum')); await sleep(600); await bild('6-link'); });
     await teil('Einladungslink startet die App', async () => { await finger('beenden'); await sleep(800); await link('FGHJK'); await bis(() => !!window.__ac, null, 60000); ok(await drin('FGHJK'), 'Einladungslink startet die App und öffnet den Raum'); ok(await tu(() => __ac.P.name + __ac.P.trophies) === 'Kim80', 'Der Spielstand ist nach dem Neustart noch da'); });
@@ -99,7 +102,7 @@ const TEILE = {
   async ipad() {
     await geraet('ipad');
     await teil('iPad quer', async () => { let i = await lage(); console.log(JSON.stringify(i)); ok(i.v === V && i.schirm === 'home' && i.laden === 'ios', 'iPad: App startet'); await finger('drehen quer'); await sleep(800); i = await lage(); ok(i.b > i.h, `iPad quer: ${i.b} × ${i.h}`); await bild('7-ipad-quer'); await last(); await runde({ mode: 'gems' }); await sleep(1500); await bild('8-ipad-spiel'); ok(await gewonnen(), 'Eine Runde bis zum Ergebnis'); });
-    await teil('iPad hochkant', async () => { await kim({}); await finger('drehen hoch'); await sleep(800); const i = await lage(); ok(i.b < i.h, `iPad hochkant: ${i.b} × ${i.h}`); if (ok(await tu(() => document.getElementById('rotate').style.display === 'flex'), 'Rat, das Gerät quer zu halten')) await tipp('#rotOk'); await sleep(400); await bild('9-ipad-hoch', false); await tipp('#shareBtn'); let da = 'nein'; for (let i = 0; i < 4 && da !== 'ja'; i++) da = await finger('gibt ActivityListView'); if (!ok(da === 'ja', 'iPad: Teilen-Menü (dort braucht es eine Stelle, an der es hängt)')) console.log(await finger('baum')); await sleep(500); await bild('10-ipad-teilen', false); });
+    await teil('iPad hochkant', async () => { await kim({}); await finger('drehen hoch'); await sleep(800); const i = await lage(); ok(i.b < i.h, `iPad hochkant: ${i.b} × ${i.h}`); if (ok(await tu(() => document.getElementById('rotate').style.display === 'flex'), 'Rat, das Gerät quer zu halten')) await tipp('#rotOk'); await sleep(400); await bild('9-ipad-hoch', false); await tipp('#shareBtn'); if (!ok(await da('ActivityListView'), 'iPad: Teilen-Menü (dort braucht es eine Stelle, an der es hängt)')) console.log(await finger('baum')); await sleep(500); await bild('10-ipad-teilen', false); });
   },
   async grafik() {   // 3D-Welt mit „Auto“ wie nach dem Einrichten, volles Tempo
     await geraet('iphone');

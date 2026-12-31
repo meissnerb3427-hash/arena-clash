@@ -1,10 +1,10 @@
 {
- "v": "5.3.2",
+ "v": "5.3.3",
  "apk": "3.11.0",
  "files": {
-  "index.html": "d6d237523a032d07719f0f038acfb5d4485eab27fde7a27ae5149006ee2750e9",
+  "index.html": "05e61721bc5220122436aec46733dff231c3062890d25a0b1eee060c6b9ac731",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
-  "data.js": "aadeba87f70d060d754ec3da56aa05774b70415930216d6e569bc652db38cd44",
+  "data.js": "8782582fc90eaaece08b35fc60e068d07ee0d76ed8c409c55e1c4319700bbd2b",
   "rewards.js": "02e525c9976104bdf8b08fdc2925486e02f3371e4935545ec9ae1d0a2132f8a9",
   "progress.js": "a34c1dab7fb05088eaa9e29fbcacfd5398fffd29dd21bde6f504db0e76f6dca4",
   "world.js": "73d67a79e07c2c8ed8d784967f8fd746b436206c4c9dad20b3bb3db7957378fc",
@@ -16,11 +16,11 @@
   "shapes.js": "721a492171e01dab517eca0b427fe82f6b66c6617eda6c1f33a1236f589016ad",
   "gl.js": "bd63c72f01ebb5366ee067afa3ed20bbf3849b207a8b3659aa176c2bfdff5ab7",
   "figures.js": "ff478fe2d8826a23b11fd94d943ee43d68664a04def93fca09ee25c59044e129",
-  "render.js": "a2f0b9a97acfdf716fbf7abe350c5fc1e99e064da9d0ad04f9ccb95294f2fd6f",
+  "render.js": "bf988b6d0b8beb109951f5aa5254b036f14bdab0a68d817eadce2e7ac7e86405",
   "client.js": "7aab61081d7d48a4c73c877f0202fd01006682cd0bf58c7e0c28710751562fac",
   "net.js": "8cbee8f90e773d408a69fea501a96adf47e176cc09c673e3093e21cf22d86971",
   "friends.js": "8de36eda2a2391e5a5f0a761eb757e4a308c800c8aa55ffe2f843b22540f21ac",
   "update.js": "712909697c89b09ba41f947bf521e72b22bc01693dde12f0126bc46b668a30cd",
-  "main.js": "ad1cf1fffc3c1a6124e0ed83e9c280eced220e3d3749f549a94554e67fee6bbb"
+  "main.js": "246e5b401e5fe3174c907bbcbfd8099f0370b75255879eb4db77b46b7d5f9c42"
  }
 }

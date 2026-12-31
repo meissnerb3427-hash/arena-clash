@@ -75,6 +75,19 @@ function confirmBox(text,info=false,gut=false){return new Promise(res=>{$('cText
 const infoBox=text=>confirmBox(text,true);
 document.addEventListener('pointerdown',()=>Audio.resume(),{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('click',.6);});
+/* Ein Tipp auf einen Knopf löst immer genau einmal aus. Handys schicken den Klick nämlich nicht immer: Nach einem langen Druck (gut eine halbe Sekunde) warten sie auf ihr eigenes Menü, und auf einem überlasteten Gerät fällt er manchmal auch so aus.
+   Kommt nach dem Loslassen keiner, holt ihn das Spiel nach. Kommt er danach doch noch, zählt er nicht doppelt. Nicht nachgeholt wird, wenn der Finger verrutscht ist oder nur eine rollende Liste angehalten hat, bei Links und Eingabefeldern
+   und bei Knöpfen mit onTap (ev.defaultPrevented: Sie haben schon beim Berühren ausgelöst) */
+{let k=null,ev=null,x=0,y=0,rollt=-1e9,nach=0;const O={capture:true,passive:true},jetzt=()=>performance.now(),weit=e=>{const p=e.changedTouches[0];return Math.hypot(p.clientX-x,p.clientY-y)>12;};
+  const knopf=n=>{for(n=n.nodeType===1?n:n.parentElement;n&&n!==document.body;n=n.parentElement){if(n.matches('a,input,textarea,select,label'))return null;if(n.onclick||n.matches('button,[role=button]'))return n;}return null;};
+  addEventListener('scroll',()=>{rollt=jetzt();},O);
+  addEventListener('touchstart',e=>{const p=e.touches[0];nach=0;ev=e;k=e.touches.length===1&&jetzt()-rollt>160?knopf(e.target):null;x=p.clientX;y=p.clientY;},O);
+  addEventListener('touchmove',e=>{if(k&&weit(e))k=null;},O);addEventListener('touchcancel',()=>{k=null;},O);
+  addEventListener('contextmenu',e=>{if(k)e.preventDefault();},true);   // sonst bricht Android die Berührung beim langen Druck ab, und das Loslassen kommt nie an
+  addEventListener('touchend',e=>{const b=k;k=null;if(!b||ev.defaultPrevented||weit(e))return;let da=false;const h=()=>{da=true;};addEventListener('click',h,true);
+    setTimeout(()=>{removeEventListener('click',h,true);const o=document.elementFromPoint(x,y);if(da||e.defaultPrevented||!o||!b.contains(o)||b.disabled)return;   // o: liegt inzwischen etwas darüber, zählt der Tipp nicht mehr
+      nach=jetzt()+3000;o.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,detail:1,clientX:x,clientY:y}));},90);},O);
+  addEventListener('click',e=>{if(e.isTrusted&&jetzt()<nach){nach=0;e.stopImmediatePropagation();e.preventDefault();}},true);}
 
 /* Fenster (.modal): Beim Öffnen bekommt ein Knopf darin den Tastatur-Fokus (nie ein roter wie JA, LÖSCHEN), der Bildschirm dahinter ist so lange nicht erreichbar, beim Schließen geht der Fokus zurück */
 {const all=[...document.querySelectorAll('.modal')],behind=()=>document.querySelectorAll('.scr,#pauseBtn,#emoBtn,#swapBtn,#emoPanel');let top=null,from=null;
@@ -2320,7 +2333,7 @@ setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={renderer,gfx,openSettings,FR,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,podGot,get pd(){return pd;},get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={renderer,gfx,openSettings,FR,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},get fx(){return fx;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,podGot,get pd(){return pd;},get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

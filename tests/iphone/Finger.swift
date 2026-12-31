@@ -21,6 +21,7 @@ final class Finger: XCTestCase {
             switch teile[1] {
             case "starten": app.launch()
             case "tippen": punkt(0).tap()
+            case "druecken": punkt(0).press(forDuration: w[2])
             case "ziehen": punkt(0).press(forDuration: 0.05, thenDragTo: punkt(2), withVelocity: .fast, thenHoldForDuration: w[4])
             case "drehen": XCUIDevice.shared.orientation = teile[2] == "hoch" ? .portrait : .landscapeLeft; Thread.sleep(forTimeInterval: 1.5)
             case "weg": XCUIDevice.shared.press(.home)

@@ -1627,9 +1627,10 @@ class Renderer{
       if(p.plus){g.fillRect(p.x-p.size/2,p.y-1.5,p.size,3);g.fillRect(p.x-1.5,p.y-p.size/2,3,p.size);}
       else if(p.smoke){circ(g,p.x,p.y,p.size);g.fill();}else g.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}
     g.globalAlpha=1;g.textAlign='center';
-    for(const t of fx.texts){g.globalAlpha=clamp(t.life*2,0,1);const big=t.big,num=typeof t.txt==='number';
-      const base=big?28:num?(t.txt>=1000?24:20):22,sc=1+.55*t.pop*t.pop;
-      g.save();g.translate(t.x,t.y);g.scale(sc,sc);g.font=base+'px "Lilita One",system-ui';
+    for(const t of fx.texts){const big=t.big,num=typeof t.txt==='number',base=big?28:num?(t.txt>=1000?24:20):22,pop=1+.55*t.pop*t.pop,o=this.oben;
+      let a=clamp(t.life*2,0,1);if(o&&Math.abs(t.x-cam.x)*sc<o.w+String(t.txt).length*base*.27*sc)a*=clamp(((t.y-cam.y-base*.8)*sc+H/2-o.h+6)/16,0,1);   // vor der Anzeige oben verblassen, sonst sind beide unlesbar
+      if(a<=0)continue;g.globalAlpha=a;
+      g.save();g.translate(t.x,t.y);g.scale(pop,pop);g.font=base+'px "Lilita One",system-ui';
       g.lineWidth=5;g.strokeStyle='#000';g.strokeText(t.txt,0,0);g.fillStyle=t.color;g.fillText(t.txt,0,0);g.restore();}
     // Trefferrichtung: roter Bogen um die eigene Figur zeigt, woher der Schaden kam
     if(me&&me.alive)for(const h of fx.hurtDirs){g.globalAlpha=clamp(h.life*1.4,0,1)*.85;g.strokeStyle='#ff3b3b';g.lineWidth=7;g.lineCap='round';
@@ -2019,7 +2020,7 @@ class Renderer{
   bossBar(v,W,H,mmss,bTop,small,ui){
     const g=this.g,B=v.boss,u=B.u,pw=Math.min(small?380:470,W-2*((ui.leftW||58)+8)),x0=W/2-pw/2,w=pw-24,k=u.alive?clamp(u.hp/u.maxHp,0,1):0,stun=B.st==='stun';
     this.lag=this.lagV===v?Math.max(k,this.lag-.006-(this.lag-k)*.03):k;this.lagV=v;
-    g.fillStyle='rgba(10,8,30,.66)';rr(g,x0,8,pw,50,14);g.fill();
+    this.oben={w:pw/2,h:(ui.insetT||0)+60};g.fillStyle='rgba(10,8,30,.66)';rr(g,x0,8,pw,50,14);g.fill();
     this.hudText('König Groll',x0+13,28,pw<240?14:18,'#fff','left',4);this.hudText(mmss(v.timeLeft),x0+pw-13,28,pw<240?15:19,v.timeLeft<30?'#ff8a8a':'#ffe9a0','right',4);
     if(pw>300)this.hudText(Math.ceil(k*100)+' %',W/2+18,28,15,'#cfc6ff','center',3);
     const bx=x0+12,by=36;g.fillStyle='#000';rr(g,bx-2,by-2,w+4,17,7);g.fill();if(this.lag>k){g.fillStyle='#ffe9c9';rr(g,bx,by,w*this.lag,13,5);g.fill();}
@@ -2065,20 +2066,20 @@ class Renderer{
       const top=this.hudFit(ui.touch?'Rechter Daumen: passen oder schießen · Stern: Powerschuss':'Klick: passen oder aufs Tor schießen · Leertaste: Powerschuss',W/2,by,ui.touch?15:18,'#fff',4,ui.textW);
       this.hudText('Du hast den Ball!',W/2,top-(ui.touch?24:28),ui.touch?20:24,'#ffd23f','center',4);g.globalAlpha=1;}
     g.save();g.translate(0,it);
-    const panel=(w)=>{g.fillStyle='rgba(10,8,30,.6)';rr(g,W/2-w/2,8,w,48,14);g.fill();};
+    this.oben=null;const panel=(w,h=58)=>{this.oben={w:w/2,h:it+h};g.fillStyle='rgba(10,8,30,.6)';rr(g,W/2-w/2,8,w,48,14);g.fill();};   // oben: halbe Breite und Unterkante der Anzeige, dahinter verblassen Schriften (draw)
     const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
     if(v.mode==='training'){
       if(!ui.tut){const pw=Math.min(270,W-132),d=v.dps(),q=pw/4;panel(pw);   // Schaden pro Sekunde (letzte 3 s) und Bestwert mit diesem Brawler
         for(const[x,t,n,c]of[[-q,'Schaden / Sek.',d,'#fff'],[q,'Bestwert',v.bestDps,'#ffd23f']]){this.hudText(t,W/2+x,24,12,'#cfc6ff','center',3);this.hudText(String(n).replace(/\B(?=(\d{3})+$)/g,'.'),W/2+x,48,23,c);}}
     }else if(v.mode==='showdown'){
-      panel(190);const alive=v.units.filter(u=>u.alive).length;
+      panel(190,bTop>86?80:58);const alive=v.units.filter(u=>u.alive).length;
       skull(g,W/2-58,32,11);this.hudText(alive+' übrig',W/2+12,41,26,'#fff');
       const gs=v.gasStart-v.time,last=v.gasDur+AC.GAS.wait+gs;   // auf kleinen Handys erst nach dem LOS!-Banner, sonst überlappen sich beide
       if(bTop>86)this.hudText(gs>0?'Giftgas in '+Math.ceil(gs)+' s':gs>-v.gasDur?'Giftgas rückt vor!':last>0?'Letzter Kreis: noch '+Math.ceil(last)+' s':'Das Gas schließt sich!',W/2,76,17,gs>0?'#b9ffb9':gs>-v.gasDur?'#6dff6d':'#ffd23f');
     }else if(v.boss){this.bossBar(v,W,H,mmss,bTop,small,ui);
     }else{
       const pw=Math.min(300,W-132),nar=pw<260,ix=pw/2-(nar?18:30),sx=pw/2-(nar?33:62);   // Hochformat: schmaler, damit der Pause-Knopf frei bleibt
-      panel(pw);
+      panel(pw,v.mode==='zone'&&bTop>86?80:58);
       const s=v.score,isGems=v.mode==='gems';
       const isBall=v.mode==='ball',isZone=v.mode==='zone';
       const icon=(x,c)=>{if(isZone){g.fillStyle='rgba(0,0,0,.45)';circ(g,x,32,12);g.fill();g.strokeStyle='#000';g.lineWidth=8;circ(g,x,32,9);g.stroke();g.strokeStyle=c;g.lineWidth=5;g.stroke();}

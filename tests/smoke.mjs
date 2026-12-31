@@ -25,6 +25,19 @@ try {
     await pg.screenshot({ path: `test-output/${mode}${th === 'meadow' ? '-wiese' : ''}.png` });
     console.log('Offline', mode, th, 'ok');
   }
+  // Schriften über den Figuren (SUPER!, Name des Tricks, Schaden) stehen nie hinter der Anzeige oben: Mit und ohne Schrift sieht sie gleich aus, etwas tiefer ist die Schrift da
+  for (const [b, h] of [[1280, 720], [667, 375], [390, 844]]) { await pg.setViewportSize({ width: b, height: h }); await pg.waitForTimeout(150);
+    for (const mode of ['showdown', 'gems', 'bounty', 'ball', 'zone', 'boss']) {
+      const r = await pg.evaluate(m => { __ac.setP({ mode: m, sel: 'nova', world: 'meadow' }); __ac.startOffline(); __ac.step(60 * 6); const takt = AC.figTakt; AC.figTakt = () => takt(100); for (let i = 0; i < 70; i++) __ac.step(0);   // erst alles zur Ruhe kommen lassen (Figuren fertig malen, Büsche, Lebensbalken vom Boss)
+        const { renderer: R, cam, fx } = __ac, o = R.oben, d = R.dpr, W = innerWidth, alt = fx.texts; if (!o) return { ohne: 1 };
+        const bild = () => R.g.getImageData(Math.round((W / 2 - o.w) * d), 0, Math.round(o.w * 2 * d), Math.round((o.h + 70) * d)), zahl = (a, b, y0, y1) => { let n = 0; for (let i = Math.round(y0 * d) * a.width * 4; i < Math.round(y1 * d) * a.width * 4; i += 4) if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 60) n++; return n; };
+        const einmal = (y, txt) => { fx.texts = []; __ac.step(0); const leer = bild(); fx.texts = [{ x: cam.x, y: cam.y + (y - innerHeight / 2) / cam.scale, dx: 0, txt, color: '#3ff', life: 1, big: false, age: .5, pop: 0 }]; __ac.step(0); const y1 = y > o.h; return zahl(leer, bild(), y1 ? o.h : 0, y1 ? o.h + 70 : o.h); };
+        const bei = (y, txt) => Math.min(einmal(y, txt), einmal(y, txt), einmal(y, txt));   // das kleinste von dreien: Zwischendurch bewegt sich auch einmal etwas anderes, zum Beispiel der Lebensbalken vom Boss
+        const probe = () => ({ weg: [20, 34, 48, o.h].flatMap(y => [bei(y, 'STERNSCHNUPPE!'), bei(y, 1234)]), da: bei(o.h + 48, 'STERNSCHNUPPE!') }), aus = probe();
+        if (m === 'zone') { Object.defineProperty(R, 'oben', { get: () => null, set() {}, configurable: true }); aus.frueher = probe().weg; delete R.oben; }   // Gegenprobe: ohne das Verblassen muss die Prüfung anschlagen
+        fx.texts = alt; AC.figTakt = takt; return aus; }, mode);
+      if (process.env.LOG) console.log(b, h, mode, JSON.stringify(r)); if (r.ohne || r.weg.some(n => n > 20) || r.da < 300 || r.frueher && r.frueher.some(n => n < 40)) throw new Error(`${b}×${h} ${mode}: Schrift hinter der Anzeige oben ${JSON.stringify(r)}`); } }
+  console.log('Schriften bleiben aus der Anzeige oben heraus: ok'); await pg.setViewportSize({ width: 1280, height: 720 });
   const multi = async mode => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 640 } });
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, mode + ' host'); watch(B, mode + ' gast');

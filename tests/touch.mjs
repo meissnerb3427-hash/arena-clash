@@ -65,5 +65,31 @@ const run = async dev => {
   ok('Keine Fehler im Browser', !errs.length, errs.join(' | '));
   await ctx.close();
 };
-try { await Promise.all([run('iPhone 13'), run('iPhone SE'), run('iPhone SE landscape'), run('Pixel 7 landscape')]); } finally { await browser.close(); srv.close(); }
+/* Knöpfe in den Menüs: Ein Tipp löst genau einmal aus, auch wenn das Gerät keinen Klick schickt (langer Druck, überlastet) oder ihn erst später nachreicht */
+const knoepfe = async () => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7 landscape'], defaultBrowserType: undefined }), pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const ok = (n, c, x = '') => { console.log((c ? 'OK    ' : 'FEHLER'), 'Knöpfe'.padEnd(20), n, x); if (!c) fail++; };
+  await pg.addInitScript(() => { localStorage.setItem('arenaclash2_profile', JSON.stringify({ name: 'Du', trophies: 0, own: {}, sel: 'funke', mode: 'bounty', special: 0, seen: { tut: 1 }, settings: { lvl: 1, sound: 0, music: 0 } }));
+    addEventListener('click', e => { if (window.__ohne && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });   // __ohne: So sieht es aus, wenn das Handy keinen Klick schickt
+  await pg.goto(`http://localhost:${PORT}/index.html`); await pg.waitForFunction(() => window.__ac); const cdp = await ctx.newCDPSession(pg), warte = ms => pg.waitForTimeout(ms), send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 0 }] : [] });
+  await pg.evaluate(() => { for (const id of ['setBtn', 'pauseBtn']) { const b = document.getElementById(id); b.__n = 0; } const b = document.getElementById('setBtn'), f = b.onclick; b.onclick = e => { b.__n++; f.call(b, e); }; });
+  /* Einmal drücken: wie lange, ob ein Klick vom Gerät kommt, was zwischendurch passiert. Liefert, wie oft der Knopf ausgelöst hat */
+  const druck = async ({ ms = 40, ohne = false, weg = 0, mitten = null, danach = null }) => {
+    const p = await pg.evaluate(o => { __ohne = o; document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); const b = document.getElementById('setBtn'); b.disabled = false; b.__n = 0; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, ohne); await warte(200);
+    await send('touchStart', p); if (weg) await send('touchMove', [p[0] + weg, p[1]]); if (mitten) await pg.evaluate(mitten); await warte(ms); await send('touchEnd'); await warte(250); if (danach) await danach(p); await warte(150); return pg.evaluate(() => document.getElementById('setBtn').__n); };
+  const maus = async p => { await pg.evaluate(() => { __ohne = false; }); for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', clickCount: 1 }); };
+  for (const [n, soll, o] of [['kurzer Tipp', 1, {}], ['langer Druck', 1, { ms: 900 }], ['kurzer Tipp ohne Klick vom Gerät', 1, { ohne: true }], ['langer Druck ohne Klick vom Gerät', 1, { ms: 900, ohne: true }], ['Klick kommt viel zu spät', 1, { ohne: true, danach: maus }],
+    ['Finger rutscht vom Knopf', 0, { ohne: true, weg: 45 }], ['Knopf ist gesperrt', 0, { ohne: true, mitten: () => { document.getElementById('setBtn').disabled = true; } }], ['inzwischen liegt ein Fenster darüber', 0, { ohne: true, mitten: () => { document.getElementById('confirm').classList.add('on'); } }],
+    ['Liste rollt noch, der Tipp hält sie nur an', 0, { ohne: true, mitten: null, rollt: 1 }]]) {
+    if (o.rollt) { await pg.evaluate(() => { window.__r = setInterval(() => document.getElementById('home').dispatchEvent(new Event('scroll')), 30); }); await warte(100); }
+    const n1 = await druck(o); if (o.rollt) await pg.evaluate(() => clearInterval(window.__r)); ok(`${n}: löst ${soll ? 'einmal' : 'nicht'} aus`, n1 === soll, n1 === soll ? '' : n1 + '×'); }
+  /* Langer Druck: Das eigene Menü des Handys bleibt bei Knöpfen zu, in Eingabefeldern (Einfügen) geht es auf */
+  const menue = async sel => { const p = await pg.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await send('touchStart', p); const zu = await pg.evaluate(s => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector(s).dispatchEvent(e); return e.defaultPrevented; }, sel); await send('touchEnd'); await warte(300); return zu; };
+  const zu = f => pg.evaluate(f => { __ohne = false; document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); if (f) __ac.show(f, false); }, f).then(() => warte(300));
+  await zu(); ok('Menü des Handys: bei Knöpfen zu', await menue('#setBtn')); await zu('friends'); ok('Menü des Handys: im Namensfeld offen', !(await menue('#fName'))); await zu('home');
+  /* Knöpfe über dem Spielfeld lösen schon beim Berühren aus, also nicht noch einmal beim Loslassen */
+  await pg.evaluate(() => { document.activeElement.blur(); __ac.startOffline(); __ac.step(200); __ohne = true; }); await warte(200); const q = await pg.evaluate(() => { const r = document.getElementById('pauseBtn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await send('touchStart', q); await warte(700); await send('touchEnd'); await warte(400); ok('Pause-Knopf lang gedrückt: Pause geht auf und bleibt offen', await pg.evaluate(() => document.getElementById('pause').classList.contains('on') && __ac.S.paused)); ok('Keine Fehler im Browser', !errs.length, errs.join(' | ')); await ctx.close();
+};
+try { await Promise.all([knoepfe(), run('iPhone 13'), run('iPhone SE'), run('iPhone SE landscape'), run('Pixel 7 landscape')]); } finally { await browser.close(); srv.close(); }
 if (fail) { console.error(fail + ' Fehler'); process.exit(1); } console.log('Alle Touch-Prüfungen ok');
