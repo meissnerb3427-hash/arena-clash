@@ -128,8 +128,8 @@ function animPortrait(cv,type,t,o={}){
   AC.drawBrawler(g,type,ang,0,{t,skin:o.skin,mv:0,atk:jump>.25&&!o.sad?1:0,sad:o.sad,noBlink:o.locked});
   g.restore();if(o.locked){dunkler(g);g.globalCompositeOperation='destination-over';schatten(1);g.setTransform(1,0,0,1,0,0);glow();g.globalCompositeOperation='source-over';}   // Schatten und Schein liegen darunter und bleiben, wie sie sind
 }
-function drawShowcase(dt){
-  showT+=dt;menuT+=dt;if(demoOn()){demoTick(dt);return;}   // hinter einem Fenster mit Vorschau steht alles still
+function drawShowcase(dt){   // dt = echte Zeit bis zu 0,25 s: Menüs laufen auf langsamen Handys mit weniger Bildern, aber nicht in Zeitlupe (die Truhe brauchte dort 10 statt 4 s)
+  showT+=dt;menuT+=dt;if(demoOn()){demoTick(Math.min(.05,dt));return;}   // hinter einem Fenster mit Vorschau steht alles still
   if(screen==='home'){const cv=$('show');if(cv)animPortrait(cv,P.sel,showT,{ring:1,skin:mySkin(P.sel),win:menuT<nyCheer});if(SEASON==='xmas')drawSky(dt);}
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
   else if(screen==='maps'||screen==='lobby')mapStep();
@@ -1887,7 +1887,7 @@ function perfWatch(ft){
 function loop(t){
   const ft=Math.max(0,(t-last)/1000),dt=Math.min(.05,ft);last=frameT=t;clock+=dt;perfWatch(ft);
   if(S){stepGame(dt);if(S)drawGame(clock);if(S&&isOn('done'))animPortrait($('doneCv'),S.me.type,clock,{win:1,skin:S.me.skin});}
-  else{if(renderer.gl)renderer.gl.cv.style.display='none';const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(dt);}
+  else{if(renderer.gl)renderer.gl.cv.style.display='none';const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(Math.min(.25,ft));}
   newYearTick(dt);requestAnimationFrame(loop);
 }
 /* ================= Teilen, Einladen, Installieren ================= */
