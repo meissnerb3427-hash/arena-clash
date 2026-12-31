@@ -1327,10 +1327,26 @@ const AIM={
 };
 AC.AIM=AIM;
 
+/* Was in der 3D-Welt leuchtet: Farbe, Stärke, Reichweite */
+const SCHEIN={pellet:['#ffc93a',.55],mini:['#ff9a2e',.6],turret:['#4fd0ff',.8],snipe:['#b49cff',1],bolt:['#8f6cff',1.7,120],thorn:['#6fe06f',.35],volt:['#ffe93a',1.6,110],flame:['#ff6a1a',1.2,90],ice:['#7fd2ff',.8],shuriken:['#cfe0ff',.35],rocket:['#ff9a3a',1.2,100],wisp:['#3fe6ff',1.4,100],gum:['#ff5fb4',.6],megagum:['#ff4fae',1.1,130],shieldwave:['#ffc22e',1.3,110],shard:['#b04cff',1.4,95],card:['#ff8fa8',.5],spook:['#a88cff',1.2,100],boomer:['#ffcf7a',.5],bubble:['#b45cff',.8],needle:['#b8ff7a',.4],puffer:['#ffc22e',.4],hook:['#dfe8ff',.25]},
+  ZSCHEIN={heal:['#3dff6e',.7],lava:['#ff5a14',1.5],trail:['#ff6a1a',1.3],tornado:['#cfe4ff',.35],thorns:['#a8ff5a',.25],orbit:['#ffd27a',.3],storm:['#9fe0ff',.6]},
+  KAKTUS=[[-11,-6,10,31],[10,-9,9.5,27],[0,8,11,34],[-14,13,7,20],[15,11,7.5,22]],LK={},licht=c=>LK[c]||(LK[c]=AC.Shapes.lin(c));   // KAKTUS: Säulen der Kaktuswand (shapes.js)
+/* Umriss eines Quaders, so wie ihn die 3D-Welt zeigt: Grundfläche und angehobene Oberseite, außen herum gezeichnet */
+function block(g,x0,y0,x1,y1,h,cam){
+  const L=AC.GL.lift,p=[[x0,y0],[x1,y0],[x0,y1],[x1,y1],L(x0,y0,h,cam),L(x1,y0,h,cam),L(x0,y1,h,cam),L(x1,y1,h,cam)].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),o=[];
+  const go=q=>{while(o.length>n+1&&(o[o.length-1][0]-o[o.length-2][0])*(q[1]-o[o.length-2][1])-(o[o.length-1][1]-o[o.length-2][1])*(q[0]-o[o.length-2][0])<=0)o.pop();o.push(q);};
+  let n=0;for(const q of p)go(q);o.pop();n=o.length;for(let i=7;i>=0;i--)go(p[i]);o.pop();o.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();}
+/* … und einer Säule */
+function pipe(g,x,y,r,r1,h,cam){const[a,b]=AC.GL.lift(x,y,h,cam);g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI);g.arc(a,b,r1,Math.PI,TAU);g.closePath();}
+
 class Renderer{
-  constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.ground=null;this.mini=null;this.bushes=[];}
+  constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.ground=null;this.mini=null;this.bushes=[];this.gl=null;this.is3d=false;this._low=0;}   // gl: 3D-Welt darunter (gl.js), setzt main.js
   setMap(v){
     this.v=v;this.lvOn=v.units.some(u=>u.lv>1);const th=this.th=THEMES[v.theme]||THEMES.meadow;
+    this.is3d=!!(this.gl&&this.gl.ok&&this.gl.on);if(this.gl)this.gl.cv.style.display=this.is3d?'block':'none';
+    if(this.is3d){   // Den Boden zeichnet gl.js, hier entstehen nur die Linien, die darauf liegen
+      const at=(x,y)=>x>=0&&y>=0&&x<v.MW&&y<v.MH?v.map[y*v.MW+x]:-1,on=v.mode!=='showdown'||v.sp&&v.sp.k==='wind',c=on?mkCanvas(v.MW*T,v.MH*T):null;
+      if(on){const g=c.getContext('2d');paintWind(g,at,v.MW,v.MH);this.lines(g);}this.ground=null;this.gl.setMap(v,c);this.buildMini();return;}
     this.outside=this.g.createPattern(outsideSprite(th),'repeat');
     this.wall=wallSprite(th);this.box=boxSprite();this.cactus=this.cactus||cactusSprite();this.keg=this.keg||kegSprite();this.bushes=[0,1,2].map(i=>bushSprite(th,17+i*31));
     const W=v.MW*T,H=v.MH*T,c=this.ground=mkCanvas(W,H),g=c.getContext('2d');
@@ -1347,6 +1363,11 @@ class Renderer{
   floor(){
     const v=this.v,g=this.ground.getContext('2d'),W=v.MW*T,H=v.MH*T;if(this.raw)g.drawImage(this.raw,0,0);
     {const at=(x,y)=>x>=0&&y>=0&&x<v.MW&&y<v.MH?v.map[y*v.MW+x]:-1;paintIce(g,v.ru&&v.ru.ice?(x,y)=>[2,3,-1].includes(at(x,y))?-1:TI.ice:at,v.MW,v.MH);paintWind(g,at,v.MW,v.MH);}   // Eisbahn: auch unter Mauern und Kisten, falls sie jemand wegsprengt
+    this.lines(g);
+  }
+  /* Linien des Modus */
+  lines(g){
+    const v=this.v,W=v.MW*T,H=v.MH*T;
     // Minenbereich (Edelsteinjagd): leichter Lila-Schimmer mit gestricheltem Rand, damit er nicht wie ein Schatten aussieht
     if(v.mode==='gems'){const cx=W/2,cy=H/2;circ(g,cx,cy,T*2.4);g.fillStyle='rgba(150,80,230,.12)';g.fill();
       g.strokeStyle='rgba(190,130,255,.6)';g.lineWidth=4;g.setLineDash([16,11]);g.stroke();g.setLineDash([]);}
@@ -1385,6 +1406,8 @@ class Renderer{
         for(let i=0;i<n*.05;i++)pebble(rnd()*W,rnd()*H,3+rnd()*4,'#3d302d');break;
     }
   }
+  /* Felder haben sich geändert (Kiste kaputt, Kaktus gewachsen …) */
+  tiles(){this.buildMini();if(this.is3d&&this.gl.ok)this.gl.tiles();}
   buildMini(){
     const v=this.v,c=this.mini=this.mini&&this.mini.width===v.MW*3?this.mini:mkCanvas(v.MW*3,v.MH*3),g=c.getContext('2d');
     const th=this.th,cols=[th.mini,th.wallSide,th.bush2,th.water,'#a86a30','#2f8a3a','#8fdcee','#d3301f',th.mini,th.mini,'#dfe6b8','#dfe6b8','#dfe6b8','#dfe6b8'];
@@ -1395,16 +1418,17 @@ class Renderer{
 
   draw(v,me,fx,cam,aim,time){
     const g=this.g,W=this.cv.width/this.dpr,H=this.cv.height/this.dpr,sc=cam.scale;
-    const so=fx.shakeOffset(),sx=so.x,sy=so.y;
+    if(this.is3d!==!!(this.gl&&this.gl.ok&&this.gl.on))this.setMap(v);   // Grafikkarte weg oder wieder da
+    const so=fx.shakeOffset(),sx=so.x,sy=so.y,gl=this.is3d?this.gl:null,vis=v.units.filter(u=>u.alive&&(!me||v.visibleTo(u,me)));
     g.setTransform(this.dpr,0,0,this.dpr,0,0);
-    g.fillStyle=this.th.edge;g.fillRect(0,0,W,H);
+    if(gl)g.clearRect(0,0,W,H);else{g.fillStyle=this.th.edge;g.fillRect(0,0,W,H);}
     g.save();g.translate(W/2+sx,H/2+sy);g.scale(sc,sc);g.translate(-cam.x,-cam.y);
-    if(this.outside){g.fillStyle=this.outside;g.fillRect(cam.x-W/2/sc-T,cam.y-H/2/sc-T,W/sc+2*T,H/sc+2*T);}
+    if(!gl&&this.outside){g.fillStyle=this.outside;g.fillRect(cam.x-W/2/sc-T,cam.y-H/2/sc-T,W/sc+2*T,H/sc+2*T);}
     const vx0=Math.max(0,Math.floor((cam.x-W/2/sc)/T)-1),vx1=Math.min(v.MW-1,Math.ceil((cam.x+W/2/sc)/T)+1);
     const vy0=Math.max(0,Math.floor((cam.y-H/2/sc)/T)-1),vy1=Math.min(v.MH-1,Math.ceil((cam.y+H/2/sc)/T)+2);
     // Boden
     const gx=vx0*T,gy=vy0*T,gw=(vx1-vx0+1)*T,gh=(vy1-vy0+1)*T;
-    g.drawImage(this.ground,gx,gy,gw,gh,gx,gy,gw,gh);
+    if(!gl)g.drawImage(this.ground,gx,gy,gw,gh,gx,gy,gw,gh);
     for(const m of fx.marks){const k=clamp(m.life/2,0,1);g.globalAlpha=.42*k;g.fillStyle='#1c1210';ell(g,m.x,m.y,m.r,m.r*.8);g.fill();g.globalAlpha=.3*k;ell(g,m.x,m.y,m.r*.6,m.r*.46);g.fill();}g.globalAlpha=1;
     // Wer mit einem Sprungpilz fliegt, ist z Punkte über dem Boden (nur Grafik, dieselbe Uhr wie die Simulation)
     for(const u of v.units){if(!u.air||!u.alive||u.dig){u._air=u._z=0;continue;}if(!u._air)u._air=v.time;const k=clamp((v.time-u._air)/SPX.jump.dur,0,1);u._z=4*SPX.jump.h*k*(1-k);}
@@ -1415,8 +1439,9 @@ class Renderer{
       rr(g,6*T,y-T*.5,9*T,T*2,20);g.globalAlpha=.13;g.fillStyle=col;g.fill();
       g.globalAlpha=.7;g.strokeStyle=col;g.lineWidth=4;g.setLineDash([18,12]);g.stroke();g.setLineDash([]);g.globalAlpha=1;}}
     // Wasser
-    for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){if(v.map[y*v.MW+x]!==3)continue;const px=x*T,py=y*T;
-      const th=this.th;g.fillStyle=th.water;g.fillRect(px,py,T,T);
+    for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){if(v.map[y*v.MW+x]!==3)continue;const px=x*T,py=y*T,th=this.th;
+      if(gl){if(th.lava&&Math.random()<.012)fx.add({x:px+Math.random()*T,y:py+Math.random()*T,vx:0,vy:-50,life:.6,max:.6,color:Math.random()<.5?'#ffb02e':'#ff5a2f',size:4});continue;}
+      g.fillStyle=th.water;g.fillRect(px,py,T,T);
       if(th.lava){g.fillStyle=`rgba(255,200,70,${.25+.2*Math.sin(time*3+x*1.7+y)})`;circ(g,px+T/2+Math.sin(x*3.1+y)*8,py+T/2+Math.cos(x+y*2.3)*8,11);g.fill();
         if(Math.random()<.012)this._fx&&this._fx.add({x:px+Math.random()*T,y:py+Math.random()*T,vx:0,vy:-50,life:.6,max:.6,color:Math.random()<.5?'#ffb02e':'#ff5a2f',size:4});}
       g.strokeStyle=th.wave;g.lineWidth=2;g.beginPath();
@@ -1491,11 +1516,12 @@ class Renderer{
     // Zielhilfe
     if(aim&&me&&me.alive)this.drawAim(g,me,aim);
     // Reihenweise: Wände, Kisten, Figuren, Türme
-    const vis=v.units.filter(u=>u.alive&&(!me||v.visibleTo(u,me)));for(const u of vis)if(u.dig)this.drawMound(g,u,me,time,fx);   // unter der Erde: Die Mauern liegen darüber
+    if(gl)this.world3d(gl,v,me,fx,cam,sx,sy,time,W,H,vis);for(const u of vis)if(u.dig)this.drawMound(g,u,me,time,fx);   // unter der Erde: Die Mauern liegen darüber
     const rows=new Map();for(const u of vis){const r=Math.floor(u.y/T);if(!rows.has(r))rows.set(r,[]);rows.get(r).push(u);}
     const trows=new Map();for(const t of v.turrets){const r=Math.floor(t.y/T);if(!trows.has(r))trows.set(r,[]);trows.get(r).push(t);}
     for(let y=vy0;y<=vy1+1;y++){
-      if(y<=vy1)for(let x=vx0;x<=vx1;x++){const t=v.map[y*v.MW+x],px=x*T,py=y*T;
+      if(gl&&y<=vy1)this.cut(g,v,y,vx0,vx1,cam,time,fx);
+      else if(y<=vy1)for(let x=vx0;x<=vx1;x++){const t=v.map[y*v.MW+x],px=x*T,py=y*T;
         if(t===1){g.fillStyle='rgba(0,0,0,.16)';g.fillRect(px+6,py+8,T,T);g.drawImage(this.wall,px,py-14);}
         else if(t===4){g.fillStyle='rgba(0,0,0,.2)';g.fillRect(px+6,py+8,T-6,T-6);g.drawImage(this.box,px,py-9);
           const hp=v.boxHp?v.boxHp.get(y*v.MW+x):3200;if(hp<3200){g.fillStyle='#000';g.fillRect(px+6,py-16,T-12,6);g.fillStyle='#ffb02e';g.fillRect(px+7,py-15,(T-14)*hp/3200,4);}}
@@ -1505,8 +1531,12 @@ class Renderer{
           if(Math.sin(time*(26+40*k))>0){g.globalCompositeOperation='lighter';g.globalAlpha=.45;g.drawImage(this.keg,-T/2,-T-12);g.globalCompositeOperation='source-over';g.globalAlpha=1;}
           g.fillStyle='#fff3a0';star(g,9,-T-6,7+Math.random()*5);g.fill();g.restore();if(Math.random()<.6)fx.add({x:px+T/2+9,y:py-12,vx:(Math.random()-.5)*140,vy:-60-Math.random()*70,life:.3,max:.3,color:Math.random()<.5?'#ffd25a':'#ff8a2f',size:4});}}
       const ts=trows.get(y);if(ts)for(const t of ts)this.drawTurret(g,t,me,time);
-      const us=rows.get(y);if(us){us.sort((a,b)=>a.y-b.y);for(const u of us)if(!u.air)this.drawUnit(g,u,me,time);}
+      const us=rows.get(y);if(us){us.sort((a,b)=>a.y-b.y);for(const u of us)if(!u.air){if(gl)this.mirror(g,u,v,time);this.drawUnit(g,u,me,time);if(gl&&u.inBush)this.cutBush(g,gl.busch.filter(b=>Math.abs(b.x-u.x)<64&&Math.abs(b.y-u.y)<70),cam,u);}}
     }
+    // Büsche (über den Figuren, unter den Geschossen: Kugeln soll man immer sehen). In der 3D-Welt macht das cut
+    if(!gl)for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){if(v.map[y*v.MW+x]!==2)continue;const px=x*T,py=y*T;
+      g.globalAlpha=Math.min(.97,this.bushAlpha(px+T/2,py+T/2,v,me,vis));g.drawImage(this.bushes[(x*7+y*13)%3],px-BUSH_X,py-BUSH_Y);}
+    g.globalAlpha=1;
     // Wirbelschlag: drei kreisende Schwünge um die Figur
     for(const sp of fx.spins){
       if(sp.net){const k=1-sp.life/sp.max,q=1-(1-Math.min(1,k*2.4))**3;g.save();g.globalAlpha=clamp((1-k)*2.2,0,1);g.translate(sp.x,sp.y);g.rotate(.2-k*.2);mesh(g,sp.r*q,'rgba(20,40,60,.55)',5.5);mesh(g,sp.r*q,'#f2fbff',2.4);for(let i=0;i<8;i++){const a=i/8*TAU;circ(g,Math.cos(a)*sp.r*q,Math.sin(a)*sp.r*q,5);g.fillStyle='#ffcf33';g.fill();g.strokeStyle='#5a3a00';g.lineWidth=2;g.stroke();}g.restore();continue;}   // Fischernetz
@@ -1540,14 +1570,6 @@ class Renderer{
       else if(l.kind==='lava'){g.fillStyle='#ff5a2f';g.shadowColor='#ffb02e';g.shadowBlur=12;circ(g,x,y,11);g.fill();g.shadowBlur=0;g.fillStyle='#ffe04a';circ(g,x-3,y-3,4);g.fill();}
       else{const r=l.kind==='mega'?17:10;g.fillStyle='#1e1e22';circ(g,x,y,r);g.fill();g.fillStyle='rgba(255,255,255,.3)';circ(g,x-r*.35,y-r*.35,r*.35);g.fill();
         g.fillStyle=blink(time,30)?'#ffcc33':'#ff5a2f';circ(g,x+r*.4,y-r-2,4);g.fill();}}
-    // Büsche (über den Figuren)
-    const meBush=me&&me.alive&&me.inBush,bo=v.boss&&v.boss.u.alive?v.boss.u:null;
-    for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){if(v.map[y*v.MW+x]!==2)continue;const px=x*T,py=y*T;
-      let a=.97;if(me&&me.alive&&dist(px+T/2,py+T/2,me.x,me.y)<(meBush?170:70))a=.42;
-      else if(bo&&dist(px+T/2,py+T/2-14,bo.x,bo.y)<bo.r+38)a=.5;   // der Boss ist größer als jeder Busch
-      else if(v.teams&&me)for(const u of vis)if(u.team===me.team&&u.inBush&&dist(px+T/2,py+T/2,u.x,u.y)<90){a=.6;break;}
-      g.globalAlpha=a;g.drawImage(this.bushes[(x*7+y*13)%3],px-BUSH_X,py-BUSH_Y);}
-    g.globalAlpha=1;
     for(const u of vis)if(u.air&&!u.dig)this.drawUnit(g,u,me,time);   // Fliegende sind über Mauern und Büschen
     for(const z of v.zones)if(z.kind==='orbit'){const al=Math.min(1,z.f*6),R=z.r*.86;g.globalAlpha=al;   // Bumerang-Kreis von Kiwi
       for(let i=0;i<3;i++){const q=time*(AC.soft?5:7.5)+i*TAU/3;g.lineCap='round';g.strokeStyle='rgba(255,226,160,.5)';g.lineWidth=8;g.beginPath();g.arc(z.x,z.y,R,q-.8,q-.2);g.stroke();g.save();g.translate(z.x+Math.cos(q)*R,z.y+Math.sin(q)*R);g.rotate(time*(AC.soft?9:17));g.scale(1.3,1.3);boomerang(g,me&&z.team===me.team?'#1c3f86':COL.enemyEdge);g.restore();}g.globalAlpha=1;}
@@ -1564,9 +1586,9 @@ class Renderer{
     for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);}
     // Gas
     if(v.mode==='showdown'){const s=v.safeHalf(),c=v.MW*T/2;
-      if(s<c-1){g.fillStyle='rgba(70,215,90,.42)';g.beginPath();g.rect(-600,-600,v.MW*T+1200,v.MH*T+1200);g.rect(c-s,c-s,2*s,2*s);g.fill('evenodd');
+      if(s<c-1){g.fillStyle=gl?'rgba(60,210,90,.2)':'rgba(70,215,90,.42)';g.beginPath();g.rect(-600,-600,v.MW*T+1200,v.MH*T+1200);g.rect(c-s,c-s,2*s,2*s);g.fill('evenodd');
         g.strokeStyle='rgba(170,255,170,.9)';g.lineWidth=4;g.strokeRect(c-s,c-s,2*s,2*s);
-        for(let i=0;i<46;i++){const a=i*2.39+time*.15,r=s+30+((i*53)%260);const x=c+Math.cos(a)*r*1.15,y=c+Math.sin(a)*r*1.15;
+        if(!gl)for(let i=0;i<46;i++){const a=i*2.39+time*.15,r=s+30+((i*53)%260);const x=c+Math.cos(a)*r*1.15,y=c+Math.sin(a)*r*1.15;
           if(Math.abs(x-c)>s||Math.abs(y-c)>s){g.fillStyle='rgba(140,255,140,.16)';circ(g,x,y,26+(i%5)*7);g.fill();}}}}
     // Effekte
     for(const f of fx.flashes){g.fillStyle=`rgba(255,240,180,${f.life/.07*(AC.soft?.35:1)})`;circ(g,f.x,f.y,f.r);g.fill();}
@@ -1588,6 +1610,66 @@ class Renderer{
     g.globalAlpha=1;
     g.restore();
     if(fx.gateT>0){g.globalAlpha=fx.gateT/.3*(AC.soft?.1:.27);g.fillStyle='#ffd6f4';g.fillRect(0,0,W,H);g.globalAlpha=1;}   // Mondtor: kurzer Schimmer
+  }
+
+  /* Wie dicht ein Busch gezeichnet wird: Wo man selbst, ein Mitspieler oder der Boss steht, kann man hindurchsehen */
+  bushAlpha(x,y,v,me,vis){
+    if(me&&me.alive&&dist(x,y,me.x,me.y)<(me.inBush?170:70))return .42;
+    const bo=v.boss&&v.boss.u.alive?v.boss.u:null;if(bo&&dist(x,y-14,bo.x,bo.y)<bo.r+38)return .5;   // der Boss ist größer als jeder Busch
+    if(v.teams&&me)for(const u of vis)if(u.team===me.team&&u.inBush&&dist(x,y,u.x,u.y)<90)return .6;
+    return 1;}
+
+  /* ---------- 3D-Welt (gl.js) ----------
+     Sie liegt auf einer eigenen Fläche unter dieser hier. Alles, was sie beleuchten oder bewegen soll, bekommt sie von hier: Lichter, Schatten der Figuren, Gas, wie durchsichtig die Büsche sind */
+  world3d(gl,v,me,fx,cam,sx,sy,time,W,H,vis){
+    const L=[],add=(x,y,z,r,c,k,kern)=>{const q=licht(c);L.push([x,y,z,r,q[0]*k,q[1]*k,q[2]*k,kern]);},so=AC.soft?.5:1;
+    for(const b of v.bullets){const s=SCHEIN[b.style];if(s)add(b.x,b.y,12,s[2]||78,s[0],s[1],(s[2]||78)*.42);}
+    for(const l of v.lobs){const c=l.kind==='lava'||l.kind==='ember'||l.kind==='rocket'?'#ff7a1f':l.kind==='seed'?'#5dff80':l.kind==='hat'?'#c46cff':'';if(c)add(l.x0+(l.x1-l.x0)*l.k,l.y0+(l.y1-l.y0)*l.k,20,95,c,1.1,34);}
+    for(const f of fx.flashes)add(f.x,f.y,14,f.r*3.4,'#ffc46a',2.4*clamp(f.life/.07,0,1)*so,f.r*1.5);
+    for(const z of fx.zaps)add((z.x1+z.x2)/2,(z.y1+z.y2)/2,16,130,'#ffee66',1.6*clamp(z.life*4,0,1)*so,50);
+    for(const z of v.zones){const s=ZSCHEIN[z.kind];if(s)add(z.x,z.y,8,z.r*1.5,s[0],s[1]*Math.min(1,z.f*4),0);}
+    for(const p of v.pickups)add(p.x,p.y,10,64,p.kind==='gem'?'#a04cff':p.kind==='heal'?'#ff4f86':'#3dff6e',.75+.2*Math.sin(time*5+p.y*.1),30);
+    if(v.sp&&v.sp.k==='gate')v.sp.list.forEach((p,i)=>{const o=v.spotOpen(i);add(p.x,p.y,14,110,GATEC[p.c][0],o?1.1:.3,o?46:0);});
+    if(v.sp&&v.sp.k==='jump')for(const p of v.sp.list)add(p.x,p.y,10,60,PADC,.35,0);
+    for(const f of fx.fuses)if(f.life>0)add(f.x+6,f.y-6,30,120,'#ff8a2f',1+.5*Math.sin(time*37)*so,30);
+    if(v.hold&&v.hold.own>=0)add(v.hold.x,v.hold.y,6,v.hold.r*1.35,me&&v.hold.own!==me.team?COL.enemy:COL.ally,.55,0);
+    if(v.mode==='gems')add(v.MW*T/2,v.MH*T/2,8,130,'#8a3cff',.8+.15*Math.sin(time*2),44);
+    const feet=[],push=[];for(const u of vis){if(u.dig)continue;const q=(u.r||20)/20*(u._sz||1);feet.push([u.x,u.y+12,30*q]);if(!u.air)push.push([u.x,u.y+4,2300*q,.95]);if(u.burning)add(u.x,u.y,16,90,'#ff7a1f',.9,0);}
+    for(const t of v.turrets)feet.push([t.x,t.y+10,28]);if(v.ball)feet.push([v.ball.x,v.ball.y+6,17]);
+    if(me)push.sort((a,b)=>dist(a[0],a[1],me.x,me.y)-dist(b[0],b[1],me.x,me.y));
+    const k=me&&me.maxHp?me.hp/me.maxHp:1,low=!me?0:!me.alive?(v.teams?.55:0):k<.3?(.3-k)/.3*.8:0;this._low+=(low-this._low)*.07;
+    const h=v.mode==='showdown'?v.safeHalf():1e9,c=v.MW*T/2;
+    gl.frame({W,H,dpr:this.dpr>1?this.dpr:Math.min(2,window.devicePixelRatio||1),cam,sx,sy,time,lights:L,feet,push,gas:h<c-1?[c,c,h]:null,low:this._low,fade:b=>this.bushAlpha(b.x,b.y,v,me,vis)});
+  }
+  /* Was in der 3D-Welt weiter vorn steht als das bisher Gezeichnete, wird an seinem Umriss herausgeschnitten: Mauern, Kisten, Fässer, Kakteen und Büsche einer Reihe */
+  cut(g,v,y,x0,x1,cam,time,fx){
+    const m=v.map,MW=v.MW,gl=this.gl;g.save();g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.beginPath();let n=0;
+    for(let x=x0;x<=x1;x++){const t=m[y*MW+x],px=x*T,py=y*T;
+      if(t===1){let e=x;while(e<x1&&m[y*MW+e+1]===1)e++;block(g,px,py,(e+1)*T,py+T,17,cam);x=e;n++;}
+      else if(t===4){block(g,px+4,py+4,px+T-4,py+T-3.5,25,cam);n++;}
+      else if(t===TI.keg){pipe(g,px+T/2,py+T/2,19,15,33,cam);n++;}
+      else if(t===5){for(const[a,b,r,h]of KAKTUS)pipe(g,px+T/2+a,py+T/2+b,r,r*.55,h*.93,cam);n++;}}
+    if(n)g.fill();g.restore();
+    const bs=gl.busch.filter(b=>b.ty===y&&b.tx>=x0-1&&b.tx<=x1+1);if(bs.length)this.cutBush(g,bs,cam);
+    for(let x=x0;x<=x1;x++){const t=m[y*MW+x],px=x*T,py=y*T;   // Lebensbalken der Kisten, Funken am brennenden Fass
+      if(t===4){const hp=v.boxHp?v.boxHp.get(y*MW+x):3200;if(hp<3200){g.fillStyle='#000';g.fillRect(px+6,py-20,T-12,6);g.fillStyle='#ffb02e';g.fillRect(px+7,py-19,(T-14)*hp/3200,4);}}
+      else if(t===TI.keg){const f=fx.fuses.find(q=>q.life>0&&Math.abs(q.x-px-T/2)<2&&Math.abs(q.y-py-T/2)<2);if(!f)continue;const k=1-f.life/f.max;
+        g.globalCompositeOperation='lighter';g.globalAlpha=(AC.soft?.12:.2)+(AC.soft?.1:.3)*k*(.5+.5*Math.sin(time*(26+40*k)));g.fillStyle='#ff5a2f';g.beginPath();pipe(g,px+T/2,py+T/2,19,15,33,cam);g.fill();g.globalCompositeOperation='source-over';g.globalAlpha=1;
+        g.fillStyle='#fff3a0';star(g,px+T/2+5,py-9,7+Math.random()*5);g.fill();if(Math.random()<.6)fx.add({x:px+T/2+5,y:py-12,vx:(Math.random()-.5)*140,vy:-60-Math.random()*70,life:.3,max:.3,color:Math.random()<.5?'#ffd25a':'#ff8a2f',size:4});}}
+  }
+  /* u: nur an dieser Figur, sie steht im Busch */
+  cutBush(g,list,cam,u){
+    if(!list.length)return;g.save();if(u){g.beginPath();g.rect(u.x-60,u.y-90,120,130);g.clip();}g.globalCompositeOperation='destination-out';g.fillStyle='#000';
+    const by=new Map();for(const b of list){const f=Math.round(b.f*20)/20;if(!by.has(f))by.set(f,[]);by.get(f).push(b);}
+    for(const[f,l]of by){g.globalAlpha=f;g.beginPath();for(const b of l)for(const[x,y,z,r]of b.m.blobs){const h=z*.72+r*.3,p=AC.GL.lift(b.x+x,b.y+y,h,cam),q=r*1.06/(1-h/AC.GL.D);g.moveTo(p[0]+q,p[1]);g.arc(p[0],p[1],q,0,TAU);}g.fill();}
+    g.restore();
+  }
+  /* Spiegelbild einer Figur in Wasser und Eis unter ihr */
+  mirror(g,u,v,time){
+    const y0=u.y+17,nass=(x,y)=>{const t=v.map[Math.floor(y/T)*v.MW+Math.floor(x/T)];return t===3&&!this.th.lava||t===TI.ice||!!(v.ru&&v.ru.ice&&t!==2&&t!==1);};
+    if(u.dig||u.npc||!(nass(u.x,y0+6)||nass(u.x,y0+44)))return;const x0=Math.floor((u.x-30)/T),x1=Math.floor((u.x+30)/T),a=Math.floor(y0/T);
+    g.save();g.beginPath();for(let y=a;y<=a+1;y++)for(let x=x0;x<=x1;x++)if(nass(x*T+T/2,y*T+T/2))g.rect(x*T,y*T,T,T);g.clip();
+    g.globalAlpha=(u.invis?.1:.26)*(u.inBush?.5:1);g.translate(u.x+Math.sin(time*2.1+u.x*.02)*1.2,y0*2-u.y+(u._z||0)-2);g.scale(u._sz||1,-(u._sz||1));drawBrawler(g,u.type,u.ang,u.walk,{skin:u.skin,t:time+u.id*1.37,mv:0,hen:u.hen,noBlink:1});g.restore();
   }
 
   /* Spaßregel „Im Dunkeln“: Nur um die eigene Figur und ihr Team ist es hell. Kleine Lichter gibt es für alles, was man trotzdem sehen muss: Ball, Zone, Mine, Items, Kugeln, Warnkreise und wer gerade schießt.

@@ -119,14 +119,14 @@ void main(){vec2 P=vP,Q=vP,st=(P-uEye.xy)/uEye.z,uv=gl_FragCoord.xy*uPx;vec3 V=n
   float ca=texture(uWave,Q*.0088+N.xy*.05+uTime*.009).z*texture(uWave,Q*.0067-uTime*.012).z,k=clamp(dep/11.,0.,1.);vec3 Nb;boden(Q+N.xy*8.,al,Nb,ro,ao,hg);
   vec3 li=uSunC*.5*(.4+.6*sh)+uSky*.75+lm.rgb,gr=al*uWa*1.5*(li+uSunC*ca*2.6*sh);c=mix(gr,mix(uWa,uWb,k*k)*li*.95,.3+.62*k)+uWa*uSunC*ca*.75*sh*(1.-k*.5);
   vec3 rf=himmel(reflect(-V,N),Q);if(uMirOn>.5){vec4 m=texture(uMirT,uv+N.xy*vec2(.014,.018));rf=mix(rf,m.rgb,m.a);}
-  c=mix(c,rf,.2+.8*pow(1.-max(dot(N,V),0.),2.6));vec3 H=normalize(uSun+V);vec2 g2=texture(uWave,Q*.031+uTime*vec2(-.02,.027)).xy*2.-1.;c+=uSunC*pow(max(dot(normalize(vec3(N.xy*.8+g2*.42,1)),H),0.),420.)*3.*sh;
-  float sc=texture(uWave,Q*.0165+N.xy*.03+uTime*vec2(.006,-.004)).w,e=1.-smoothstep(0.,5.2,dep+1.1*sin(uTime*1.15+Q.x*.03+Q.y*.021)),fo=smoothstep(.62,.86,e*.78+sc*.42);c=mix(c,uFoam*li,fo*.88);}
+  c=mix(c,rf,.2+.8*pow(1.-max(dot(N,V),0.),2.6));vec3 H=normalize(uSun+V);vec2 g2=texture(uWave,Q*.031+uTime*vec2(-.02,.027)).xy*2.-1.;c+=uSunC*pow(max(dot(normalize(vec3(N.xy*.62+g2*.3,1)),H),0.),260.)*.9*sh;
+  float sc=texture(uWave,Q*.0165+N.xy*.03+uTime*vec2(.006,-.004)).w,e=1.-smoothstep(0.,3.6,dep+.8*sin(uTime*1.15+Q.x*.03+Q.y*.021)),fo=smoothstep(.6,.95,e*.7+sc*.42);c=mix(c,uFoam*li*.9,fo*.8);}
  else{boden(Q,al,N,ro,ao,hg);float inn=step(ou,0.);vec2 kf=floor(P/48.);al*=1.+(mod(kf.x+kf.y,2.)-.5)*uBod.w*inn;vec3 um=himmel(reflect(-V,N),Q);vec3 gl=vec3(0);
   if(uDecOn>.5&&inn>.5){vec4 d=texture(uDecal,P/uMap.xy);al=mix(al,pow(d.rgb/max(d.a,.004),vec3(2.2)),d.a*.92);ro=mix(ro,.6,d.a);}
   if(ufer>.5){vec2 g=vec2(tief(Q+vec2(2,0))-tief(Q-vec2(2,0)),tief(Q+vec2(0,2))-tief(Q-vec2(0,2)))*.25;N=normalize(vec3(N.xy+g*1.2,1));al*=mix(.86,.5,smoothstep(0.,-uWl,z));ro=mix(ro,.32,smoothstep(-uWl*.45,-uWl,z)*(1.-uLava));if(uLava>.5)gl=uHot*.55*smoothstep(-1.,-uWl,z);}
   else if(t.y>.02){float n=texture(uNoise,P*.0071).x-.5,ic=feld(P,2.4).y+n*.1,g=smoothstep(.47,.5,ic),r=smoothstep(.26,.4,ic)*(1.-g);al=mix(al,vec3(.88,.93,.97),r*.8);
-   if(g>0.){vec2 q=P+st*7.;float ri=texture(uWave,q*.0052).z,ti=texture(uNoise,q*.0036).x,kr=smoothstep(.72,.8,texture(uNoise,vec2(P.x*.011+P.y*.0021,P.y*.052)).x);vec3 ie=mix(vec3(.16,.5,.66),vec3(.62,.88,.96),clamp(ti*.9+ri*.5,0.,1.));vec2 w=texture(uWave,P*.005).xy*2.-1.;vec3 Ni=normalize(vec3(w*.05,1));
-    al=mix(al,ie*(1.+kr*.35),g);N=normalize(mix(N,Ni,g));ro=mix(ro,.1+kr*.35+ti*.12,g);ao=mix(ao,1.,g);vec3 rf=himmel(reflect(-V,N),Q);if(uMirOn>.5){vec4 m=texture(uMirT,uv+w*.0035);rf=mix(rf,m.rgb,m.a*.95);}um=mix(um,rf,g);gl+=rf*g*(.17+.5*pow(1.-max(dot(N,V),0.),2.));}}
+   if(g>0.){vec2 q=P+st*7.;float ri=texture(uWave,q*.0052).z,ti=texture(uNoise,q*.0036).x,kr=smoothstep(.72,.8,texture(uNoise,vec2(P.x*.011+P.y*.0021,P.y*.052)).x);vec3 ie=mix(vec3(.06,.34,.54),vec3(.34,.72,.88),clamp(ti*.9+ri*.6-.1,0.,1.));vec2 w=texture(uWave,P*.005).xy*2.-1.;vec3 Ni=normalize(vec3(w*.05,1));
+    al=mix(al,ie*(1.+kr*.35),g);N=normalize(mix(N,Ni,g));ro=mix(ro,.1+kr*.35+ti*.12,g);ao=mix(ao,1.,g);vec3 rf=himmel(reflect(-V,N),Q);if(uMirOn>.5){vec4 m=texture(uMirT,uv+w*.0035);rf=mix(rf,m.rgb,m.a*.95);}um=mix(um,rf,g);gl+=rf*g*(.1+.45*pow(1.-max(dot(N,V),0.),2.));}}
   ao*=(1.-.6*smoothstep(.04,.6,t.z)*(1.-t.x))*(1.-.45*t.w);sh*=1.-.25*t.w;if(ou>0.)al*=mix(1.,.62,smoothstep(0.,160.,ou));
   if(uCrack>0.){float q=smoothstep(.17,.03,hg)*uCrack*(.55+.45*sin(uTime*.9+P.x*.011+P.y*.017));gl+=uHot*q;}
   c=licht(N,V,al,ro,0.,ao,sh,lm.rgb,0.,um)+gl;}
@@ -240,7 +240,7 @@ class Scene{
       g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTextureLayer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,w.alb,0,i);g.framebufferTextureLayer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT1,w.nrm,0,i);g.drawBuffers(two);
       this.use('nrm',{uS:[1.5,1.6,1.8,1.3,1.1,.5,.35,2.2][i]});this.bind({uA:a.t,uB:b});this.quad();}
     g.deleteFramebuffer(f);g.deleteTexture(b);this.weg(a);for(const t of[w.alb,w.nrm]){g.bindTexture(g.TEXTURE_2D_ARRAY,t);g.generateMipmap(g.TEXTURE_2D_ARRAY);}
-    const up=(o,k)=>{const m={n:o.n,top:o.top,vb:g.createBuffer(),ib:g.createBuffer(),in:g.createBuffer(),va:g.createVertexArray(),k,l:[],c:0};
+    const up=(o,k)=>{const m={n:o.n,top:o.top,blobs:o.blobs,vb:g.createBuffer(),ib:g.createBuffer(),in:g.createBuffer(),va:g.createVertexArray(),k,l:[],c:0};
       const bau=ib=>{g.bindBuffer(g.ARRAY_BUFFER,m.vb);const at=(i,n,t,no,o)=>{g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,no,40,o);};at(0,3,g.FLOAT,false,0);at(1,3,g.FLOAT,false,12);at(2,2,g.FLOAT,false,24);at(3,4,g.UNSIGNED_BYTE,true,32);at(4,4,g.UNSIGNED_BYTE,true,36);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.ib);g.bindBuffer(g.ARRAY_BUFFER,ib);this.inst(0);g.bindVertexArray(null);};
       g.bindVertexArray(m.va);g.bindBuffer(g.ARRAY_BUFFER,m.vb);g.bufferData(g.ARRAY_BUFFER,o.buf,g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,o.idx,g.STATIC_DRAW);bau(m.in);
       if(/wall|bush|box|keg|cactus/.test(k)){m.im=g.createBuffer();m.vm=g.createVertexArray();m.lm=[];m.cm=0;g.bindVertexArray(m.vm);bau(m.im);}   // eigene Liste fürs Spiegelbild
@@ -269,7 +269,7 @@ class Scene{
       if(t===3)data[i]=255;else if(eis(x,y))data[i+1]=255;if(t===1||t===4||t===5||t===TI.keg)data[i+2]=t===1?255:190;if(t===2)data[i+3]=255;
       let sp=0;if(t&&t!==3)for(let a=-1;a<2&&!sp;a++)for(let b=1;b<3;b++)if(at(x+a,y+b)===3&&!w.L.lava||eis(x+a,y+b)){sp=1;break;}
       if(t===1){const n=w.wall.length;let k=h%n;if(w.A.glowWall.includes(k)&&(h>>>8)%3)k=(h>>>12)%w.A.glowWall[0];add(w.wall[k],cx,cy,0,h>>>20&1?1:-1,h,0,sp);if(w.A.glowWall.includes(k))this.glut.push([cx,cy,28,k===3?1:0]);}
-      else if(t===2){const k=(x*7+y*13)%w.bush.length,m=w.bush[k];this.busch.push({x:cx,y:cy,i:y*MW+x,m,n:m.l.length,f:1});add(m,cx,cy,0,1,h,0,sp);}
+      else if(t===2){const k=(x*7+y*13)%w.bush.length,m=w.bush[k];this.busch.push({x:cx,y:cy,tx:x,ty:y,m,n:m.l.length,f:1});add(m,cx,cy,0,1,h,0,sp);}
       else if(t===4)add(w.box[h%w.box.length],cx,cy,0,1,h,0,sp);else if(t===TI.keg)add(w.keg[0],cx,cy,0,1,h,0,sp);else if(t===5)add(w.cactus[0],cx,cy,0,1,h,0,sp);
       else if(t===0||t>=TI.ice&&t!==TI.keg){const n=eis(x,y)||t?0:2.2*q.deco;for(let j=0;j<n;j++){const e=hash(x*5+j,y*3+j*7);if((e>>>5)%100/100>n-j)continue;deco(cx+((e&1023)/1023-.5)*44,cy+((e>>>10&1023)/1023-.5)*44,hash(e&65535,j));}}
       else if(t===3&&w.L.lava)this.glut.push([cx,cy,0,2]);}

@@ -11,7 +11,7 @@ let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
    Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl = Bot-Stufe, 0 = Automatisch (AC.autoLevel). bl = Stufe im Bosskampf, 0 = die nächste, die noch nicht besiegt ist */
 function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,maps:[],games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
-  settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0},seen:{}};}
+  settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0,gfx:0},seen:{}};}
 /* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
 function adopt(o){
 P=o&&typeof o==='object'?o:null;
@@ -38,7 +38,7 @@ const ICON=n=>'<svg class="ci" aria-hidden="true"><use href="#ic-'+n+'"/></svg>'
 function save(){try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}}
 /* Das Spiel ist in zwei Tabs offen: Was der eine speichert, gilt sofort auch im anderen. Sonst überschreibt der beim nächsten Speichern, was gerade erspielt wurde */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||localTest)return;let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||typeof o!=='object')return;adopt(o);applySettings();if(!S&&!L&&!mo&&['home','brawlers','stats','chests','modes','maps'].includes(screen))show(screen,false);});
-const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;};applySettings();
+const applySettings=()=>{const s=AC.settings=P.settings;Audio.on=!!s.sound;Music.setOn(s.music);AC.setPalette(s.cb);AC.soft=!s.flash;if(gfx)gfxSet();};let gfx=null;applySettings();
 const isUnlocked=k=>AC.owns(P,k);
 const cleanName=s=>String(s||'').replace(/[<>&"']/g,'').trim().slice(0,12)||'Spieler';
 
@@ -973,6 +973,20 @@ let W=0,H=0,DPR=1,inset={t:0,r:0,b:0,l:0};
 function resize(){DPR=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';renderer.dpr=DPR;
   const s=getComputedStyle($('safe'));inset={t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};checkRotate();}
 addEventListener('resize',resize);resize();
+/* ----- 3D-Grafik (gl.js) -----
+   P.settings.gfx: 0 = Automatisch, 1 = Hoch, 2 = Einfach (gezeichnet wie früher). Automatisch fängt passend zum Gerät an, misst die Bilder je Sekunde (perfWatch) und vereinfacht Schritt für Schritt, bis es flüssig läuft.
+   Was dabei herauskommt, merkt sich das Gerät (nicht der Spielstand) bis zur nächsten Fassung. gfx = {i: Platz in STEPS, no: Gerät kann kein 3D, t: Sekunden seit Beginn der Runde}. Ausprobieren: ?gfx=0 bis 3 */
+const GFX='arenaclash2_gfx',STEPS=[[3,1],[3,.8],[2,1],[2,.8],[1,1],[1,.75],[0,1]],gfxQ=/[?&]gfx=([0-3])/.exec(location.search);
+gfx={i:0,no:false,t:0};
+{const sc=window.screen||{},small=Math.min(sc.width||innerWidth,sc.height||innerHeight)<700;let m=null;try{m=JSON.parse(localStorage.getItem(GFX));}catch(e){}gfx.auto=m&&m[1]===AC.VERSION&&STEPS[m[0]]?m[0]:small?2:0;}
+/* Gewünschte Stufe einstellen. Baut die 3D-Fläche beim ersten Mal auf */
+function gfxSet(){
+  const s=P.settings.gfx;gfx.i=gfxQ?STEPS.findIndex(x=>x[0]===+gfxQ[1]):s===2?6:s===1?0:gfx.auto;let[lev,res]=STEPS[gfx.i];
+  if(lev&&!renderer.gl&&!gfx.no){renderer.gl=AC.GL.make($('gl'),!!gfxQ);if(!renderer.gl)gfx.no=true;}
+  const g=renderer.gl;if(!g)return;g.res=res;if(lev===g.lev&&g.on===!!lev)return;
+  g.on=!!lev;if(lev)g.lev=lev;if(S&&renderer.v===S.view)renderer.setMap(S.view);   // mitten in der Runde: Welt neu aufbauen
+}
+setTimeout(gfxSet,700);   // im Menü schon vorbereiten, sonst stockt der Anfang der ersten Runde
 const keys=new Set(),mouse={x:0,y:0,down:false,seen:false};
 const sticks={move:null,aim:null};let superTouch=null,trickTouch=null;
 const superBtn={x:0,y:0,r:40},trickBtn={x:0,y:0,r:30};
@@ -1111,7 +1125,7 @@ let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
 const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0,evDay:AC.dayOf()},extra);const ru=AC.RULES[view.rule];   // evDay: Für das Tages-Event zählt der Tag, an dem die Runde begann
-  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
+  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;gfxSet();gfx.t=0;renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
@@ -1155,7 +1169,7 @@ function stepGame(dt){
       // Treffer-Stopp: offline hält die Welt kurz an (im Mehrspieler nicht, sonst ruckelt es für alle)
       if(fx.hitstop>0&&S.kind==='offline')fx.hitstop-=dt;else{fx.hitstop=0;v.update(dt);}
       const evs=v.events.splice(0);fx.process(evs,v,me,Audio);if(S.tut)tutStep(dt);
-      const tc=v.tileChanges.splice(0);if(tc.length)renderer.buildMini();
+      const tc=v.tileChanges.splice(0);if(tc.length)renderer.tiles();
       if(S.kind==='host'){S.pendEv.push(...evs.filter(e=>e.k!=='over'));S.pendTC.push(...tc);hostNet(dt);}
       me.respawnIn=me.respawnAt?me.respawnAt-v.time:0;
       if(v.over&&!S.endAt){S.endAt=performance.now()+endWait(v.result);S.result=v.result;
@@ -1806,7 +1820,7 @@ function clientMsg(_,m){
     case 'who':if(S&&S.kind==='client'){const u=S.view.unitById(m.id);if(u&&u!==S.me){u.name=String(m.name);u.isBot=!!m.isBot;u.rk=AC.validRank(m.rk);}}return;
     case 'start':clientStart(m);return;
     case 's':if(S&&S.kind==='client')S.view.apply(m);return;
-    case 'v':if(S&&S.kind==='client'){const v=S.view;v.tiles(m.tc);if(v.dirty){v.dirty=false;renderer.buildMini();}
+    case 'v':if(S&&S.kind==='client'){const v=S.view;v.tiles(m.tc);if(v.dirty){v.dirty=false;renderer.tiles();}
       if(m.ev)fx.process(m.ev.filter(e=>e.o!==S.me.id),v,S.me,Audio);}return;   // o: Effekte eigener Aktionen hat der Gast schon gezeigt
     case 'end':if(S&&S.kind==='client'&&!S.endAt){S.result=m.result;S.endAt=performance.now()+endWait(m.result);S.view.over=true;}return;
   }
@@ -1866,6 +1880,10 @@ let last=performance.now(),clock=0;
 let ftAvg=1/60,slowT=0;
 function perfWatch(ft){
   if(!S||AC.lowFx||ft>.25)return;ftAvg=ftAvg*.95+ft*.05;
+  if(renderer.is3d){   // erst die 3D-Welt vereinfachen. Der Anfang der Runde zählt nicht, da wird noch geladen
+    gfx.t+=ft;if(gfx.t<1.5||gfxQ||P.settings.gfx===1||document.hidden){slowT=0;ftAvg=1/60;return;}
+    if(ftAvg<1/50){slowT=Math.max(0,slowT-ft);return;}slowT+=ft;if(slowT<1.6)return;
+    gfx.auto=Math.min(STEPS.length-1,gfx.i+(ftAvg>1/27?2:1));slowT=gfx.t=0;ftAvg=1/60;try{localStorage.setItem(GFX,JSON.stringify([gfx.auto,AC.VERSION]));}catch(e){}gfxSet();return;}
   if(ftAvg>1/38){slowT+=ft;if(slowT>3){AC.lowFx=true;
     try{Object.defineProperty(renderer.g,'shadowBlur',{configurable:true,get(){return 0;},set(){}});}catch(e){}
     resize();toast('Grafik etwas vereinfacht, damit es flüssiger läuft');}}
@@ -1874,7 +1892,7 @@ function perfWatch(ft){
 function loop(t){
   const ft=Math.max(0,(t-last)/1000),dt=Math.min(.05,ft);last=frameT=t;clock+=dt;perfWatch(ft);
   if(S){stepGame(dt);if(S)drawGame(clock);if(S&&isOn('done'))animPortrait($('doneCv'),S.me.type,clock,{win:1,skin:S.me.skin});}
-  else{const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(dt);}
+  else{if(renderer.gl)renderer.gl.cv.style.display='none';const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(dt);}
   newYearTick(dt);requestAnimationFrame(loop);
 }
 /* ================= Teilen, Einladen, Installieren ================= */
