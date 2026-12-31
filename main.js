@@ -929,7 +929,7 @@ function openSettings(){
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
       b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();openSettings();};});});
-  renderLevels();seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
+  $('gfxRow').hidden=gfx.no;renderLevels();seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
   $('settings').classList.add('on');
 }
 /* ----- Stärke der Bots -----
@@ -974,15 +974,21 @@ function resize(){DPR=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1);W=innerW
   const s=getComputedStyle($('safe'));inset={t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};checkRotate();}
 addEventListener('resize',resize);resize();
 /* ----- 3D-Grafik (gl.js) -----
-   P.settings.gfx: 0 = Automatisch, 1 = Hoch, 2 = Einfach (gezeichnet wie früher). Automatisch fängt passend zum Gerät an, misst die Bilder je Sekunde (perfWatch) und vereinfacht Schritt für Schritt, bis es flüssig läuft.
+   P.settings.gfx: 0 = Automatisch, 1 = Hoch, 2 = Einfach (gezeichnet wie vor v5.0). Automatisch fängt passend zum Gerät an, misst die Bilder je Sekunde (perfWatch) und vereinfacht Schritt für Schritt, bis es flüssig läuft.
    Was dabei herauskommt, merkt sich das Gerät (nicht der Spielstand) bis zur nächsten Fassung. gfx = {i: Platz in STEPS, no: Gerät kann kein 3D, t: Sekunden seit Beginn der Runde}. Ausprobieren: ?gfx=0 bis 3 */
-const GFX='arenaclash2_gfx',STEPS=[[3,1],[3,.8],[2,1],[2,.8],[1,1],[1,.75],[0,1]],gfxQ=/[?&]gfx=([0-3])/.exec(location.search);
-gfx={i:0,no:false,t:0};
-{const sc=window.screen||{},small=Math.min(sc.width||innerWidth,sc.height||innerHeight)<700;let m=null;try{m=JSON.parse(localStorage.getItem(GFX));}catch(e){}gfx.auto=m&&m[1]===AC.VERSION&&STEPS[m[0]]?m[0]:small?2:0;}
+const GFX='arenaclash2_gfx',GFXT=GFX+'_t',STEPS=[[3,1],[3,.8],[2,1],[2,.8],[1,1],[1,.75],[0,1]],gfxQ=/[?&]gfx=([0-3])/.exec(location.search),gfxKeep=i=>{try{localStorage.setItem(GFX,JSON.stringify([i,AC.VERSION]));}catch(e){}};
+gfx={i:0,no:false,t:0,von:-1,ft:0,n:0};
+{const sc=window.screen||{},small=Math.min(sc.width||innerWidth,sc.height||innerHeight)<700;let m=null,t=0;try{m=JSON.parse(localStorage.getItem(GFX));t=JSON.parse(localStorage.getItem(GFXT));}catch(e){}
+  gfx.kennt=!!(m&&m[1]===AC.VERSION&&STEPS[m[0]]);gfx.auto=gfx.kennt?m[0]:small?2:0;
+  if(t&&t[1]===AC.VERSION){gfx.n=t[0];if(gfx.n>0){gfx.kennt=true;gfx.auto=gfx.n>1?6:Math.max(4,gfx.auto);gfxKeep(gfx.auto);}}}   // Beim letzten Mal ist das Spiel mitten in den ersten 3D-Bildern abgestürzt: einfacher anfangen, beim zweiten Mal ohne 3D
+/* Merker für genau diesen Fall: steht, solange die ersten Bilder entstehen. Wer das Spiel normal verlässt, räumt ihn weg */
+function gfxTest(an){try{if(an)localStorage.setItem(GFXT,JSON.stringify([gfx.n+1,AC.VERSION]));else localStorage.removeItem(GFXT);}catch(e){}gfx.test=an;}
+addEventListener('pagehide',()=>{if(gfx.test)gfxTest(false);});document.addEventListener('visibilitychange',()=>{if(document.hidden&&gfx.test)gfxTest(false);});
 /* Gewünschte Stufe einstellen. Baut die 3D-Fläche beim ersten Mal auf */
 function gfxSet(){
-  const s=P.settings.gfx;gfx.i=gfxQ?STEPS.findIndex(x=>x[0]===+gfxQ[1]):s===2?6:s===1?0:gfx.auto;let[lev,res]=STEPS[gfx.i];
-  if(lev&&!renderer.gl&&!gfx.no){renderer.gl=AC.GL.make($('gl'),!!gfxQ);if(!renderer.gl)gfx.no=true;}
+  const s=P.settings.gfx;gfx.i=gfxQ?STEPS.findIndex(x=>x[0]===+gfxQ[1]):s===2?6:s===1?(gfx.n>1?6:0):gfx.auto;let[lev,res]=STEPS[gfx.i];
+  if(lev&&!renderer.gl&&!gfx.no){gfxTest(true);renderer.gl=AC.GL.make($('gl'),!!gfxQ);gfxTest(false);gfx.warm=40;if(!renderer.gl)gfx.no=true;
+    else if(!gfx.kennt&&!s&&!gfxQ&&/Mali-[4T]|PowerVR|Adreno\D*(3|4|50|51)\d|Vivante|VideoCore|Intel\(R\) HD/i.test(AC.GL.karte)&&gfx.auto<4){gfx.i=gfx.auto=4;[lev,res]=STEPS[4];}}   // bekannt schwache Grafikkarten fangen gleich einfach an
   const g=renderer.gl;if(!g)return;g.res=res;if(lev===g.lev&&g.on===!!lev)return;
   g.on=!!lev;if(lev)g.lev=lev;if(S&&renderer.v===S.view)renderer.setMap(S.view);   // mitten in der Runde: Welt neu aufbauen
 }
@@ -1125,7 +1131,7 @@ let S=null,fx=new AC.FX(),cam={x:0,y:0,scale:1};
 const ui={touch:false,sticks,superTouch:null,superBtn,trickBtn,noTrick:false,trickT:-9,pauseH:56,banner:null,net:'',spectating:false,moveHome:{x:110,y:0},aimHome:{x:0,y:0}};
 function beginGame(view,me,kind,extra={}){
   S=Object.assign({view,me,kind,paused:false,endAt:null,sendT:0,snapT:0,pingT:0,rtt:0,evDay:AC.dayOf()},extra);const ru=AC.RULES[view.rule];   // evDay: Für das Tages-Event zählt der Tag, an dem die Runde begann
-  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;gfxSet();gfx.t=0;renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
+  mapR=null;mapWait=[];fx=new AC.FX();renderer._fx=fx;gfxSet();gfx.t=0;if(gfx.warm&&renderer.gl&&renderer.gl.on)gfxTest(true);renderer.setMap(view);   // mapR: Der Zeichner der Kartenbilder gibt für die Runde seinen Speicher frei
   if(view.mode==='ball'){fx.ballHintOk=(P.seen.ball||0)<3;P.seen.ball=(P.seen.ball||0)+1;}
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
@@ -1879,11 +1885,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===wind
 let last=performance.now(),clock=0;
 let ftAvg=1/60,slowT=0;
 function perfWatch(ft){
+  if(S&&gfx.warm&&renderer.is3d&&--gfx.warm===0)gfxTest(false);   // die ersten 40 Bilder sind geschafft
   if(!S||AC.lowFx||ft>.25)return;ftAvg=ftAvg*.95+ft*.05;
-  if(renderer.is3d){   // erst die 3D-Welt vereinfachen. Der Anfang der Runde zählt nicht, da wird noch geladen
+  if(renderer.is3d&&!gfx.fest){   // erst die 3D-Welt vereinfachen. Der Anfang der Runde zählt nicht, da wird noch geladen
     gfx.t+=ft;if(gfx.t<1.5||gfxQ||P.settings.gfx===1||document.hidden){slowT=0;ftAvg=1/60;return;}
-    if(ftAvg<1/50){slowT=Math.max(0,slowT-ft);return;}slowT+=ft;if(slowT<1.6)return;
-    gfx.auto=Math.min(STEPS.length-1,gfx.i+(ftAvg>1/27?2:1));slowT=gfx.t=0;ftAvg=1/60;try{localStorage.setItem(GFX,JSON.stringify([gfx.auto,AC.VERSION]));}catch(e){}gfxSet();return;}
+    if(ftAvg<1/48){slowT=Math.max(0,slowT-ft);return;}slowT+=ft;if(slowT<1.6)return;
+    if(gfx.von<0){gfx.von=gfx.i;gfx.ft=ftAvg;}else if(gfx.i-gfx.von>1&&ftAvg>gfx.ft*.9){gfx.auto=gfx.von;gfx.i=gfx.von;gfx.fest=true;}   // Zwei Stufen einfacher und kein bisschen schneller: Dann liegt es nicht an der 3D-Welt (Stromsparmodus mit 30 Bildern, langsamer Prozessor). Also zurück
+    if(!gfx.fest)gfx.auto=Math.min(STEPS.length-1,gfx.i+(ftAvg>1/27?2:1));slowT=gfx.t=0;ftAvg=1/60;gfxKeep(gfx.auto);gfxSet();return;}
   if(ftAvg>1/38){slowT+=ft;if(slowT>3){AC.lowFx=true;
     try{Object.defineProperty(renderer.g,'shadowBlur',{configurable:true,get(){return 0;},set(){}});}catch(e){}
     resize();toast('Grafik etwas vereinfacht, damit es flüssiger läuft');}}
@@ -1988,7 +1996,7 @@ setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={renderer,gfx,openSettings,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

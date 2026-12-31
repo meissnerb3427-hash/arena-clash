@@ -21,6 +21,7 @@
     "keys": "node tests/keyboard.mjs",
     "skins": "node tests/skins.mjs",
     "flash": "node tests/flash.mjs",
+    "grafik": "node tests/grafik.mjs",
     "update": "node tests/update.mjs",
     "all": "node tests/all.cjs",
     "stats": "node tests/stats.mjs",

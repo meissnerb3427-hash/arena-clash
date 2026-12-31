@@ -1339,6 +1339,9 @@ function block(g,x0,y0,x1,y1,h,cam){
 /* … und einer Säule */
 function pipe(g,x,y,r,r1,h,cam){const[a,b]=AC.GL.lift(x,y,h,cam);g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI);g.arc(a,b,r1,Math.PI,TAU);g.closePath();}
 
+/* Tornetz, flach auf dem Boden */
+function goalNet(g,x0,y,w){g.fillStyle='rgba(10,20,30,.55)';g.fillRect(x0,y,w,T);g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=1.5;g.beginPath();
+  for(let x=x0+8;x<x0+w;x+=12){g.moveTo(x,y);g.lineTo(x,y+T);}for(let q=y+8;q<y+T;q+=12){g.moveTo(x0,q);g.lineTo(x0+w,q);}g.stroke();}
 class Renderer{
   constructor(cv){this.cv=cv;this.g=cv.getContext('2d');this.ground=null;this.mini=null;this.bushes=[];this.gl=null;this.is3d=false;this._low=0;}   // gl: 3D-Welt darunter (gl.js), setzt main.js
   setMap(v){
@@ -1346,7 +1349,7 @@ class Renderer{
     this.is3d=!!(this.gl&&this.gl.ok&&this.gl.on);if(this.gl)this.gl.cv.style.display=this.is3d?'block':'none';
     if(this.is3d){   // Den Boden zeichnet gl.js, hier entstehen nur die Linien, die darauf liegen
       const at=(x,y)=>x>=0&&y>=0&&x<v.MW&&y<v.MH?v.map[y*v.MW+x]:-1,on=v.mode!=='showdown'||v.sp&&v.sp.k==='wind',c=on?mkCanvas(v.MW*T,v.MH*T):null;
-      if(on){const g=c.getContext('2d');paintWind(g,at,v.MW,v.MH);this.lines(g);}this.ground=null;this.gl.setMap(v,c);this.buildMini();return;}
+      if(on){const g=c.getContext('2d');paintWind(g,at,v.MW,v.MH);this.lines(g);if(v.mode==='ball')for(const y of[0,(v.MH-1)*T])goalNet(g,AC.BALL.goalX0*T,y,(AC.BALL.goalX1-AC.BALL.goalX0+1)*T);}this.ground=null;this.gl.setMap(v,c);this.buildMini();return;}
     this.outside=this.g.createPattern(outsideSprite(th),'repeat');
     this.wall=wallSprite(th);this.box=boxSprite();this.cactus=this.cactus||cactusSprite();this.keg=this.keg||kegSprite();this.bushes=[0,1,2].map(i=>bushSprite(th,17+i*31));
     const W=v.MW*T,H=v.MH*T,c=this.ground=mkCanvas(W,H),g=c.getContext('2d');
@@ -1451,13 +1454,11 @@ class Renderer{
     // Tore (Torjagd): Netz in der Lücke der Randmauer, Farbe nach eigenem/gegnerischem Tor
     if(v.mode==='ball'){const B=AC.BALL,gx0=B.goalX0*T,gw=(B.goalX1-B.goalX0+1)*T;
       for(const top of[true,false]){const y=top?0:(v.MH-1)*T,defT=top?1:0,mineG=me&&me.team===defT,col=mineG?COL.ally:COL.enemy;
-        g.fillStyle='rgba(10,20,30,.55)';g.fillRect(gx0,y,gw,T);
-        g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=1.5;g.beginPath();
-        for(let x=gx0+8;x<gx0+gw;x+=12){g.moveTo(x,y);g.lineTo(x,y+T);}for(let yy=y+8;yy<y+T;yy+=12){g.moveTo(gx0,yy);g.lineTo(gx0+gw,yy);}g.stroke();
+        if(!gl)goalNet(g,gx0,y,gw);
         const ly=top?T:(v.MH-1)*T;g.strokeStyle=col;g.lineWidth=6;g.beginPath();g.moveTo(gx0,ly);g.lineTo(gx0+gw,ly);g.stroke();
-        for(const px of[gx0,gx0+gw]){g.fillStyle='#fff';circ(g,px,ly,8);g.fill();g.strokeStyle=col;g.lineWidth=3;g.stroke();}}}
+        if(!gl)for(const px of[gx0,gx0+gw]){g.fillStyle='#fff';circ(g,px,ly,8);g.fill();g.strokeStyle=col;g.lineWidth=3;g.stroke();}}}
     // Edelsteinmine
-    if(v.mode==='gems'){const cx=v.MW*T/2,cy=v.MH*T/2;g.fillStyle='#4a3a5e';circ(g,cx,cy,34);g.fill();g.fillStyle='#2b2140';circ(g,cx,cy,24);g.fill();
+    if(v.mode==='gems'&&!gl){const cx=v.MW*T/2,cy=v.MH*T/2;g.fillStyle='#4a3a5e';circ(g,cx,cy,34);g.fill();g.fillStyle='#2b2140';circ(g,cx,cy,24);g.fill();
       const cols=['#b56cff','#d9a6ff','#8a3cff'];for(let i=0;i<5;i++){const a=i/5*TAU+.3;g.fillStyle=cols[i%3];g.save();g.translate(cx+Math.cos(a)*22,cy+Math.sin(a)*22);g.rotate(a);
         g.beginPath();g.moveTo(0,-10);g.lineTo(6,0);g.lineTo(0,10);g.lineTo(-6,0);g.closePath();g.fill();g.restore();}}
     if(v.sp)this.drawSpecial(g,v,me,fx,time,vx0,vx1,vy0,vy1);
@@ -1586,9 +1587,9 @@ class Renderer{
     for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);}
     // Gas
     if(v.mode==='showdown'){const s=v.safeHalf(),c=v.MW*T/2;
-      if(s<c-1){g.fillStyle=gl?'rgba(60,210,90,.2)':'rgba(70,215,90,.42)';g.beginPath();g.rect(-600,-600,v.MW*T+1200,v.MH*T+1200);g.rect(c-s,c-s,2*s,2*s);g.fill('evenodd');
+      if(s<c-1){const nebel=gl&&gl.lev>1;g.fillStyle=nebel?'rgba(60,210,90,.2)':'rgba(70,215,90,.42)';   // nebel: dicker Nebel aus der 3D-Welt, ab Stufe 2g.beginPath();g.rect(-600,-600,v.MW*T+1200,v.MH*T+1200);g.rect(c-s,c-s,2*s,2*s);g.fill('evenodd');
         g.strokeStyle='rgba(170,255,170,.9)';g.lineWidth=4;g.strokeRect(c-s,c-s,2*s,2*s);
-        if(!gl)for(let i=0;i<46;i++){const a=i*2.39+time*.15,r=s+30+((i*53)%260);const x=c+Math.cos(a)*r*1.15,y=c+Math.sin(a)*r*1.15;
+        if(!nebel)for(let i=0;i<46;i++){const a=i*2.39+time*.15,r=s+30+((i*53)%260);const x=c+Math.cos(a)*r*1.15,y=c+Math.sin(a)*r*1.15;
           if(Math.abs(x-c)>s||Math.abs(y-c)>s){g.fillStyle='rgba(140,255,140,.16)';circ(g,x,y,26+(i%5)*7);g.fill();}}}}
     // Effekte
     for(const f of fx.flashes){g.fillStyle=`rgba(255,240,180,${f.life/.07*(AC.soft?.35:1)})`;circ(g,f.x,f.y,f.r);g.fill();}

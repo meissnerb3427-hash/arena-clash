@@ -222,10 +222,22 @@ const WORLD={
         [()=>{const m=new Mesh(),R=dice(7);stone(m,0,0,0,20,R,lin('#6b5c58'));stone(m,17,9,0,11,R,lin('#574a47'));m.set({mat:M.glatt,col:hot,emi:.85});m.leaf(-8,15,2,[.5,0,.8],[.8,0,-.5],16,1.4,[0,1,.2],hot,0);return m;},.34,26],
         [()=>{const m=new Mesh(),R=dice(4);m.set({mat:M.holz,col:lin('#5b4a42')});m.lathe(0,0,[[8,0],[5,9],[4,32],[2.4,56]],7,{bend:[.1,0]});for(const[a,z,l]of[[.4,24,26],[2.6,32,24],[5.4,40,18],[1.6,44,16]])for(let k=0;k<4;k++){const q=k/4;m.set({mat:M.holz,col:lin('#5b4a42')});m.blob(z*.1+Math.cos(a)*l*q,Math.sin(a)*l*q*.7,z+q*l*.8,2.6-q*1.6,2.6-q*1.6,l*.16,{seg:5,rings:3,to:3});}return m;},.24,26]]};}
 };
+/* Edelsteinmine: ein Loch mit violettem Schimmer, darum Steine und Kristalle. Man läuft darüber, deshalb bleibt alles flach */
+function mineOf(R,st){
+  const m=new Mesh(),li=lin('#8f4dff'),hell=lin('#d9a6ff');
+  m.set({mat:M.fels,col:mul(st,.5)});m.lathe(0,0,[[33,.2],[31,3.6],[25,4.4],[21.5,1.2]],22);
+  m.set({mat:M.glatt,col:lin('#1c1030')});m.lathe(0,0,[[23,1.1],[14,.7],[0,.5]],18);
+  m.set({mat:M.glatt,col:li,emi:.42});m.lathe(0,0,[[12.5,.95],[6,1.2],[0,1.3]],12,{rib:.16});
+  for(let i=0;i<11;i++){const a=i/11*TAU+R()*.25,q=30+R()*4;stone(m,Math.cos(a)*q,Math.sin(a)*q,0,5.4+R()*2.6,R,mul(st,.62+R()*.3));}
+  for(let i=0;i<6;i++){const a=i/6*TAU+.42+R()*.3,q=25.5+R()*3;m.set({mat:M.glatt,col:mixc(li,hell,R()*.8),emi:.5});
+    for(let k=0;k<3;k++){const b=a+(k-1)*.17,h=k===1?8.5:4.6;m.prism(Math.cos(b)*(q+(k===1?0:2.5)),Math.sin(b)*(q+(k===1?0:2.5)),k===1?3.3:2.2,1.5,1.5+h*.5,{n:5,tip:h*.6,a0:R()*6,lean:[Math.cos(b)*.45,Math.sin(b)*.45],R});}}
+  return m;}
+/* Pfosten eines Tors */
+function postOf(){const m=new Mesh();m.set({mat:M.metall,col:lin('#f4f6ff'),metal:.15});m.lathe(0,0,[[7.4,0],[7.4,2.6],[5,4],[4.4,30],[5.6,32],[5.2,35.5],[2.6,38],[0,38.6]],14);return m;}
 /* Alle Formen einer Welt, einmal gebaut und dann gemerkt. Liefert fertig gepackte Punktlisten */
-const cache={};
+const cache={},STEIN={meadow:lin('#b9b6c6'),desert:lin('#c99a5a'),snow:lin('#a9c6dc'),autumn:lin('#b5a78c'),night:lin('#8a8fd0'),volcano:lin('#9a8c88')};
 AC.Shapes={M,Mesh,lin,dice,
   world(key,xmas){const id=key+(xmas?'x':'');if(cache[id])return cache[id];const w=WORLD[key](),P=m=>{const o=m.pack();if(m.blobs)o.blobs=m.blobs;return o;},n=w.n||5;
     return cache[id]={h:w.h,wall:Array.from({length:n},(_,i)=>P(w.wall(i))),glowWall:w.glowWall||[],bush:[0,1,2,3].map(i=>P(w.bush(i))),deco:w.deco.map(([f,k])=>({m:P(f()),k})),tree:w.tree.map(([f,k,r])=>({m:P(f()),k,r})),
-      box:[0,1].map(i=>P(crate(dice(7+i*13),xmas))),keg:[P(barrel(dice(5)))],cactus:[P(cactusWall(dice(6)))]};}};
+      box:[0,1].map(i=>P(crate(dice(7+i*13),xmas))),keg:[P(barrel(dice(5)))],cactus:[P(cactusWall(dice(6)))],mine:[P(mineOf(dice(11),STEIN[key]))],post:[P(postOf())]};}};
 })();

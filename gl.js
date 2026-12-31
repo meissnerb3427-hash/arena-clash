@@ -119,10 +119,10 @@ void main(){vec2 P=vP,Q=vP,st=(P-uEye.xy)/uEye.z,uv=gl_FragCoord.xy*uPx;vec3 V=n
   float ca=texture(uWave,Q*.0088+N.xy*.05+uTime*.009).z*texture(uWave,Q*.0067-uTime*.012).z,k=clamp(dep/11.,0.,1.);vec3 Nb;boden(Q+N.xy*8.,al,Nb,ro,ao,hg);
   vec3 li=uSunC*.5*(.4+.6*sh)+uSky*.75+lm.rgb,gr=al*uWa*1.5*(li+uSunC*ca*2.6*sh);c=mix(gr,mix(uWa,uWb,k*k)*li*.95,.3+.62*k)+uWa*uSunC*ca*.75*sh*(1.-k*.5);
   vec3 rf=himmel(reflect(-V,N),Q);if(uMirOn>.5){vec4 m=texture(uMirT,uv+N.xy*vec2(.014,.018));rf=mix(rf,m.rgb,m.a);}
-  c=mix(c,rf,.2+.8*pow(1.-max(dot(N,V),0.),2.6));vec3 H=normalize(uSun+V);vec2 g2=texture(uWave,Q*.031+uTime*vec2(-.02,.027)).xy*2.-1.;c+=uSunC*pow(max(dot(normalize(vec3(N.xy*.62+g2*.3,1)),H),0.),260.)*.9*sh;
+  c=mix(c,rf,.2+.8*pow(1.-max(dot(N,V),0.),2.6));vec3 H=normalize(uSun+V);vec2 g2=texture(uWave,Q*.031+uTime*vec2(-.02,.027)).xy*2.-1.;c+=uSunC*pow(max(dot(normalize(vec3(N.xy*.62+g2*.3,1)),H),0.),260.)*.5*sh;
   float sc=texture(uWave,Q*.0165+N.xy*.03+uTime*vec2(.006,-.004)).w,e=1.-smoothstep(0.,3.6,dep+.8*sin(uTime*1.15+Q.x*.03+Q.y*.021)),fo=smoothstep(.6,.95,e*.7+sc*.42);c=mix(c,uFoam*li*.9,fo*.8);}
  else{boden(Q,al,N,ro,ao,hg);float inn=step(ou,0.);vec2 kf=floor(P/48.);al*=1.+(mod(kf.x+kf.y,2.)-.5)*uBod.w*inn;vec3 um=himmel(reflect(-V,N),Q);vec3 gl=vec3(0);
-  if(uDecOn>.5&&inn>.5){vec4 d=texture(uDecal,P/uMap.xy);al=mix(al,pow(d.rgb/max(d.a,.004),vec3(2.2)),d.a*.92);ro=mix(ro,.6,d.a);}
+  if(uDecOn>.5&&inn>.5){vec4 d=texture(uDecal,P/uMap.xy);al=pow(mix(pow(al,vec3(.4545)),d.rgb/max(d.a,.004),d.a*.85),vec3(2.2));ro=mix(ro,.6,d.a);}
   if(ufer>.5){vec2 g=vec2(tief(Q+vec2(2,0))-tief(Q-vec2(2,0)),tief(Q+vec2(0,2))-tief(Q-vec2(0,2)))*.25;N=normalize(vec3(N.xy+g*1.2,1));al*=mix(.86,.5,smoothstep(0.,-uWl,z));ro=mix(ro,.32,smoothstep(-uWl*.45,-uWl,z)*(1.-uLava));if(uLava>.5)gl=uHot*.55*smoothstep(-1.,-uWl,z);}
   else if(t.y>.02){float n=texture(uNoise,P*.0071).x-.5,ic=feld(P,2.4).y+n*.1,g=smoothstep(.47,.5,ic),r=smoothstep(.26,.4,ic)*(1.-g);al=mix(al,vec3(.88,.93,.97),r*.8);
    if(g>0.){vec2 q=P+st*7.;float ri=texture(uWave,q*.0052).z,ti=texture(uNoise,q*.0036).x,kr=smoothstep(.72,.8,texture(uNoise,vec2(P.x*.011+P.y*.0021,P.y*.052)).x);vec3 ie=mix(vec3(.06,.34,.54),vec3(.34,.72,.88),clamp(ti*.9+ri*.6-.1,0.,1.));vec2 w=texture(uWave,P*.005).xy*2.-1.;vec3 Ni=normalize(vec3(w*.05,1));
@@ -193,9 +193,9 @@ const col=(c,k)=>lin(c).map(v=>v*k),norm=v=>{const l=Math.hypot(...v);return v.m
 const hash=(x,y)=>{let n=Math.imul(x+91,73856093)^Math.imul(y+17,19349663);n=Math.imul(n^n>>>13,1274126177);return(n^n>>>16)>>>0;};
 
 class Scene{
-  constructor(cv,g){this.cv=cv;this.gl=g;this.ok=true;this.lev=3;this.res=1;this.p={};this.t0=performance.now();this.welt=null;this.map=null;
+  constructor(cv,g){this.cv=cv;this.gl=g;this.ok=true;this.lev=3;this.res=1;this.bilder=0;this.p={};this.t0=performance.now();this.welt=null;this.map=null;
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ok=false;});
-    cv.addEventListener('webglcontextrestored',()=>{this.p={};this.rtk='';this.welt=null;this.init();this.ok=true;if(this.map){const v=this.map;this.map=null;this.setMap(v,this.dec);}});
+    cv.addEventListener('webglcontextrestored',()=>{this.p={};this.rtk='';this.welt=this.noise=this.sm=this.tt=this.dt=this.sc=this.ms=this.mi=this.lm=this.fo=this.bl=null;this.bilder=0;if(this.err)return;this.init();this.ok=true;if(this.map){const v=this.map;this.map=null;this.setMap(v,this.dec);}});
     this.init();}
   init(){
     const g=this.gl;this.half=g.getExtension('EXT_color_buffer_float')||g.getExtension('EXT_color_buffer_half_float');g.getExtension('OES_texture_float_linear');this.ani=g.getExtension('EXT_texture_filter_anisotropic');
@@ -245,41 +245,55 @@ class Scene{
       g.bindVertexArray(m.va);g.bindBuffer(g.ARRAY_BUFFER,m.vb);g.bufferData(g.ARRAY_BUFFER,o.buf,g.STATIC_DRAW);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,m.ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,o.idx,g.STATIC_DRAW);bau(m.in);
       if(/wall|bush|box|keg|cactus/.test(k)){m.im=g.createBuffer();m.vm=g.createVertexArray();m.lm=[];m.cm=0;g.bindVertexArray(m.vm);bau(m.im);}   // eigene Liste fürs Spiegelbild
       w.alle.push(m);return m;};
-    for(const k of['wall','bush','box','keg','cactus'])w[k]=A[k].map(o=>up(o,k));w.deco=A.deco.map(o=>({m:up(o.m,'deco'),k:o.k}));w.tree=A.tree.map(o=>({m:up(o.m,'tree'),k:o.k,r:o.r}));
+    for(const k of['wall','bush','box','keg','cactus','mine','post'])w[k]=A[k].map(o=>up(o,k));w.deco=A.deco.map(o=>({m:up(o.m,'deco'),k:o.k}));w.tree=A.tree.map(o=>({m:up(o.m,'tree'),k:o.k,r:o.r}));
     // Licht und Farben in Zahlen, die der Shader versteht
     const c=x=>col(x[0],x[1]);w.u={uSun:norm(L.sun),uSunC:c(L.sc),uSky:c(L.sky),uGnd:c(L.gnd),uFill:c(L.fill),uZen:lin(L.zen),uHor:lin(L.hor),uClo:lin(L.clo),uBod:L.bod,uWa:lin(L.wa[0]),uWb:lin(L.wa[1]),uFoam:lin(L.wa[2]),uWl:L.wl,uLava:L.lava|0,uCrack:L.crack||0,uHot:L.hot||[0,0,0],uEmi:L.emi,uNs:1};
   }
+  /* Von außen gerufen: Geht irgendwo etwas schief (Treiber, Speicher), ist ok falsch, und das Spiel zeichnet ohne 3D weiter */
+  setMap(v,dec){this.sicher(()=>this.baue(v,dec));}
+  tiles(){if(this.ok)this.sicher(()=>this.felder());}
+  frame(o){if(this.ok)this.sicher(()=>{this.bild(o);if(++this.bilder===3)this.pruefe();});}
+  sicher(f){try{f();}catch(e){this.err=AC.GL.err=String(e&&e.message||e).slice(0,400);this.ok=false;}}
+  /* Manche Treiber melden keinen Fehler und zeichnen einfach nichts. Deshalb einmal nachsehen, ob wirklich ein Bild da ist */
+  pruefe(){
+    const g=this.gl,px=new Uint8Array(4),W=this.cv.width,H=this.cv.height;let hell=0;if(g.isContextLost())return;
+    for(let i=0;i<16;i++){g.readPixels(Math.floor(W*(.1+.8*(i%4)/3)),Math.floor(H*(.1+.8*(i>>2)/3)),1,1,g.RGBA,g.UNSIGNED_BYTE,px);if(Math.max(px[0],px[1],px[2])>14)hell++;}
+    if(hell<4)throw new Error('Bild bleibt dunkel');const e=g.getError();if(e)throw new Error('WebGL-Fehler '+e);}
   /* ---------- Karte aufbauen ----------
      v: Welt oder Ansicht des Gasts · dec: Fläche mit den Linien am Boden (render.js), dw/dh ihre Größe, oder null */
-  setMap(v,dec){
+  baue(v,dec){
     const g=this.gl;this.q=STUFE[this.lev];this.load(v.theme);this.map=v;this.dec=dec;if(this.dt){g.deleteTexture(this.dt);this.dt=null;}
     if(dec){const t=this.dt=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,dec);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);this.par(g.TEXTURE_2D,{});}
-    this.fade=null;this.tiles();
+    this.alt=null;this.felder();
   }
-  /* Nach jeder Änderung an den Feldern (Kiste kaputt, Kaktus gewachsen …): Listen, Feldkarte und Schatten neu */
-  tiles(){
-    const v=this.map,w=this.welt,g=this.gl;if(!v||!w)return;const MW=v.MW,MH=v.MH,X=MW*T,Y=MH*T,q=this.q,at=(x,y)=>x<0||y<0||x>=MW||y>=MH?-1:v.map[y*MW+x],bahn=v.ru&&v.ru.ice,eis=(x,y)=>{const t=at(x,y);return t===TI.ice||bahn&&t!==2&&t!==3&&t!==-1;};
-    for(const m of w.alle){m.l.length=0;if(m.lm)m.lm.length=0;}
+  /* Nach jeder Änderung an den Feldern (Kiste kaputt, Kaktus gewachsen …): Listen, Feldkarte und Schatten neu. Sind keine Büsche dabei (teil), bleiben Büsche, Kleinkram und Wald, wie sie sind: So stockt mitten im Kampf nichts */
+  felder(){
+    const v=this.map,w=this.welt,g=this.gl;if(!v||!w)return;const alt=this.alt,teil=!!alt&&alt.length===v.map.length&&!alt.some((t,i)=>t!==v.map[i]&&(t===2||v.map[i]===2)),neu=teil?w.alle.filter(m=>/wall|box|keg|cactus/.test(m.k)):w.alle;this.alt=Array.from(v.map);
+    const MW=v.MW,MH=v.MH,X=MW*T,Y=MH*T,q=this.q,at=(x,y)=>x<0||y<0||x>=MW||y>=MH?-1:v.map[y*MW+x],bahn=v.ru&&v.ru.ice,eis=(x,y)=>{const t=at(x,y);return t===TI.ice||bahn&&t!==2&&t!==3&&t!==-1;};
+    for(const m of neu){m.l.length=0;if(m.lm)m.lm.length=0;}
     const add=(m,x,y,r,s,h,glut=0,sp=0)=>{m.l.push([x,y,r,s,(h%997)/997,glut,1,0]);if(sp&&m.lm)m.lm.push([x,y,r,s,(h%997)/997,glut,1,0]);};
     const frei=[];if(v.sp)for(const p of v.sp.list){frei.push([p.x,p.y,46]);if(p.lx)frei.push([p.lx,p.ly,30]);}if(v.mode==='gems')frei.push([X/2,Y/2,56]);if(v.mode==='boss')frei.push([X/2,Y/2,1e4]);
     const deco=(x,y,h)=>{for(const f of frei)if(Math.hypot(x-f[0],y-f[1])<f[2])return;let k=(h%1000)/1000*w.dk;for(const d of w.deco){if((k-=d.k)<0){const s=.8+(h>>>10&255)/255*.45;add(d.m,x,y,(h>>>18&255)/255*.9-.45,h>>>26&1?s:-s,h);return;}}};
-    w.dk=w.deco.reduce((a,d)=>a+d.k,0);this.busch=[];this.glut=[];
+    w.dk=w.deco.reduce((a,d)=>a+d.k,0);this.glut=[];if(!teil)this.busch=[];
     const data=new Uint8Array((MW+2*RAND)*(MH+2*RAND)*4);
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=at(x,y),h=hash(x,y),cx=x*T+T/2,cy=y*T+T/2,i=((y+RAND)*(MW+2*RAND)+x+RAND)*4;
       if(t===3)data[i]=255;else if(eis(x,y))data[i+1]=255;if(t===1||t===4||t===5||t===TI.keg)data[i+2]=t===1?255:190;if(t===2)data[i+3]=255;
       let sp=0;if(t&&t!==3)for(let a=-1;a<2&&!sp;a++)for(let b=1;b<3;b++)if(at(x+a,y+b)===3&&!w.L.lava||eis(x+a,y+b)){sp=1;break;}
       if(t===1){const n=w.wall.length;let k=h%n;if(w.A.glowWall.includes(k)&&(h>>>8)%3)k=(h>>>12)%w.A.glowWall[0];add(w.wall[k],cx,cy,0,h>>>20&1?1:-1,h,0,sp);if(w.A.glowWall.includes(k))this.glut.push([cx,cy,28,k===3?1:0]);}
-      else if(t===2){const k=(x*7+y*13)%w.bush.length,m=w.bush[k];this.busch.push({x:cx,y:cy,tx:x,ty:y,m,n:m.l.length,f:1});add(m,cx,cy,0,1,h,0,sp);}
+      else if(t===2){if(teil)continue;const k=(x*7+y*13)%w.bush.length,m=w.bush[k];this.busch.push({x:cx,y:cy,tx:x,ty:y,m,n:m.l.length,f:1});add(m,cx,cy,0,1,h,0,sp);}
       else if(t===4)add(w.box[h%w.box.length],cx,cy,0,1,h,0,sp);else if(t===TI.keg)add(w.keg[0],cx,cy,0,1,h,0,sp);else if(t===5)add(w.cactus[0],cx,cy,0,1,h,0,sp);
-      else if(t===0||t>=TI.ice&&t!==TI.keg){const n=eis(x,y)||t?0:2.2*q.deco;for(let j=0;j<n;j++){const e=hash(x*5+j,y*3+j*7);if((e>>>5)%100/100>n-j)continue;deco(cx+((e&1023)/1023-.5)*44,cy+((e>>>10&1023)/1023-.5)*44,hash(e&65535,j));}}
+      else if(t===0||t>=TI.ice&&t!==TI.keg){if(teil)continue;const n=eis(x,y)||t?0:2.2*q.deco;for(let j=0;j<n;j++){const e=hash(x*5+j,y*3+j*7);if((e>>>5)%100/100>n-j)continue;deco(cx+((e&1023)/1023-.5)*44,cy+((e>>>10&1023)/1023-.5)*44,hash(e&65535,j));}}
       else if(t===3&&w.L.lava)this.glut.push([cx,cy,0,2]);}
+    if(!teil){
+    if(v.mode==='gems')add(w.mine[0],X/2,Y/2,0,1,0);
+    if(v.mode==='ball')for(const y of[T*.9,Y-T*.9])for(const x of[AC.BALL.goalX0*T,(AC.BALL.goalX1+1)*T])add(w.post[0],x,y,0,1,0);
     // Rund um die Karte: Wald, Felsen, Kristalle. Im Süden mit Abstand, damit nichts ins Spielfeld ragt
     const A=84/Math.sqrt(q.baum),R=640,dk=w.tree.reduce((a,d)=>a+d.k,0);
     for(let y=-R;y<Y+R+120;y+=A)for(let x=-R;x<X+R;x+=A){const h=hash(Math.round(x/A)+400,Math.round(y/A)+400),px=x+((h&255)/255-.5)*A*.8,py=y+((h>>>8&255)/255-.5)*A*.8;let k=(h>>>16&1023)/1023*dk;
       for(const d of w.tree){if((k-=d.k)>=0)continue;const s=.8+(h>>>26)/63*.42,r=d.r*s,o=d.m.top*s*K;if(px>-r&&px<X+r&&py>-r*.4&&py<Y+o+r)break;add(d.m,px,py,0,h>>>25&1?s:-s,h);break;}}
     // Kleinkram auch draußen, gleich neben der Mauer
-    for(let j=0;j<220*q.deco;j++){const h=hash(j,777),s=h&3,u=(h>>>2&2047)/2047,o=6+(h>>>13&255)/255*180;deco(s===0?-o:s===1?X+o:u*(X+300)-150,s===2?-o:s===3?Y+o:u*(Y+300)-150,hash(h&65535,5));}
-    for(const m of w.alle){const l=m.l;if(m.k==='bush')for(const b of this.busch)if(b.m===m)l[b.n].b=b;l.sort((a,b)=>a[1]-b[1]);if(m.k==='bush')l.forEach((e,i)=>{if(e.b)e.b.n=i;});
+    for(let j=0;j<220*q.deco;j++){const h=hash(j,777),s=h&3,u=(h>>>2&2047)/2047,o=6+(h>>>13&255)/255*180;deco(s===0?-o:s===1?X+o:u*(X+300)-150,s===2?-o:s===3?Y+o:u*(Y+300)-150,hash(h&65535,5));}}
+    for(const m of neu){const l=m.l;if(m.k==='bush')for(const b of this.busch)if(b.m===m)l[b.n].b=b;l.sort((a,b)=>a[1]-b[1]);if(m.k==='bush')l.forEach((e,i)=>{if(e.b)e.b.n=i;});
       m.c=l.length;m.d=new Float32Array(l.length*8);l.forEach((e,i)=>m.d.set(e.slice(0,8),i*8));g.bindBuffer(g.ARRAY_BUFFER,m.in);g.bufferData(g.ARRAY_BUFFER,m.d,m.k==='bush'?g.DYNAMIC_DRAW:g.STATIC_DRAW);
       if(m.lm){m.lm.sort((a,b)=>a[1]-b[1]);m.cm=m.lm.length;m.dm=new Float32Array(m.cm*8);m.lm.forEach((e,i)=>m.dm.set(e,i*8));g.bindBuffer(g.ARRAY_BUFFER,m.im);g.bufferData(g.ARRAY_BUFFER,m.dm,g.STATIC_DRAW);}}
     this.nass=v.map.includes(3)&&!w.L.lava;this.eis=bahn||v.map.includes(TI.ice);
@@ -310,8 +324,8 @@ class Scene{
 
   /* ---------- Ein Bild ----------
      o: {W,H,dpr Größe der Anzeige · cam · sx,sy Wackeln · time · lights [[x,y,z,Radius,r,g,b,Kern]] · feet [[x,y,Radius]] Schatten der Figuren · push [[x,y,r²,Kraft]] · gas [x,y,halbe Breite] · low 0..1 · fade(Busch) → Deckkraft} */
-  frame(o){
-    const g=this.gl,w=this.welt,q=this.q,v=this.map;if(!this.ok||!v)return;this.size(o.W,o.H,o.dpr);this.tri=0;
+  bild(o){
+    const g=this.gl,w=this.welt,q=this.q,v=this.map;if(!v)return;this.size(o.W,o.H,o.dpr);this.tri=0;
     const sc=o.cam.scale,cx=o.cam.x,cy=o.cam.y,W=o.W,H=o.H,t=o.time,hw=W/2/sc,hh=H/2/sc,ox=-o.sx/sc,oy=-o.sy/sc,x0=cx-hw+ox-6,x1=cx+hw+ox+6,y0=cy-hh+oy-6,y1=cy+hh+oy+6;
     const U=w.u,V={uCam:[cx,cy,2*sc/W,2*sc/H],uPro:[K,D,2*o.sx/W,-2*o.sy/H],uDep:[DA,DB],uEye:[cx,cy+K*D,D],uTime:t,uView:[x0,y0,x1,y1],uPx:[1/this.sc.w,1/this.sc.h],uPush:this.pu||(this.pu=new Float32Array(24)),uWind:1,uMir:-999,uFade:0,uKern:0};
     this.pu.fill(0);this.pu.forEach((_,i)=>{if(i%4<2)this.pu[i]=1e6;});(o.push||[]).slice(0,6).forEach((p,i)=>this.pu.set(p,i*4));
