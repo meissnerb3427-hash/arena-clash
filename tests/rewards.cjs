@@ -3,15 +3,15 @@ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..')
 globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick']) require(path.join(R, f + '.js'));
 const AC = globalThis.AC, ok = m => console.log('ok  ' + m);
 
-/* ----- Skins: für jeden Brawler vollständig, Farben gültig, und jede ausgetauschte Farbe kommt in render.js auch vor (sonst bliebe ein Tippfehler unbemerkt) */
-const render = fs.readFileSync(path.join(R, 'render.js'), 'utf8'), draw = render.slice(render.indexOf('function weaponOf('), render.indexOf('AC.drawBrawler=drawBrawler'));
+/* ----- Skins: für jeden Brawler vollständig, Farben gültig, und jede ausgetauschte Farbe kommt in figures.js auch vor (sonst bliebe ein Tippfehler unbemerkt) */
+const draw = fs.readFileSync(path.join(R, 'figures.js'), 'utf8'), korper = k => { const a = draw.indexOf('\nFIG.' + k + '='), b = draw.indexOf('\nFIG.', a + 5); assert(a > 0, k); return draw.slice(a, b < 0 ? undefined : b); };
 const color = /^(#[0-9a-f]{6}|rgba\(\d+,\d+,\d+,[\d.]+\))$/, names = new Set();
 for (const k of AC.BRAWLER_KEYS) {
-  const l = AC.SKINS[k]; assert(l && l.length === 6, k + ': 6 Skins'); assert(l[AC.SKIN_PARTY - 1].hat === 'party' && l[AC.SKIN_PARTY - 1].season === 'party', k + ': Partyhut'); assert(l[AC.SKIN_STAR - 1].stars && l[AC.SKIN_STAR - 1].rank && l[AC.SKIN_CROWN - 1].hat === 'crown' && l[AC.SKIN_CROWN - 1].rank, k + ': Rang-Looks'); assert(l[AC.SKIN_XMAS - 1].hat === 'santa' && l[AC.SKIN_XMAS - 1].season === 'xmas', k + ': Weihnachts-Skin');
+  const l = AC.SKINS[k]; assert(l && l.length === 7, k + ': 7 Skins'); assert(l[AC.SKIN_UR - 1].ur && !l[AC.SKIN_UR - 1].c && !Object.keys(l[AC.SKIN_UR - 1].m).length && l.filter(s => s.ur).length === 1, k + ': Ur-Look ohne andere Farben'); assert(l[AC.SKIN_PARTY - 1].hat === 'party' && l[AC.SKIN_PARTY - 1].season === 'party', k + ': Partyhut'); assert(l[AC.SKIN_STAR - 1].stars && l[AC.SKIN_STAR - 1].rank && l[AC.SKIN_CROWN - 1].hat === 'crown' && l[AC.SKIN_CROWN - 1].rank, k + ': Rang-Looks'); assert(l[AC.SKIN_XMAS - 1].hat === 'santa' && l[AC.SKIN_XMAS - 1].season === 'xmas', k + ': Weihnachts-Skin');
   l.forEach((s, i) => {
-    assert(s.name && !names.has(s.name), k + ': Name doppelt oder leer: ' + s.name); names.add(s.name); assert(s.season || s.rank || s.price > 0, k + ': Preis');
+    assert(s.name && !names.has(s.name), k + ': Name doppelt oder leer: ' + s.name); names.add(s.name); assert(s.season || s.rank || s.ur || s.price > 0, k + ': Preis');
     if (s.c) { assert(s.c.length === 3 && s.c.every(c => color.test(c)), k + '/' + s.name + ': Körperfarben'); assert(s.c[0] !== AC.BRAWLERS[k].color, k + '/' + s.name + ': sieht aus wie der Standard'); }
-    for (const [a, b] of Object.entries(s.m)) { assert(color.test(b), k + '/' + s.name + ': Farbe ' + b); assert(draw.includes("C('" + a + "')"), k + '/' + s.name + ': ' + a + ' gibt es in render.js nicht'); }
+    for (const [a, b] of Object.entries(s.m)) { assert(color.test(b), k + '/' + s.name + ': Farbe ' + b); assert(korper(k).includes("'" + a + "'"), k + '/' + s.name + ': ' + a + ' gibt es in figures.js nicht'); }
     const L = AC.look(k, i + 1); assert(L.b.hp === AC.BRAWLERS[k].hp && L.b.speed === AC.BRAWLERS[k].speed, 'Skins ändern keine Werte');
   });
 }
@@ -22,6 +22,15 @@ ok('Skins: ' + names.size + ' Stück, Farben gültig, keiner ändert die Werte')
 const P = { coins: 0 }; assert(AC.ownsSkin(P, 'nova', 0) && !AC.ownsSkin(P, 'nova', 1) && !AC.ownsSkin(P, 'nova', 3));
 P.skins = { nova: [2] }; P.skin = { nova: 2, funke: 1 }; assert(AC.wornSkin(P, 'nova') === 2 && AC.wornSkin(P, 'funke') === 0, 'nur eigene Skins lassen sich tragen');
 P.gifts = ['xmas']; P.skin.funke = 3; assert(AC.wornSkin(P, 'funke') === 3); ok('Besitz: nur eigene Skins lassen sich tragen');
+
+/* ----- Ur-Look: für alle, die bis zum 3. Januar 2027 spielen (ganzer Tag, Ortszeit), danach für niemanden mehr. Wer vorher schon da war und nur sein Handy nicht erneuert hatte, bekommt ihn auch später noch */
+{ const gib = (p, ...d) => { const da = AC.giveUr(p, new Date(...d)); assert.strictEqual(da, p.ur === 1, 'giveUr meldet, ob es neu ist'); return !!p.ur; }, vor = [2026, 11, 31, 3], letzte = [2027, 0, 3, 23, 59, 59], zu = [2027, 0, 4, 0, 0, 0], spat = [2028, 5, 1];
+  assert(gib({}, ...vor) && gib({ ver: '5.1', games: 9 }, ...letzte), 'bis zum 3. Januar für alle, auch ganz neue Spieler'); for (const d of [zu, spat]) { assert(!gib({}, ...d) && !gib({ games: 0 }, ...d) && !gib({ ver: '5.1', games: 50 }, ...d) && !gib({ ver: '5.2.1', games: 5 }, ...d) && !gib({ ver: '6.0', games: 5 }, ...d) && !gib({ ver: '10.2', games: 5 }, ...d), 'ab dem 4. Januar für keinen Neuen');
+    assert(gib({ ver: '5.0', games: 3 }, ...d) && gib({ ver: '4.3.0', games: 3 }, ...d) && gib({ ver: '3.12', games: 1 }, ...d) && gib({ games: 40 }, ...d), 'Wer schon mit einer Fassung vor 5.1 gespielt hat, war dabei'); }
+  const q = { ur: 1, ver: '5.1', skin: { rex: 7, hein: 7 } }; assert(!AC.giveUr(q, new Date(...zu)) && q.ur === 1, 'bleibt für immer'); for (const k of AC.BRAWLER_KEYS) { assert(AC.ownsSkin(q, k, AC.SKIN_UR) && !AC.ownsSkin({ skins: { [k]: [7] }, gifts: ['ur'] }, k, AC.SKIN_UR), k); assert.strictEqual(AC.look(k, AC.SKIN_UR).b.color, AC.BRAWLERS[k].color); assert.strictEqual(AC.look(k, AC.SKIN_UR).hat, AC.look(k, 0).hat); }
+  assert(AC.wornSkin(q, 'rex') === 7 && AC.wornSkin({ skin: { rex: 7 } }, 'rex') === 0 && AC.wornSkin(q, 'nova') === 0, 'tragen kann ihn nur, wer ihn hat'); let r = 0; for (let i = 0; i < 4000; i++) for (const d of [Math.random]) r = Math.max(r, AC.botSkin(AC.BRAWLER_KEYS[i % 22], d)); assert(r > 0 && r < AC.SKIN_UR, 'Bots tragen nie den Ur-Look');
+  const alt = ['Funke', 'Nova', 'Brocken', 'Junkie', 'Flora', 'Volt', 'Gummi', 'Glut', 'Mira', 'Frost', 'Wirbel', 'Rex', 'Schatten', 'Bumm', 'Bollwerk', 'Stachel', 'Hein', 'Buddel', 'Kiwi', 'Buh', 'Kasimir', 'Plopp']; assert.deepStrictEqual(AC.BRAWLER_KEYS.map(k => AC.skinName(k, AC.SKIN_UR)).sort(), alt.map(n => 'Ur-' + n).sort(), 'Der Ur-Look trägt den alten Namen');
+  ok('Ur-Look: bis zum 3. Januar 2027 für alle, danach nur für die, die schon da waren'); }
 
 /* ----- Münzen: Sieg bringt mehr als Niederlage, vorn mehr als hinten, schwere Bots und Freunde mehr */
 const team = (w, k = 3) => [{ mode: 'gems', winTeam: w, units: [] }, { team: 0, kills: k }], sd = rank => [{ mode: 'showdown', units: [] }, { rank, kills: 0 }];

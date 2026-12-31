@@ -80,7 +80,7 @@ const rest = async () => {
   await pg.waitForTimeout(500); for (let k = 0; k < 5; k++) { const p = await at(pg, 'S.view.units[1]'); await pg.mouse.move(p.x, p.y); await pg.mouse.down(); await pg.mouse.up(); await pg.waitForTimeout(450); }
   const d = await pg.evaluate(() => [__ac.S.view.dps(), __ac.S.view.bestDps]); ok(d[1] > 200, 'Schadensanzeige zählt mit: ' + d.join(' / ')); await shot('schaden');
   await pg.keyboard.press('Escape'); await pg.click('#quit'); const p = await P(pg);
-  ok(await pg.isVisible('#brawlers') && /Stachel/.test(await pg.textContent('#bdetail h2')) && !p.trophies && !p.games && p.coins === 100 && p.sel === 'funke', 'Zurück in der Auswahl, nichts gekauft und nichts verändert'); await ctx.close();
+  ok(await pg.isVisible('#brawlers') && /Kaktor/.test(await pg.textContent('#bdetail h2')) && !p.trophies && !p.games && p.coins === 100 && p.sel === 'funke', 'Zurück in der Auswahl, nichts gekauft und nichts verändert'); await ctx.close();
 };
 await Promise.all([pc(1280, 720), pc(1024, 600), handy('iPhone SE landscape', 'se-quer'), handy('iPhone 13', 'hoch'), handy('Pixel 7 landscape', 'pixel'), rest()].map(p => p.catch(e => { fails++; console.log('FEHL ' + e.message.split('\n').slice(0, 3).join(' | ')); })));
 await browser.close(); srv.close();

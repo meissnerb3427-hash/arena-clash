@@ -164,7 +164,7 @@ AC.newYearText=function(y,d=new Date()){
 
 /* ================= Skins =================
    Je Brawler: 0 = Standard, 1 und 2 = Farb-Skins (kosten Münzen), 3 = Weihnachten (aus dem Geschenk), 4 = Sternen-Look (Rang Gold), 5 = Krone (Rang Meister),
-   6 = Partyhut (aus dem Silvestergeschenk).
+   6 = Partyhut (aus dem Silvestergeschenk), 7 = Ur-Look: die runde Figur von früher, nur für Spieler der ersten Stunde (P.ur).
    c = Körperfarben [Grundfarbe, dunkel, hell], m = weitere Farben austauschen (alt: neu, siehe C() in render.js), hat = andere Kopfbedeckung */
 const P1=200,P2=400;
 const S=(name,price,c,m)=>({name,price,c,m});
@@ -173,23 +173,23 @@ AC.SKINS={
     S('Blaue Flamme',P1,['#3fa9ff','#123f7a','#b5e2ff'],{'#d6261e':'#1a3fbf','#fff27a':'#e6ffff','#ff9b2f':'#27c4ff','#a8460f':'#0f5aa8','#5a1a05':'#0c2a52','#6b3b1c':'#28406f'}),
     S('Goldfunke',P2,['#ffc93a','#8a5a00','#fff3b0'],{'#d6261e':'#7a1fd6','#fff27a':'#ffffff','#ff9b2f':'#ffd23a','#a8460f':'#b37a00','#5a1a05':'#4a2f00','#6b3b1c':'#5a1f9a','#2c2c33':'#e0a92a','#55555f':'#fff0a8'})],
   nova:[
-    S('Sonnen-Nova',P1,['#ff8a3a','#8a2f10','#ffd0a0'],{'#40258f':'#a83412','#2a1660':'#6a1c05','#cdbdff':'#ffd0a0','#7fe8ff':'#ffe14d','#120c26':'#2a0f06','#1d1830':'#3a1a10','#9a7bff':'#ff8a3a','#2e2650':'#6a2f18'}),
-    S('Gift-Nova',P2,['#3ddc6a','#0f5a2a','#b6ffcb'],{'#40258f':'#1b2a3a','#2a1660':'#0c141e','#cdbdff':'#b6ffcb','#7fe8ff':'#9dff4a','#120c26':'#06120a','#1d1830':'#101a14','#9a7bff':'#3ddc6a','#2e2650':'#24402e'})],
+    S('Sonnen-Novalie',P1,['#ff8a3a','#8a2f10','#ffd0a0'],{'#40258f':'#a83412','#2a1660':'#6a1c05','#cdbdff':'#ffd0a0','#7fe8ff':'#ffe14d','#120c26':'#2a0f06','#1d1830':'#3a1a10','#9a7bff':'#ff8a3a','#2e2650':'#6a2f18'}),
+    S('Gift-Novalie',P2,['#3ddc6a','#0f5a2a','#b6ffcb'],{'#40258f':'#1b2a3a','#2a1660':'#0c141e','#cdbdff':'#b6ffcb','#7fe8ff':'#9dff4a','#120c26':'#06120a','#1d1830':'#101a14','#9a7bff':'#3ddc6a','#2e2650':'#24402e'})],
   brocken:[
-    S('Lava-Brocken',P1,['#ff6a3a','#7a1f0a','#ffb08a'],{'#e08a1e':'#4a4650','#8a4f0a':'#1e1a22','#fff6b0':'#ffb02e','#1e4a0a':'#4a1005','#1e1e22':'#7a1410'}),
-    S('Eis-Brocken',P2,['#8adfff','#2a6a96','#e4f9ff'],{'#e08a1e':'#eef8ff','#8a4f0a':'#6aa8d0','#fff6b0':'#7fe8ff','#1e4a0a':'#1d4f75','#1e1e22':'#2a5ab0','#ffe04a':'#e6ffff','#ff7a2f':'#7fe8ff'})],
+    S('Lava-Mampfred',P1,['#ff6a3a','#7a1f0a','#ffb08a'],{'#e08a1e':'#4a4650','#8a4f0a':'#1e1a22','#fff6b0':'#ffb02e','#1e4a0a':'#4a1005','#1e1e22':'#7a1410'}),
+    S('Eis-Mampfred',P2,['#8adfff','#2a6a96','#e4f9ff'],{'#e08a1e':'#eef8ff','#8a4f0a':'#6aa8d0','#fff6b0':'#7fe8ff','#1e4a0a':'#1d4f75','#1e1e22':'#2a5ab0','#ffe04a':'#e6ffff','#ff7a2f':'#7fe8ff'})],
   junkie:[
-    S('Weltraum-Junkie',P1,['#a86bff','#4a1f96','#e2ccff'],{'#2e9e44':'#1f3a9a','#ffd23a':'#3fd6ff','#e8402f':'#ff5fc8','#14501f':'#101f5c','#3a1a0a':'#14103a','#3a1756':'#0a3a44','#8a3fc2':'#2fc0b0','#8a5cff':'#14103a','#0f3d2b':'#2a0f5a'}),
-    S('Zombie-Junkie',P2,['#a9bf6a','#465420','#e6f2b8'],{'#2e9e44':'#5a4a6a','#ffd23a':'#8a7a9a','#e8402f':'#3f3350','#14501f':'#2a2036','#3a1a0a':'#1a1424','#3a1756':'#1e1e1e','#8a3fc2':'#5e5e5e','#8a5cff':'#6a5a44','#ff5fc8':'#8a7a5a','#ffe14d':'#5a4a38','#3fd6c0':'#7a8a5a','#ff8a2f':'#a03a2a','#0f3d2b':'#2a3010'})],
+    S('Weltraum-Junkie',P1,['#a86bff','#4a1f96','#e2ccff'],{'#2e9e44':'#1f3a9a','#ffd23a':'#3fd6ff','#e8402f':'#ff5fc8','#14501f':'#101f5c','#8a3fc2':'#2fc0b0','#8a5cff':'#14103a','#0f3d2b':'#2a0f5a'}),
+    S('Zombie-Junkie',P2,['#a9bf6a','#465420','#e6f2b8'],{'#2e9e44':'#5a4a6a','#ffd23a':'#8a7a9a','#e8402f':'#3f3350','#14501f':'#2a2036','#8a3fc2':'#5e5e5e','#8a5cff':'#6a5a44','#ff5fc8':'#8a7a5a','#ffe14d':'#5a4a38','#3fd6c0':'#7a8a5a','#ff8a2f':'#a03a2a','#0f3d2b':'#2a3010'})],
   flora:[
     S('Sonnenblume',P1,['#c98436','#6b3b10','#f2c98a'],{'#ffc3e6':'#ffe14d','#d0559a':'#c98a00','#ffe066':'#6b3b1c','#ff5fb8':'#ffd23a','#a0306e':'#5a2f08'}),
     S('Nachtblüte',P2,['#7a6bff','#2a1f8a','#cfc8ff'],{'#ffc3e6':'#b9aeff','#d0559a':'#5a4ad0','#ffe066':'#8affe8','#4cc45a':'#2fbfa8','#2f8a3a':'#1a7a70','#ff5fb8':'#3fd6ff','#a0306e':'#1c1466'})],
   volt:[
-    S('Neon-Volt',P1,['#ff5fd0','#8a1270','#ffc4f0'],{'#fffbe0':'#ffe6fb','#c99a00':'#d02fa8','#33384a':'#2a1440','#7fe8ff':'#b6ff3a','#ffd93a':'#ff5fd0','#fff6b0':'#ffd0f4','#7a5a00':'#5a0a48','#004a7a':'#5a0a7a'}),
-    S('Sturm-Volt',P2,['#5a7cff','#1c2f8a','#c2d0ff'],{'#fffbe0':'#dff0ff','#c99a00':'#4a7cf0','#33384a':'#161b36','#7fe8ff':'#ffe14d','#ffd93a':'#7fb0ff','#fff6b0':'#e6f4ff','#7a5a00':'#101c5a'})],
+    S('Neon-Zacko',P1,['#ff5fd0','#8a1270','#ffc4f0'],{'#fffbe0':'#ffe6fb','#c99a00':'#d02fa8','#33384a':'#2a1440','#7fe8ff':'#b6ff3a','#ffd93a':'#ff5fd0','#fff6b0':'#ffd0f4','#7a5a00':'#5a0a48','#004a7a':'#5a0a7a'}),
+    S('Sturm-Zacko',P2,['#5a7cff','#1c2f8a','#c2d0ff'],{'#fffbe0':'#dff0ff','#c99a00':'#4a7cf0','#33384a':'#161b36','#7fe8ff':'#ffe14d','#ffd93a':'#7fb0ff','#fff6b0':'#e6f4ff','#7a5a00':'#101c5a'})],
   gummi:[
-    S('Blaubeere',P1,['#5a7cff','#1f2f96','#c2ccff'],{'#7a0e45':'#141f6a','#ff4fae':'#5a7cff','#ff8cc8':'#9ab0ff','rgba(255,140,200,.82)':'rgba(150,175,255,.82)'}),
-    S('Minze',P2,['#4fe6b0','#117a58','#c4ffe8'],{'#7a0e45':'#0a4a36','#ff4fae':'#4fe6b0','#ff8cc8':'#9affda','#8a5a2b':'#e8f4f0','rgba(255,140,200,.82)':'rgba(170,255,220,.82)'})],
+    S('Blaubeere',P1,['#5a7cff','#1f2f96','#c2ccff'],{'#7a0e45':'#141f6a','#ff4fae':'#5a7cff','#ff8cc8':'#9ab0ff'}),
+    S('Minze',P2,['#4fe6b0','#117a58','#c4ffe8'],{'#7a0e45':'#0a4a36','#ff4fae':'#4fe6b0','#ff8cc8':'#9affda','#8a5a2b':'#e8f4f0'})],
   glut:[
     S('Geisterfeuer',P1,['#35cfae','#0f5a4a','#b8ffee'],{'#3a0c08':'#08302a','#ffb02e':'#3fffd0','#fff27a':'#eafff9','#ffe04a':'#d8fff6','#ff9b2f':'#3fffd0','#8a2a1a':'#1a5a4a','#ff5a2f':'#1fd6b0'}),
     S('Schwarzglut',P2,['#544a5e','#1a1420','#94899f'],{'#3a0c08':'#c9301a','#8a2a1a':'#2a2230','#ffb02e':'#ff5a2f','#fff27a':'#ffb84a','#ffe04a':'#ff6a3a','#ff9b2f':'#ff2f1a','#4a4a52':'#2a2430','#2b2b30':'#131018'})],
@@ -197,29 +197,29 @@ AC.SKINS={
     S('Waldhexe',P1,['#5fbf5a','#1f5e2a','#c8f5c0'],{'#ddd0ff':'#ffb05a','#8f6fd0':'#b3601a','#1a1f5c':'#4a2f1a','#0c0f33':'#24150a','#8a3cff':'#2e9e44','#5a2ca0':'#1f5e2a','#7a1f6e':'#5a2a10','#7ffcff':'#a6ff6a','#1a1240':'#24150a'}),
     S('Blutmond',P2,['#e0486a','#6a0f28','#ffc2cf'],{'#ddd0ff':'#3a3042','#8f6fd0':'#15101a','#1a1f5c':'#3a0c1e','#0c0f33':'#160408','#8a3cff':'#ff3a5a','#5a2ca0':'#7a0f2a','#7a1f6e':'#5a0a1e','#7ffcff':'#ff7a92','#1a1240':'#2a0610'})],
   frost:[
-    S('Rosa Kristall',P1,['#ffa8e0','#96407a','#ffe6f6'],{'#e8f8ff':'#fff0fa','#5cb8e6':'#e67ac0','#2d6e96':'#a02f7a','#1d4f75':'#6a1f52','#e8f6ff':'#fff0fa','#bdeaff':'#ffc4ea'}),
-    S('Nordlicht',P2,['#55e6b0','#157a5a','#d8fff0'],{'#e8f8ff':'#e6fff6','#5cb8e6':'#7a5cf0','#2d6e96':'#5a3ad6','#1d4f75':'#0f5a40','#e8f6ff':'#d8d0ff','#bdeaff':'#9affd8'})],
+    S('Rosa Kristall',P1,['#ffa8e0','#96407a','#ffe6f6'],{'#e8f8ff':'#fff0fa','#5cb8e6':'#e67ac0','#2d6e96':'#a02f7a','#1d4f75':'#6a1f52','#bdeaff':'#ffc4ea'}),
+    S('Nordlicht',P2,['#55e6b0','#157a5a','#d8fff0'],{'#e8f8ff':'#e6fff6','#5cb8e6':'#7a5cf0','#2d6e96':'#5a3ad6','#1d4f75':'#0f5a40','#bdeaff':'#9affd8'})],
   wirbel:[
-    S('Wüstensturm',P1,['#f0c878','#8a5a1a','#fff0cc'],{'#3a8cff':'#c9502a','#1a4f99':'#7a2a10','#ff4d4d':'#ffd23a','#3fd6c0':'#8a5a1a','#2a3550':'#5a3010','rgba(58,140,255,.7)':'rgba(190,110,40,.7)'}),
-    S('Gewitter',P2,['#6a7694','#20283c','#b4c0dc'],{'#3a8cff':'#ffd93a','#1a4f99':'#a87a00','#ff4d4d':'#7fe8ff','#3fd6c0':'#e6f4ff','#2a3550':'#10141f','rgba(58,140,255,.7)':'rgba(255,225,80,.8)'})],
+    S('Wüstensturm',P1,['#f0c878','#8a5a1a','#fff0cc'],{'#3a8cff':'#c9502a','#1a4f99':'#7a2a10','#ff4d4d':'#ffd23a','#3fd6c0':'#8a5a1a','#2a3550':'#5a3010'}),
+    S('Gewitter',P2,['#6a7694','#20283c','#b4c0dc'],{'#3a8cff':'#ffd93a','#1a4f99':'#a87a00','#ff4d4d':'#7fe8ff','#3fd6c0':'#e6f4ff','#2a3550':'#10141f'})],
   rex:[
-    S('Gold-Rex',P1,['#ffd23a','#8a5a00','#fff3b0'],{'#6b7488':'#b8860f','#454e60':'#8a5a00','#ff3b3b':'#3fe0ff','#1a1d24':'#2a1c00','#3a404d':'#7a5000','#22262e':'#4a3000'}),
-    S('Tarn-Rex',P2,['#7f9150','#37421c','#c6d694'],{'#6b7488':'#4a5628','#454e60':'#37421c','#ff3b3b':'#ffb02e','#1a1d24':'#12160a','#3a404d':'#3f4a22','#22262e':'#1e2410'})],
+    S('Gold-Rostbert',P1,['#ffd23a','#8a5a00','#fff3b0'],{'#6b7488':'#b8860f','#454e60':'#8a5a00','#ff3b3b':'#3fe0ff','#1a1d24':'#2a1c00','#3a404d':'#7a5000','#22262e':'#4a3000'}),
+    S('Tarn-Rostbert',P2,['#7f9150','#37421c','#c6d694'],{'#6b7488':'#4a5628','#454e60':'#37421c','#ff3b3b':'#ffb02e','#1a1d24':'#12160a','#3a404d':'#3f4a22','#22262e':'#1e2410'})],
   schatten:[
-    S('Schneekatze',P1,['#f2f5fb','#8a96b0','#ffffff'],{'#d62a2a':'#2f7ad6','#7a0e0e':'#123a7a','#ffe04a':'#7fdcff','#5a4a00':'#1a4a7a','#1d1a27':'#5a6a8a'}),
-    S('Tigerkatze',P2,['#ff9a3a','#7a3a08','#ffd8a0'],{'#d62a2a':'#241a3a','#7a0e0e':'#0e0a18','#ffe04a':'#9dff5a','#5a4a00':'#1f5e1d','#1d1a27':'#4a2208'})],
+    S('Schneekatze',P1,['#f2f5fb','#8a96b0','#ffffff'],{'#d62a2a':'#2f7ad6','#ffe04a':'#7fdcff','#5a4a00':'#1a4a7a','#1d1a27':'#5a6a8a'}),
+    S('Tigerkatze',P2,['#ff9a3a','#7a3a08','#ffd8a0'],{'#d62a2a':'#241a3a','#ffe04a':'#9dff5a','#5a4a00':'#1f5e1d','#1d1a27':'#4a2208'})],
   bumm:[
     S('Eisbär',P1,['#e6f2fa','#7a9ab8','#ffffff'],{'#6b4423':'#2a5a9a','#3a2410':'#12305a','#c9a24a':'#c8d6e4','#8fe3ff':'#ffe14d','#4f5d33':'#2f6aa0','#2c351b':'#163a5c','#6b7d45':'#5a9ad0','#ffb3b3':'#a8c8e6'}),
-    S('Bonbon-Bumm',P2,['#ff9ac0','#96305a','#ffe0ec'],{'#6b4423':'#7a2ad6','#3a2410':'#4a1290','#c9a24a':'#ffd23a','#8fe3ff':'#b6fff0','#4f5d33':'#c0408a','#2c351b':'#6a1a48','#6b7d45':'#ff7ab8','#ffb3b3':'#ffe6f0'})],
+    S('Bonbon-Knallfred',P2,['#ff9ac0','#96305a','#ffe0ec'],{'#6b4423':'#7a2ad6','#3a2410':'#4a1290','#c9a24a':'#ffd23a','#8fe3ff':'#b6fff0','#4f5d33':'#c0408a','#2c351b':'#6a1a48','#6b7d45':'#ff7ab8','#ffb3b3':'#ffe6f0'})],
   bollwerk:[
-    S('Schwarzer Ritter',P1,['#6a6a7c','#1c1c26','#a8a8bc'],{'#d62a2a':'#8a3ae6','#7a0e0e':'#3a0e7a','#eef2f8':'#6a7080','#8a94a8':'#24282f','#4a5266':'#0f1218','#5b6fa8':'#3a2a5a','#8a9cd6':'#6a4a9a','#ffd23a':'#b06bff'}),
-    S('Drachenritter',P2,['#3fae5a','#124a22','#b8f0c4'],{'#d62a2a':'#ff8a2f','#7a0e0e':'#a03a00','#eef2f8':'#ffe9a0','#8a94a8':'#c08a1a','#4a5266':'#6a4500','#5b6fa8':'#1f6b3a','#8a9cd6':'#4aa868'})],
+    S('Schwarzer Ritter',P1,['#6a6a7c','#1c1c26','#a8a8bc'],{'#d62a2a':'#8a3ae6','#7a0e0e':'#3a0e7a','#eef2f8':'#6a7080','#8a94a8':'#24282f','#4a5266':'#0f1218','#5b6fa8':'#3a2a5a','#ffd23a':'#b06bff'}),
+    S('Drachenritter',P2,['#3fae5a','#124a22','#b8f0c4'],{'#d62a2a':'#ff8a2f','#7a0e0e':'#a03a00','#eef2f8':'#ffe9a0','#8a94a8':'#c08a1a','#4a5266':'#6a4500','#5b6fa8':'#1f6b3a'})],
   stachel:[
-    S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034','rgba(20,80,20,.45)':'rgba(130,30,80,.4)'}),
-    S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a','rgba(20,80,20,.45)':'rgba(20,80,130,.4)'})],
+    S('Rosa Kaktus',P1,['#ff8ab8','#96305a','#ffd8e8'],{'#a8763c':'#5a3a86','#5a3a14':'#2a1646','#ff6fae':'#ffe14d','#ffe066':'#ff8a2f','#3d9a3a':'#e05a94','#1f5e1d':'#7a1f4a','#1f3d10':'#5a1034'}),
+    S('Kristallkaktus',P2,['#5ac8f0','#1a5a80','#c8f0ff'],{'#a8763c':'#eceef6','#5a3a14':'#7a86a8','#ff6fae':'#b98aff','#ffe066':'#ffffff','#3d9a3a':'#3a9ac8','#1f5e1d':'#1a5a80','#1f3d10':'#0f3a5a'})],
   hein:[
-    S('Südsee-Hein',P1,['#ff7f5c','#8a2a14','#ffd0bd'],{'#ffcf33':'#f0dca8','#8a5f00':'#8a6a3a','#d99a00':'#c9a86a','#c9d4e2':'#a86a2a','#fbfdff':'#e0a05a','#9fb0c4':'#8a5216','#e8402f':'#2fae9a'}),
-    S('Kapitän Hein',P2,['#33437a','#101a3a','#9aa9dc'],{'#ffcf33':'#f7f9ff','#8a5f00':'#22305e','#d99a00':'#c9a227','#c9d4e2':'#4a3020','#fbfdff':'#8a5a34','#9fb0c4':'#4a2a12','#b57a3c':'#c9a227','#4a2a12':'#4a3208'})],
+    S('Südsee-Hinnerk',P1,['#ff7f5c','#8a2a14','#ffd0bd'],{'#ffcf33':'#f0dca8','#8a5f00':'#8a6a3a','#d99a00':'#c9a86a','#c9d4e2':'#a86a2a','#fbfdff':'#e0a05a','#9fb0c4':'#8a5216','#e8402f':'#2fae9a'}),
+    S('Kapitän Hinnerk',P2,['#33437a','#101a3a','#9aa9dc'],{'#ffcf33':'#f7f9ff','#8a5f00':'#22305e','#d99a00':'#c9a227','#c9d4e2':'#4a3020','#fbfdff':'#8a5a34','#9fb0c4':'#4a2a12','#b57a3c':'#c9a227','#4a2a12':'#4a3208'})],
   buddel:[
     S('Goldgräber',P1,['#dba53f','#6b4310','#ffe6a8'],{'#e5432f':'#7a5230','#7a1408':'#3a2410','#fff':'#ffd23a','#cfd8e6':'#ffd97a','#4a5266':'#8a5a00'}),
     S('Schneemaulwurf',P2,['#eaf1fa','#7f90b0','#ffffff'],{'#e5432f':'#2f7ad6','#7a1408':'#123a7a','#1f1a24':'#1a4a8a','#cfd8e6':'#bdeaff','#4a5266':'#3a8ac0'})],
@@ -233,23 +233,31 @@ AC.SKINS={
     S('Smaragdzauber',P1,['#2fae6a','#0f4a2a','#c2f5d5'],{'#2a2038':'#12382a','#0d0814':'#061a10','#ff3b5c':'#ffd23a','#2a1836':'#12382a','#0f0816':'#061a10','#e0304f':'#3fdc8a','#ffd23a':'#fff6b0'}),
     S('Silberzauber',P2,['#b4bfd6','#414c6a','#f6f9ff'],{'#2a2038':'#f2f5fb','#0d0814':'#5a6684','#ff3b5c':'#7a5cf0','#2a1836':'#e2e8f4','#0f0816':'#5a6684','#e0304f':'#7a5cf0','#2a0d18':'#5a6684','#ffd23a':'#7a5cf0','#7a4a00':'#2a1a6a'})],
   plopp:[
-    S('Schleim-Plopp',P1,['#a4dd3c','#42610a','#eaffb8'],{'#f6f8ff':'#ff9ae0','#8a93c0':'#a03a86','#3a0f55':'#2a3f08','#4fe07a':'#ff5fc8','#7dffa0':'#ffd0f0','#ffb02e':'#8a5cff','#7a4500':'#3a1f8a'}),
-    S('Feuerforscher',P2,['#ff7a3c','#7a2608','#ffd2b0'],{'#f6f8ff':'#ffe14d','#8a93c0':'#c96a08','#3a0f55':'#4a1405','#4fe07a':'#3fc8ff','#7dffa0':'#c8f4ff','#ffb02e':'#4a4a52','#7a4500':'#1a1a20','#ffffff':'#3a3340'})]
+    S('Schleim-Blubbert',P1,['#a4dd3c','#42610a','#eaffb8'],{'#f6f8ff':'#ff9ae0','#8a93c0':'#a03a86','#3a0f55':'#2a3f08','#4fe07a':'#ff5fc8','#7dffa0':'#ffd0f0','#ffb02e':'#8a5cff'}),
+    S('Feuerforscher',P2,['#ff7a3c','#7a2608','#ffd2b0'],{'#f6f8ff':'#ffe14d','#8a93c0':'#c96a08','#3a0f55':'#4a1405','#4fe07a':'#3fc8ff','#7dffa0':'#c8f4ff','#ffb02e':'#4a4a52','#ffffff':'#3a3340'})]
 };
-AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;AC.SKIN_PARTY=6;
+AC.SKIN_XMAS=3;AC.SKIN_STAR=4;AC.SKIN_CROWN=5;AC.SKIN_PARTY=6;AC.SKIN_UR=7;
+/* Ur-Look (v5.1): genau die runde Figur, wie sie bis v5.0 aussah, mit ihrem alten Namen. Gezeichnet wird sie mit dem alten Code in render.js, alle anderen Looks mit den Körpern aus figures.js */
+const UR={funke:'Funke',nova:'Nova',brocken:'Brocken',junkie:'Junkie',flora:'Flora',volt:'Volt',gummi:'Gummi',glut:'Glut',mira:'Mira',frost:'Frost',wirbel:'Wirbel',rex:'Rex',schatten:'Schatten',bumm:'Bumm',bollwerk:'Bollwerk',stachel:'Stachel',hein:'Hein',buddel:'Buddel',kiwi:'Kiwi',buh:'Buh',kasimir:'Kasimir',plopp:'Plopp'};
+/* Hinnerk und Kartomir zeigen fast nur Mantel und Umhang. Beim Sternen-Look wird deshalb auch der zum Nachthimmel */
+const NACHT={hein:{'#ffcf33':'#3b2fc4','#8a5f00':'#100840','#d99a00':'#8fc4ff'},kasimir:{'#2a1836':'#3b2fc4','#0f0816':'#100840','#2a2038':'#3b2fc4','#0d0814':'#100840'}};
 for(const k in AC.SKINS)AC.SKINS[k].push({name:'Weihnachts-'+BR[k].name,price:0,season:'xmas',hat:'santa',m:{}},
-  {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}},{name:'Party-'+BR[k].name,price:0,season:'party',hat:'party',m:{}});
+  {name:'Sternen-'+BR[k].name,price:0,rank:3,stars:1,c:['#3b2fc4','#100840','#8fc4ff'],m:NACHT[k]||{}},{name:'Meister-'+BR[k].name,price:0,rank:6,hat:'crown',m:{}},{name:'Party-'+BR[k].name,price:0,season:'party',hat:'party',m:{}},{name:'Ur-'+UR[k],price:0,ur:1,m:{}});
 /* Aussehen eines Brawlers mit Skin i: b = Werte mit ausgetauschten Körperfarben, m = Farbtausch, hat = Kopfbedeckung, stars = Sternenhimmel auf dem Körper (wird gemerkt) */
 const LOOK={};
 AC.look=function(type,i){
   const s=i&&AC.SKINS[type]&&AC.SKINS[type][i-1]||null,key=type+(s?i:0);if(LOOK[key])return LOOK[key];
   const b=BR[type];return LOOK[key]={b:s&&s.c?Object.assign({},b,{color:s.c[0],dark:s.c[1],light:s.c[2]}):b,m:s&&s.m||null,hat:s&&s.hat||null,stars:!!(s&&s.stars)};
 };
+/* Den Ur-Look bekommt für alle Brawler auf einmal, wer bis zum 3. Januar 2027 dabei ist: Das Spiel wird bis dahin geöffnet, oder der Spielstand stammt noch aus der Zeit davor. Danach gibt es ihn nie wieder, wer ihn hat, behält ihn */
+AC.urOffen=(d=new Date())=>d<new Date(2027,0,4);
+AC.warDabei=P=>{const v=/^(\d+)\.(\d+)/.exec(P.ver||'');return v?+v[1]<5||+v[1]===5&&+v[2]<1:P.games>0;};   // zuletzt mit einer Fassung vor 5.1 gespielt
+AC.giveUr=function(P,d){if(P.ur||!(AC.urOffen(d)||AC.warDabei(P)))return false;P.ur=1;return true;};
 AC.skinName=(type,i)=>i&&AC.SKINS[type][i-1]?AC.SKINS[type][i-1].name:'Standard';
 /* Gültige Skin-Nummer (Netz-Nachrichten und alte Speicherstände) */
 AC.validSkin=(type,i)=>{i=i|0;return i>0&&AC.SKINS[type]&&i<=AC.SKINS[type].length?i:0;};
-/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas','party'], Rang-Looks nach P.st */
-AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.rank?AC.rankOf(P,type)>=s.rank:s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
+/* Gehört der Skin dem Spieler? P.skins = {funke:[1,2]}, P.gifts = ['xmas','party'], Rang-Looks nach P.st, Ur-Look mit P.ur */
+AC.ownsSkin=(P,type,i)=>{if(!i)return true;const s=AC.SKINS[type][i-1];return !!s&&(s.ur?!!P.ur:s.rank?AC.rankOf(P,type)>=s.rank:s.season?(P.gifts||[]).includes(s.season):((P.skins||{})[type]||[]).includes(i));};
 /* Was trägt der Spieler gerade? */
 AC.wornSkin=(P,type)=>{const i=AC.validSkin(type,(P.skin||{})[type]);return AC.ownsSkin(P,type,i)?i:0;};
 /* Bots tragen manchmal einen Skin, zur Weihnachtszeit gern die Mütze und an Silvester den Partyhut */

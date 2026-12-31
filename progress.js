@@ -198,7 +198,7 @@ AC.cleanProfile=function(o){
     skins:perK(o.skins,(l,k)=>{l=Array.isArray(l)?[1,2].filter(i=>l.includes(i)):[];return l.length?l:null;}),skin:skin(o.skin),gifts:['xmas','party'].filter(g=>Array.isArray(o.gifts)&&o.gifts.includes(g)),giftY:nn(o.giftY,9999),partyY:nn(o.partyY,9999),
     boss,day,seen:flag(o.seen,1e6),settings:flag(o.settings,10),mode:AC.MODE_KEYS.includes(o.mode)?o.mode:'showdown',mix:o.mix?1:0,world:AC.THEME_KEYS.includes(o.world)?o.world:'',special:o.special===0?0:1,bl:nn(o.bl,10),bf:nn(o.bf,4),
     rule:o.rule==='*'||AC.isRule(o.rule)?o.rule:'',ev:isO(o.ev)&&nn(o.ev.d)?{d:nn(o.ev.d),n:nn(o.ev.n,1e5)}:null,maps:AC.cleanMaps(o.maps)};
-  if(o.hats)P.hats=1;if(isO(o.party))P.party=skin(o.party);if(isO(o.moved))P.moved={all:o.moved.all?1:0,lv:nn(o.moved.lv,99)};
+  if(o.ur||typeof o.ver==='string'&&AC.warDabei(o))P.ur=1;if(o.hats)P.hats=1;if(isO(o.party))P.party=skin(o.party);if(isO(o.moved))P.moved={all:o.moved.all?1:0,lv:nn(o.moved.lv,99)};
   for(const k in P.skin)if(!AC.ownsSkin(P,k,P.skin[k]))delete P.skin[k];if(!AC.owns(P,P.sel))P.sel='funke';return P;
 };
 /* Wurde mit diesem Spielstand schon gespielt? */
@@ -214,7 +214,7 @@ AC.mergeProfile=function(A,B){
   R.trophies=hi(A.trophies,B.trophies);R.top=Math.max(hi(A.top,B.top),R.trophies);R.bt=each(hi,A.bt,B.bt);R.games=sum(A.games,B.games);R.wins=sum(A.wins,B.wins);R.box=sum(A.box,B.box);R.pity=hi(A.pity,B.pity);
   R.coins=same?V.coins|0:(neu?Math.max(0,(A.coins|0)-AC.COINS.start):A.coins|0)+(B.coins|0);   // das Startguthaben des neuen Geräts zählt nicht mit
   R.own=each((a,b)=>a||b?1:0,A.own,B.own);R.boss={};for(let l=1;l<=10;l++){const t=[A,B].map(P=>(P.boss||{})[l]).filter(Boolean);if(t.length)R.boss[l]=Math.min(...t);}
-  R.skins=each((a,b)=>{const l=uni(a,b);return l.length?l.sort():null;},A.skins,B.skins);R.skin=each((a,b)=>neu?b||a:a||b,A.skin,B.skin);R.gifts=uni(A.gifts,B.gifts);R.giftY=hi(A.giftY,B.giftY);R.partyY=hi(A.partyY,B.partyY);
+  R.skins=each((a,b)=>{const l=uni(a,b);return l.length?l.sort():null;},A.skins,B.skins);R.skin=each((a,b)=>neu?b||a:a||b,A.skin,B.skin);if(A.ur||B.ur)R.ur=1;R.gifts=uni(A.gifts,B.gifts);R.giftY=hi(A.giftY,B.giftY);R.partyY=hi(A.partyY,B.partyY);
   R.maps=AC.cleanMaps([...(A.maps||[]),...(B.maps||[])]);   // eigene Karten (maps.js): alle, jede einmal
   R.seen={};for(const s of[A.seen||{},B.seen||{}])for(const k in s)R.seen[k]=hi(R.seen[k],s[k]);
   const a=A.day,b=B.day;R.day=a&&b&&a.d===b.d?{d:a.d,p:[0,1,2].map(i=>hi(a.p[i],b.p[i])),all:a.all||b.all?1:0}:b&&(!a||b.d>a.d)?b:a||null;

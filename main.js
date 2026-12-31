@@ -26,6 +26,7 @@ if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen 
 if(!Array.isArray(P.chests))P.chests=[];for(const k of['lv','xp','own'])if(!P[k]||typeof P[k]!=='object')P[k]={};P.keys=Math.max(0,P.keys|0);
 if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);P.bf=clamp(P.bf|0,0,4);
 if(!P.id){P.id=AC.newId();save();}   // Kennung dieses Spielstands (mergeProfile in progress.js)
+if(AC.giveUr(P))save();   // Ur-Look für alle, die bis zum 3. Januar 2027 dabei sind (rewards.js)
 }
 {let t=null,o=null;try{t=localStorage.getItem(KEY);o=JSON.parse(t||'null');}catch(e){try{if(t)localStorage.setItem(KEY+'_kaputt',t);}catch(x){}}adopt(o);}   // unlesbar? Den alten Text aufheben, statt ihn zu überschreiben
 {const m=/[?&]season=(\w+)/.exec(location.search);if(m){AC.forceNewYear=m[1]==='silvester';AC.forceSeason=m[1]==='none'?'':AC.forceNewYear?'xmas':m[1];}}   // zum Ausprobieren: ?season=xmas, ?season=silvester oder ?season=none
@@ -79,10 +80,14 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))Audio.play('
   for(const m of all)ob.observe(m,{attributes:true,attributeFilter:['class']});}
 
 /* ================= Zeichnen für Menüs ================= */
-/* Standbild einer Figur. Klasse 'pic': Zeichenfläche ist per CSS 1,35-mal so groß wie ihr Platz, damit Waffen nicht abgeschnitten werden */
+/* Standbild einer Figur: Kopf und Oberkörper in einer runden Scheibe, Haare und Hüte ragen oben heraus. Der Ur-Look zeigt die ganze runde Figur wie früher (ang gilt nur für ihn).
+   Klasse 'pic': Zeichenfläche ist per CSS 1,35-mal so groß wie ihr Platz, damit nichts abgeschnitten wird */
 function portrait(cv,type,ang=.6,locked=false,skin=0){
   const g=cv.getContext('2d'),k=cv.classList.contains('pic')?1.35:1,s=cv.width/120/k,o=60*(k-1)*s;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
-  g.setTransform(s,0,0,s,o,o);g.save();g.translate(60,70);g.scale(1.9,1.9);AC.drawBrawler(g,type,ang,0,{t:1,mv:0,noBlink:1,skin});g.restore();if(locked)dunkler(g);
+  g.setTransform(s,0,0,s,o,o);g.save();const neu=AC.koerper(type,skin);
+  if(neu){const m=AC.FIG[type].m,z=(m.h+m.r+m.k)*.825;g.beginPath();g.rect(-25,-25,170,87);g.arc(60,62,57,0,Math.PI);g.clip();g.translate(58,57+(z-16)*2.45);g.scale(2.45,2.45);AC.drawBrawler(g,type,1.15,0,{t:1,mv:0,noBlink:1,skin});}   // z = Höhe der Kopfmitte
+  else{g.translate(60,70);g.scale(1.9,1.9);AC.drawBrawler(g,type,ang,0,{t:1,mv:0,noBlink:1,skin});}
+  g.restore();if(locked)dunkler(g);
   g.globalCompositeOperation='destination-over';const gr=g.createRadialGradient(60,70,5,60,70,58);gr.addColorStop(0,AC.look(type,skin).b.color+'66');gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(0,0,120,120);g.globalCompositeOperation='source-over';
 }
 /* Gesperrte Figuren sind dunkler. Ohne g.filter: Der rechnet jeden Strich einzeln um, auf schwachen Handys stand die Brawler-Seite damit viele Sekunden */
@@ -124,8 +129,9 @@ function animPortrait(cv,type,t,o={}){
   g.translate(W/2,W*.73);g.scale(s,s);if(!o.locked)schatten(1-jump*.35);
   if(o.ring){g.strokeStyle='#ffd23f88';g.lineWidth=.9;g.beginPath();g.ellipse(0,0,22.4,6.3,0,0,7);g.stroke();}
   g.save();g.scale(1+sq*.12,1-sq*.12);g.translate(0,-15-jump*18);
-  const ang=o.sad?1+Math.sin(t*.8)*.14:.25+Math.sin(t*.7)*.75;
-  AC.drawBrawler(g,type,ang,0,{t,skin:o.skin,mv:0,atk:jump>.25&&!o.sad?1:0,sad:o.sad,noBlink:o.locked});
+  const neu=AC.koerper(type,o.skin),ang=neu?Math.PI/2-(o.sad?.2:.34)+Math.sin(t*(o.sad?.8:.7))*(o.sad?.14:.42):o.sad?1+Math.sin(t*.8)*.14:.25+Math.sin(t*.7)*.75;
+  if(neu)g.scale(.92,.92),g.translate(0,1.3);   // die neuen Körper sind höher als die runden Figuren
+  AC.drawBrawler(g,type,ang,0,{t,skin:o.skin,mv:0,atk:!neu&&jump>.25&&!o.sad?1:0,cheer:neu?o.win?Math.min(1,t*3):jump:0,sad:o.sad,noBlink:o.locked});
   g.restore();if(o.locked){dunkler(g);g.globalCompositeOperation='destination-over';schatten(1);g.setTransform(1,0,0,1,0,0);glow();g.globalCompositeOperation='source-over';}   // Schatten und Schein liegen darunter und bleiben, wie sie sind
 }
 function drawShowcase(dt){   // dt = echte Zeit bis zu 0,25 s: Menüs laufen auf langsamen Handys mit weniger Bildern, aber nicht in Zeitlupe (die Truhe brauchte dort 10 statt 4 s)
@@ -145,7 +151,7 @@ function drawShowcase(dt){   // dt = echte Zeit bis zu 0,25 s: Menüs laufen auf
 /* ================= Startbildschirm ================= */
 function renderHome(){
   $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderTasks();chestBtn();eventBtn();
-  $('giftBtn').hidden=!giftKind();$('giftBtn').classList.toggle('party',giftKind()==='party');$('giftBtn').setAttribute('aria-label',giftKind()==='party'?'Silvestergeschenk öffnen':'Weihnachtsgeschenk öffnen');newsBar();
+  {const k=giftKind(),b=$('giftBtn');b.hidden=!k;b.classList.toggle('party',k==='party');b.classList.toggle('ur',k==='ur');b.setAttribute('aria-label',(k==='ur'?'Geschenk für die ersten Spieler':k==='party'?'Silvestergeschenk':'Weihnachtsgeschenk')+' öffnen');}newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
   $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
   $('rankHome').replaceChildren(rankRow(P.sel));$('rankHome').setAttribute('aria-label',rankText(P.sel)+'. Statistik öffnen');$('statTag').hidden=!!P.seen.stats;
@@ -446,7 +452,8 @@ const cardOf=k=>$('bgrid').querySelector('[data-k="'+k+'"]');
 function skinRow(k,un){
   const el=n=>document.createElement(n),row=el('div'),nm=el('div'),cur=shownSkin(k),worn=mySkin(k);row.className='skins';row.setAttribute('role','group');row.setAttribute('aria-label','Skins');
   nm.className='sname';nm.textContent=cur?AC.skinName(k,cur)+(AC.ownsSkin(P,k,cur)||!AC.SKINS[k][cur-1].rank?'':' · noch '+num(AC.RANKS[AC.SKINS[k][cur-1].rank].at-AC.rankPts(P,k))+' Punkte'):'Standard-Look';
-  for(let i=0;i<=AC.SKINS[k].length;i++){
+  row.style.setProperty('--n',P.ur?AC.SKINS[k].length+1:AC.SKINS[k].length);
+  for(let i=0;i<=AC.SKINS[k].length;i++){if(i===AC.SKIN_UR&&!P.ur)continue;   // wer den Ur-Look nicht hat, kann ihn nicht mehr bekommen und sieht ihn deshalb gar nicht erst
     const s=i?AC.SKINS[k][i-1]:null,own=AC.ownsSkin(P,k,i),b=el('button'),c=el('canvas'),t=el('span');c.width=c.height=132;c.className='pic';portrait(c,k,.6,false,i);
     t.className='pr'+(own?' own':'');t.innerHTML=own?(i===worn&&un?'AN':'✓'):s.rank?AC.RANKS[s.rank].name:s.season?GIFT:num(s.price)+' '+COIN;if(!own&&s.rank)t.prepend(rankCv(s.rank,14));b.className=i===cur?'on':'';b.setAttribute('aria-pressed',i===cur);
     b.setAttribute('aria-label','Skin '+AC.skinName(k,i)+(own?i===worn?', angezogen':', gehört dir':s.rank?', gibt es ab Rang '+AC.RANKS[s.rank].name:s.season?', aus dem '+(s.season==='party'?'Silvester':'Weihnachts')+'geschenk':', kostet '+s.price+' Münzen'));b.append(c,t);
@@ -468,14 +475,18 @@ function drawSparks(cv,p){
   g.globalAlpha=1;
 }
 
-/* ================= Weihnachten ================= */
-/* Ein Geschenk je Winter (Dezember bis Dreikönig zählt als ein Jahr) */
+/* ================= Geschenke: Ur-Look, Weihnachten, Silvester ================= */
+/* Ein Weihnachtsgeschenk je Winter (Dezember bis Dreikönig zählt als ein Jahr). Den Ur-Look hat man schon (P.ur), das Geschenk erzählt nur einmal davon (P.seen.ur) */
 const winter=(d=new Date())=>d.getMonth()<6?d.getFullYear()-1:d.getFullYear();
-const giftWaits=k=>k==='party'?YEAR>0&&P.partyY!==YEAR:SEASON==='xmas'&&P.giftY!==winter();
-const giftKind=()=>['xmas','party'].find(giftWaits)||'';   // liegen beide da, kommt zuerst das Weihnachtsgeschenk
+const giftWaits=k=>k==='ur'?!!P.ur&&!P.seen.ur:k==='party'?YEAR>0&&P.partyY!==YEAR:SEASON==='xmas'&&P.giftY!==winter();
+const giftKind=()=>['ur','xmas','party'].find(giftWaits)||'';   // liegen mehrere da, kommen sie in dieser Reihenfolge
 let giftT=0,giftNow='xmas';
 function openGift(k){
-  if(!giftWaits(k))return;const party=k==='party',n=party?AC.COINS.party:AC.COINS.gift;giftNow=k;if(party)P.partyY=YEAR;else P.giftY=winter();
+  if(!giftWaits(k))return;const party=k==='party',n=party?AC.COINS.party:AC.COINS.gift;giftNow=k;$('gift').classList.toggle('ur',k==='ur');
+  if(k==='ur'){P.seen.ur=1;P.seen.skins=1;save();giftT=menuT;$('giftTtl').textContent='Du bist von Anfang an dabei!';$('giftWear').textContent='BEI '+BR[P.sel].name.toUpperCase()+' ANZIEHEN';
+    $('giftTxt').innerHTML='Dafür gehören dir die <b>Ur-Looks für alle '+AC.BRAWLER_KEYS.length+' Brawler</b>: Sie sehen genau so aus wie die runden Figuren von früher. Nur wer bis zum <b>3.&nbsp;Januar&nbsp;2027</b> spielt, bekommt sie. Du behältst sie für immer.';
+    $('gift').classList.add('on');Audio.play('gift');AC.vibrate(60);return;}
+  if(party)P.partyY=YEAR;else P.giftY=winter();
   if(!P.gifts.includes(k))P.gifts.push(k);P.coins+=n;P.seen.skins=1;save();giftT=menuT;
   $('giftTtl').textContent=party?AC.newYearText(YEAR).startsWith('Noch')?'Guten Rutsch ins Jahr '+YEAR+'!':'Frohes neues Jahr '+YEAR+'!':'Frohe Weihnachten!';$('giftWear').textContent=party?'PARTYHÜTE AUFSETZEN':'MÜTZEN AUFSETZEN';
   $('giftTxt').innerHTML='In deinem Geschenk stecken <b>'+(party?'Partyhüte':'Weihnachtsmützen')+' für alle '+AC.BRAWLER_KEYS.length+' Brawler</b> und <b>'+n+'</b> '+COIN+'. Du behältst sie für immer und kannst sie bei jedem Brawler an- und ausziehen.';
@@ -483,7 +494,8 @@ function openGift(k){
 }
 $('giftBtn').onclick=()=>openGift(giftKind());
 const giftDone=()=>{$('gift').classList.remove('on');skinView=null;if(screen==='home')renderHome();else if(screen==='brawlers')renderBrawlers();};
-$('giftWear').onclick=()=>{const party=giftNow==='party';if(party&&!P.party)P.party=Object.assign({},P.skin);for(const k of AC.BRAWLER_KEYS)P.skin[k]=party?AC.SKIN_PARTY:AC.SKIN_XMAS;if(!party)P.hats=1;save();if(L)lobbyPick(P.sel);giftDone();toast(party?'Alle Brawler haben ihren Partyhut auf.':'Alle Brawler haben ihre Mütze auf.');};
+$('giftWear').onclick=()=>{if(giftNow==='ur'){wearSkin(P.sel,AC.SKIN_UR);giftDone();toast(BR[P.sel].name+' trägt jetzt den Ur-Look. Bei den anderen findest du ihn unter LOOKS.',4200);return;}
+  const party=giftNow==='party';if(party&&!P.party)P.party=Object.assign({},P.skin);for(const k of AC.BRAWLER_KEYS)P.skin[k]=party?AC.SKIN_PARTY:AC.SKIN_XMAS;if(!party)P.hats=1;save();if(L)lobbyPick(P.sel);giftDone();toast(party?'Alle Brawler haben ihren Partyhut auf.':'Alle Brawler haben ihre Mütze auf.');};
 $('giftLater').onclick=giftDone;
 /* Nach Silvester kommt wieder auf den Kopf, was vorher dort war, und nach der Weihnachtszeit kommen die Mützen in den Schrank (sie gehören einem weiter) */
 function hatsOff(){
@@ -534,17 +546,18 @@ function winSky(dt){
   if(menuT>7)return;for(const b of bits){const t=menuT-b.d;if(t<0)continue;const y=(t*b.v-.04)*h,x=b.x*w+Math.sin(t*2.2+b.p)*16,q=Math.cos(t*5+b.p);g.globalAlpha=Math.min(1,Math.max(0,(7-menuT)/1.5));g.fillStyle=b.c;g.save();g.translate(x,y);g.rotate(b.p+t*1.4);g.fillRect(-b.r,-b.r*.6*q,b.r*2,b.r*1.2*q);g.restore();}
   g.globalAlpha=1;
 }
-/* Bild im Geschenk-Fenster: der eigene Brawler und vier andere hüpfen mit Mütze im Schnee (an Silvester mit Partyhut unter dem Feuerwerk) */
+/* Bild im Geschenk-Fenster: der eigene Brawler und vier andere hüpfen mit Mütze im Schnee, an Silvester mit Partyhut unter dem Feuerwerk, im Ur-Look unter goldenen Strahlen */
 function drawGift(cv,t){
-  const g=cv.getContext('2d'),w=cv.width,h=cv.height,party=giftNow==='party';g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  const g=cv.getContext('2d'),w=cv.width,h=cv.height,party=giftNow==='party',ur=giftNow==='ur',skin=ur?AC.SKIN_UR:party?AC.SKIN_PARTY:AC.SKIN_XMAS;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  if(ur){g.save();g.translate(w/2,h*.62);g.rotate(calm?0:t*.12);g.fillStyle='rgba(255,224,120,.16)';for(let i=0;i<14;i++){g.rotate(Math.PI/7);g.beginPath();g.moveTo(0,0);g.lineTo(w*.7,-w*.075);g.lineTo(w*.7,w*.075);g.closePath();g.fill();}g.restore();}
   if(party&&!calm){gfw.txt=String(YEAR);gfw.step(.016,w,h,.75);gfw.draw(g);}
-  g.fillStyle='#eaf3ff';g.beginPath();g.ellipse(w/2,h+70,w*.66,140,0,0,7);g.fill();g.fillStyle='#cfe0f5';g.beginPath();g.ellipse(w/2,h+96,w*.66,140,0,0,7);g.fill();
+  g.fillStyle=ur?'#ffd65a':'#eaf3ff';g.beginPath();g.ellipse(w/2,h+70,w*.66,140,0,0,7);g.fill();g.fillStyle=ur?'#f0b429':'#cfe0f5';g.beginPath();g.ellipse(w/2,h+96,w*.66,140,0,0,7);g.fill();
   const l=AC.BRAWLER_KEYS.filter(k=>k!==P.sel),who=[l[1],l[3],l[5],l[8],P.sel];
-  [[.11,.80,2.7],[.89,.80,2.7],[.28,.84,3.1],[.72,.84,3.1],[.5,.86,4]].forEach(([x,y,s],i)=>{
+  [[.11,.80,2.7],[.89,.80,2.7],[.28,.84,3.1],[.72,.84,3.1],[.5,.86,4]].forEach(([x,y,s],i)=>{if(AC.koerper(who[i],skin))s*=.76,y+=.05;   // die neuen Körper sind größer
     const p=(t*.9+i*.37)%1.3,j=calm?0:p<.5?Math.sin(p/.5*Math.PI):0,k=Math.min(1,Math.max(0,(t-i*.08)*4)),pop=k<1?1-Math.pow(1-k,2)*(1-k*1.6):1;
-    g.save();g.translate(w*x,h*y);g.scale(s*pop,s*pop);g.fillStyle='rgba(60,90,140,.3)';g.beginPath();g.ellipse(0,1,19*(1-j*.3),5,0,0,7);g.fill();g.translate(0,-15-j*9);
-    AC.drawBrawler(g,who[i],x<.5?.6:x>.5?2.5:1.1+Math.sin(t)*.5,0,{t:t+i,mv:0,atk:j>.4?1:0,noWeapon:1,skin:party?AC.SKIN_PARTY:AC.SKIN_XMAS});g.restore();});
-  snowOn(g,w,h,.016,party?14:45);
+    g.save();g.translate(w*x,h*y);g.scale(s*pop,s*pop);g.fillStyle=ur?'rgba(140,80,0,.3)':'rgba(60,90,140,.3)';g.beginPath();g.ellipse(0,1,19*(1-j*.3),5,0,0,7);g.fill();g.translate(0,-15-j*9);
+    AC.drawBrawler(g,who[i],x<.5?.6:x>.5?2.5:1.1+Math.sin(t)*.5,0,{t:t+i,mv:0,atk:j>.4?1:0,noWeapon:1,cheer:j,skin});g.restore();});
+  if(!ur)snowOn(g,w,h,.016,party?14:45);
 }
 
 /* ================= Brawler-Auswahl ================= */

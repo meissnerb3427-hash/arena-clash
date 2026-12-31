@@ -16,7 +16,7 @@
     document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
     w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
   }catch(e){}
-})(window,'5.0.0');
+})(window,'5.1.0');
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
@@ -129,7 +129,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #toBrawlers{position:relative}#toBrawlers .new{position:absolute;top:-9px;right:-6px;background:#e8402f;color:#fff;font-size:14px;padding:2px 8px;border-radius:9px;border:2px solid #120a33;transform:rotate(6deg)}#toBrawlers .new[hidden]{display:none}
 /* Geschenk neben der Figur (Weihnachtszeit) */
 #giftBtn{position:absolute;right:max(0px,calc(50% - 190px));bottom:196px;width:84px;height:84px;padding:0;border:0;background:none;z-index:2;animation:wob 2.6s infinite;filter:drop-shadow(0 0 12px rgba(255,210,63,.75))}
-#giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}#giftBtn.party svg{filter:hue-rotate(218deg) saturate(1.1)}
+#giftBtn[hidden]{display:none}#giftBtn svg{width:100%;height:100%}#giftBtn.party svg{filter:hue-rotate(218deg) saturate(1.1)}#giftBtn.ur svg{filter:hue-rotate(48deg) brightness(1.25)}
 /* Truhen auf der anderen Seite: die beste, die wartet, darunter die Schlüssel für die nächste */
 #chestBtn{position:absolute;left:max(0px,calc(50% - 212px));bottom:70px;width:98px;padding:0;border:0;background:none;color:#fff;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
 #chestBtn canvas{width:98px;height:86px}#chestBtn.da canvas{animation:wob 2.6s infinite;filter:drop-shadow(0 0 11px rgba(255,210,63,.75))}#chestBtn .badge{top:-3px;right:-1px}
@@ -149,7 +149,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
   .modal{padding:10px}}
 @media (max-height:500px) and (min-width:520px){#gift .box{width:min(740px,100%);display:grid;grid-template-columns:1.15fr 1fr;gap:6px 16px;padding:14px;align-items:center}#giftCv{grid-row:1/4;aspect-ratio:auto;height:100%;object-fit:cover;min-height:0}#gift h2{font-size:24px}#gift .btn{width:100%;font-size:19px;padding:6px 8px;min-height:44px}}
 @keyframes wob{0%,58%,100%{transform:rotate(0)}64%{transform:rotate(-9deg) scale(1.06)}70%{transform:rotate(9deg) scale(1.06)}76%{transform:rotate(-7deg)}82%{transform:rotate(6deg)}90%{transform:rotate(0)}}
-#giftCv{width:100%;aspect-ratio:760/330;border-radius:14px;background:radial-gradient(ellipse at 50% 100%,#5a7ad0,#1b2a6a 75%)}
+#giftCv{width:100%;aspect-ratio:760/330;border-radius:14px;background:radial-gradient(ellipse at 50% 100%,#5a7ad0,#1b2a6a 75%)}#gift.ur #giftCv{background:radial-gradient(ellipse at 50% 90%,#c77a1a,#5a2a86 60%,#2c1560)}
 /* Große Menüfiguren: Zeichenfläche ragt über ihren Platz hinaus (siehe animPortrait), Texte daneben bleiben davor */
 .fig{transform:scale(1.55);pointer-events:none}
 .pic{transform:scale(1.35);pointer-events:none}
@@ -249,7 +249,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <button id="evBtn"><canvas width="196" height="196" aria-hidden="true"></canvas><span id="evLab"></span></button>
       <button id="chestBtn"><canvas width="196" height="172" aria-hidden="true"></canvas><span class="badge" id="chestBadge"></span><span class="keybar" id="chestKeys"></span></button>
       <canvas id="show" class="fig" width="600" height="600"></canvas>
-      <div class="bname" id="bName">Funke</div>
+      <div class="bname" id="bName">Zunder</div>
       <div class="brole" id="bRole">Kämpfer</div>
       <button id="rankHome"></button>
     </div>
@@ -290,7 +290,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @keyframes upg{0%,55%,100%{filter:none}28%{filter:brightness(1.22)}}
 .detail canvas{width:160px;height:160px;margin:0 auto}
 /* Skins: sieben kleine Bilder unter der Figur */
-.skins{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.skins{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:6px}
 .skins button{position:relative;padding:2px 2px 4px;border:3px solid #120a33;border-radius:12px;background:linear-gradient(#5a47ad,#33246f);color:#fff;font-size:13px;line-height:1.1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .skins button.on{border-color:var(--y);box-shadow:0 0 0 2px #ffd23f66}
 .skins canvas,.detail .skins canvas{width:52px;height:52px;margin:0}
@@ -327,6 +327,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:700px),(max-height:500px){#unlockInfo{display:none}.brow .btn{font-size:18px;padding:7px 9px}.brow .btn.lvl{font-size:17px!important;padding:3px 8px}.brow .btn.weg{font-size:16px!important}.brow .btn.lvl small{font-size:12px}.dbody{gap:3px 12px}.sname{font-size:15px}.skins{margin-top:3px}.skins canvas,.detail .skins canvas{width:44px;height:44px}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:3px 0}.stat{grid-template-columns:minmax(0,1fr);gap:2px;font-size:13px}.stat .b{height:7px}}
 @media (max-width:480px),(max-height:500px){.skins{gap:5px}.skins button{font-size:11px;padding:1px 0 3px;border-width:2px;border-radius:10px}.skins .pr .rb{display:none}}
+@media (min-width:360px) and (max-width:480px) and (orientation:portrait){.skins{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.skins canvas,.detail .skins canvas{width:58px;height:58px}.skins button{font-size:13px}}
+@media (min-height:376px) and (max-height:700px) and (min-width:781px){.skins{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 6px}.skins canvas,.detail .skins canvas{width:60px;height:60px}}
+@media (min-height:376px) and (max-height:500px) and (min-width:781px){.skins canvas,.detail .skins canvas{width:40px;height:40px}}
 @media (max-width:359px){#brawlers .wrap{grid-template-rows:minmax(0,1fr) minmax(0,1.45fr);gap:10px}.detail{padding:10px 12px}.dbody>.fig{width:92px!important;height:92px!important}.dbody>h2{font-size:27px}}
 @media (max-width:359px),(max-height:500px) and (max-width:780px){.skins{display:flex;overflow-x:auto;scrollbar-width:none;padding:2px;margin-left:-2px;margin-right:-14px;padding-right:14px}.skins::-webkit-scrollbar{display:none}.skins{min-height:70px}.skins button{flex:0 0 47px}.dbody>.sub .bt{display:none}}
 @media (max-width:640px) and (max-height:500px){.dbody>.sub{font-size:12px}.skins{min-height:60px}.skins button{flex-basis:46px;padding-top:0}.skins canvas,.detail .skins canvas{width:36px;height:36px}.brow{gap:5px}.brow .btn{font-size:16px;padding:6px 7px}}
@@ -965,22 +968,23 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js?v=5.0.0"></script>
-<script src="data.js?v=5.0.0"></script>
-<script src="rewards.js?v=5.0.0"></script>
-<script src="progress.js?v=5.0.0"></script>
-<script src="world.js?v=5.0.0"></script>
-<script src="boss.js?v=5.0.0"></script>
-<script src="special.js?v=5.0.0"></script>
-<script src="trick.js?v=5.0.0"></script>
-<script src="maps.js?v=5.0.0"></script>
-<script src="audio.js?v=5.0.0"></script>
-<script src="shapes.js?v=5.0.0"></script>
-<script src="gl.js?v=5.0.0"></script>
-<script src="render.js?v=5.0.0"></script>
-<script src="client.js?v=5.0.0"></script>
-<script src="net.js?v=5.0.0"></script>
-<script src="update.js?v=5.0.0"></script>
-<script src="main.js?v=5.0.0"></script>
+<script src="peerjs.min.js?v=5.1.0"></script>
+<script src="data.js?v=5.1.0"></script>
+<script src="rewards.js?v=5.1.0"></script>
+<script src="progress.js?v=5.1.0"></script>
+<script src="world.js?v=5.1.0"></script>
+<script src="boss.js?v=5.1.0"></script>
+<script src="special.js?v=5.1.0"></script>
+<script src="trick.js?v=5.1.0"></script>
+<script src="maps.js?v=5.1.0"></script>
+<script src="audio.js?v=5.1.0"></script>
+<script src="shapes.js?v=5.1.0"></script>
+<script src="gl.js?v=5.1.0"></script>
+<script src="figures.js?v=5.1.0"></script>
+<script src="render.js?v=5.1.0"></script>
+<script src="client.js?v=5.1.0"></script>
+<script src="net.js?v=5.1.0"></script>
+<script src="update.js?v=5.1.0"></script>
+<script src="main.js?v=5.1.0"></script>
 </body>
 </html>
