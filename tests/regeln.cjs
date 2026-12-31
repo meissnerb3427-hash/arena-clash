@@ -1,6 +1,6 @@
 // Spaßregeln und Tages-Event (AC.RULES und AC.EVENTS in data.js): Tut jede Regel genau das, was ihr Text sagt? Dazu ganze Runden in jedem Modus, die Liste der Events und die Truhe dafür.
 // Aufruf: node tests/regeln.cjs   (Gast und Gastgeber prüft tests/lag.cjs, die Fenster tests/event.mjs)
-globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick', 'maps', 'client']) require('../' + f + '.js');
+globalThis.window = globalThis; for (const f of ['data', 'rewards', 'progress', 'world', 'boss', 'special', 'trick', 'maps', 'client', 'friends']) require('../' + f + '.js');
 const AC = globalThis.AC, assert = require('assert'), T = AC.T, RU = AC.RULES, RK = AC.RULE_KEYS, K = AC.BRAWLER_KEYS, BR = AC.BRAWLERS, DT = 1 / 60;
 const MODES = AC.MODE_KEYS.filter(AC.ruleFits), ALLE = ['', ...RK];
 let fail = 0; const ok = (t, s) => console.log('ok  ' + t + (s ? ': ' + s : ''));

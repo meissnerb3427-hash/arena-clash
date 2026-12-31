@@ -1712,7 +1712,7 @@ function invited(f,a){
 function openInvited(o){
   invLate=null;if(performance.now()-o.t>AC.FRIENDS.inv*1000){toast('Diese Einladung ist abgelaufen.');return;}
   inv=o;invT=performance.now()/1000;if(S&&S.kind==='offline')S.paused=true;$('idTtl').textContent=o.n+' lädt dich ein!';$('idTxt').textContent=MODES[o.m].name+' · '+(o.z>1?o.z+' sind schon im Raum':'Raum '+o.c);
-  if(!isOn('invited')){Audio.play('zone',1);AC.vibrate([60,60,60]);}$('invited').classList.add('on');
+  if(!isOn('invited')){Audio.play('zone',1);AC.vibrate([60,60,60]);}$('invited').classList.add('on');drawInvited();   // gleich zeichnen, sonst stünde ein Bild lang die Figur der letzten Einladung da
 }
 const drawInvited=()=>{if(inv&&isOn('invited'))animPortrait($('idCv'),inv.b,performance.now()/1000-invT,{win:1,ring:1,skin:inv.s});};
 const invitedOff=()=>{$('invited').classList.remove('on');if(S&&S.kind==='offline')S.paused=false;const o=inv;inv=null;return o;};
