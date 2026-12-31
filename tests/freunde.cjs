@@ -27,7 +27,7 @@ globalThis.Peer = class extends Quelle {
   reconnect() { if (!this.disconnected || this.destroyed) throw Error('geht nicht'); this.disconnected = false; this.an(); }
   destroy() { if (this.destroyed) return; this.disconnect(); this.destroyed = true; for (const l of this.l) l.close(); this.emit('close'); }
 };
-globalThis.RTCPeerConnection = class {}; require(path.join(R, 'friends.js')); const gap = AC.FRIENDS.gap; AC.FRIENDS.gap = .001; const w = ms => new Promise(r => setTimeout(r, ms));
+globalThis.RTCPeerConnection = class {}; require(path.join(R, 'friends.js')); const gap = AC.FRIENDS.gap; AC.FRIENDS.gap = .001; const kurz = ms => new Promise(r => setTimeout(r, ms)), w = async ms => { await kurz(ms); for (let i = 0; i < 12; i++) await kurz(1); };   // nach der Zeit noch zwölf Schritte: Stockt der Rechner, sind Frage und Antwort (je ein kurzer Zeitgeber) sonst noch unterwegs
 const mk = (n, b) => {
   const P = { name: n, sel: b, fr: [], fx: [] }, o = { P, log: [], st: { s: 'm' }, t: 0 }; AC.friendId(P);
   o.F = new AC.Friends({ P: () => P, me: () => o.st, ring: (f, a) => { o.log.push('Ruf ' + f.n + ' ' + a.c + ' ' + a.m + ' ' + a.z); return o.st.s === 'g' ? 'g' : 'y'; }, back: (f, k) => o.log.push('Antwort ' + (f.n || '?') + ' ' + k), news: f => { if (f) o.log.push('da ' + f.n); } });
