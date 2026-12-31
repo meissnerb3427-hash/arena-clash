@@ -1745,7 +1745,7 @@ function friendList(box,room){
   for(const[id,r]of rows)if(!l.some(f=>f.id===id)){r.el.remove();rows.delete(id);}
   const neu=l.filter(f=>!rows.has(f.id));for(const f of neu)rows.set(f.id,friendRow(room));
   if(!fest){if(l.some((f,i)=>box.children[i]!==rows.get(f.id).el))box.append(...l.map(f=>rows.get(f.id).el));}else if(neu.length)box.prepend(...neu.map(f=>rows.get(f.id).el));
-  for(const f of l){const r=rows.get(f.id),a=FR.state(f.id),pic=f.b+f.s,join=!room&&canJoin(a),s=FR.sent.get(f.id);r.f=f;if(r.pic!==pic){r.pic=pic;portrait(r.c,f.b,.6,false,f.s);}
+  for(const f of l){const r=rows.get(f.id),a=FR.state(f.id),pic=f.b+f.s+'/'+AC.GEN,join=!room&&canJoin(a),s=FR.sent.get(f.id);r.f=f;if(r.pic!==pic){r.pic=pic;portrait(r.c,f.b,.6,false,f.s);}
     r.n.textContent=f.n;r.s.textContent=friendSay(f);r.el.classList.toggle('da',!!a||hereNow(f));r.go.hidden=!a||hereNow(f);r.go.textContent=join?'BEITRETEN':'EINLADEN';r.go.classList.toggle('blue',join);r.go.classList.toggle('green',!join);r.go.disabled=!join&&!!s&&(!s.k||s.k==='y')&&!!L||!!room&&!!L&&L.players.length>5;}
 }
 function friendRow(room){

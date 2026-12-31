@@ -30,7 +30,7 @@ const finger = async (was, ms = 90000) => {
   } throw new Error('Der Finger antwortet nicht: ' + was);
 };
 const tipp = async s => { const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await finger('tippen ' + q.map(Math.round).join(' ')); };
-const bild = async (n, quer = true) => { try { const p = OUT + n + '.png'; await sim('io', udid, 'screenshot', p); const k = fs.readFileSync(p), hoch = k.readUInt32BE(16) < k.readUInt32BE(20);
+const bild = async (n, quer = true) => { try { const p = OUT + n + '.png'; await lauf('xcrun', ['simctl', 'io', udid, 'screenshot', p], 50000); const k = fs.readFileSync(p), hoch = k.readUInt32BE(16) < k.readUInt32BE(20);
   await lauf('sips', [...(quer === hoch ? ['-r', '270'] : []), '-s', 'format', 'jpeg', '-s', 'formatOptions', '45', '-Z', '820', p, '--out', OUT + n + '.jpg']); if (process.env.BILDER) fs.readFileSync(OUT + n + '.jpg').toString('base64').match(/.{1,3000}/g).forEach((z, i) => console.log(`BILD ${n} ${i} ${z}`)); } catch (e) { sag('     Bild ' + n + ' ging nicht: ' + e.message); } };
 
 /* Gerät aussuchen, hochfahren, App und Finger hinein */
@@ -58,6 +58,9 @@ const kim = o => tu(o => { __ac.setP({ name: 'Kim', trophies: 80, games: 5, mode
 const runde = async o => { await kim({ ...o, start: 1 }); if (!await bis(() => __ac.S && __ac.S.view.time > 4.2, null, 60000)) throw new Error('Die Runde beginnt nicht'); };
 const gewonnen = () => tu(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); __ac.S.paused = false; __ac.S.view.finish({ winTeam: 0 }); __ac.step(2); __ac.S.endAt = 1; __ac.step(1); }).then(() => bis(() => document.querySelector('#result.on')));
 
+/* Teilen-Menü zumachen: neben das Fenster tippen und nachsehen, ob es weg ist. Bleibt es offen, ist der Simulator so beschäftigt, dass danach nichts mehr geht */
+const zuMenue = async () => { for (let i = 0; i < 4; i++) { await finger(i % 2 ? 'knopf Close' : 'tippen 30 200'); await sleep(1500); if (await finger('gibt ActivityListView') === 'nein') { ok(true, 'Das Teilen-Menü geht wieder zu'); return; } } ok(false, 'Das Teilen-Menü geht nicht zu'); };
+
 const TEILE = {
   async iphone() {
     await geraet('iphone');
@@ -80,7 +83,7 @@ const TEILE = {
   },
   async teilen() {   // Hier zählen nur Knöpfe und Links, deshalb malt das Spiel kaum. Mit vollem Tempo und dem Teilen-Menü darüber antworteten nicht einmal mehr die Werkzeuge von Apple
     TAKT = 500; await geraet('iphone'); await kim({});
-    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await finger('gibt ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue === 'ja', 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); if (await finger('knopf Close') !== 'ok') await finger('tippen 40 200'); await sleep(900); await ruhe(60, 150); await last(); });
+    await teil('Teilen-Menü von iOS', async () => { await tipp('#shareBtn'); const menue = await finger('gibt ActivityListView'); await sleep(700); await bild('5-teilen'); if (!ok(menue === 'ja', 'Teilen öffnet das Menü von iOS')) console.log(await finger('baum')); await zuMenue(); await ruhe(60, 150); await last(); });
     const link = async c => { await lauf('xcrun', ['simctl', 'openurl', udid, 'arenaclash://raum/' + c], 240000); await sleep(700); sag('     Nachfrage von iOS: ' + await finger('knopf Open')); }, drin = c => bis(c => document.querySelector('#friends.on') && document.getElementById('joinCode').value === c, c, 30000);
     await teil('Einladungslink, die App läuft schon', async () => { await link('ABCDE'); if (!ok(await drin('ABCDE'), 'Einladungslink öffnet den Raum')) console.log(await finger('baum')); await sleep(600); await bild('6-link'); });
     await teil('Einladungslink startet die App', async () => { await finger('beenden'); await sleep(800); await link('FGHJK'); await bis(() => !!window.__ac, null, 60000); ok(await drin('FGHJK'), 'Einladungslink startet die App und öffnet den Raum'); ok(await tu(() => __ac.P.name + __ac.P.trophies) === 'Kim80', 'Der Spielstand ist nach dem Neustart noch da'); });
@@ -92,7 +95,7 @@ const TEILE = {
   async ipad() {
     await geraet('ipad');
     await teil('iPad quer', async () => { let i = await lage(); console.log(JSON.stringify(i)); ok(i.v === V && i.schirm === 'home' && i.laden === 'ios', 'iPad: App startet'); await finger('drehen quer'); await sleep(800); i = await lage(); ok(i.b > i.h, `iPad quer: ${i.b} × ${i.h}`); await bild('7-ipad-quer'); await last(); await runde({ mode: 'gems' }); await sleep(1500); await bild('8-ipad-spiel'); ok(await gewonnen(), 'Eine Runde bis zum Ergebnis'); });
-    await teil('iPad hochkant', async () => { await kim({}); await finger('drehen hoch'); await sleep(800); const i = await lage(); ok(i.b < i.h, `iPad hochkant: ${i.b} × ${i.h}`); if (ok(await tu(() => document.getElementById('rotate').style.display === 'flex'), 'Rat, das Gerät quer zu halten')) await tipp('#rotOk'); await sleep(400); await bild('9-ipad-hoch', false); await tipp('#shareBtn'); ok(await finger('gibt ActivityListView') === 'ja', 'iPad: Teilen-Menü (dort braucht es eine Stelle, an der es hängt)'); await sleep(500); await bild('10-ipad-teilen', false); });
+    await teil('iPad hochkant', async () => { await kim({}); await finger('drehen hoch'); await sleep(800); const i = await lage(); ok(i.b < i.h, `iPad hochkant: ${i.b} × ${i.h}`); if (ok(await tu(() => document.getElementById('rotate').style.display === 'flex'), 'Rat, das Gerät quer zu halten')) await tipp('#rotOk'); await sleep(400); await bild('9-ipad-hoch', false); await tipp('#shareBtn'); let da = 'nein'; for (let i = 0; i < 4 && da !== 'ja'; i++) da = await finger('gibt ActivityListView'); if (!ok(da === 'ja', 'iPad: Teilen-Menü (dort braucht es eine Stelle, an der es hängt)')) console.log(await finger('baum')); await sleep(500); await bild('10-ipad-teilen', false); });
   },
   async grafik() {   // 3D-Welt mit „Auto“ wie nach dem Einrichten, volles Tempo
     await geraet('iphone');
