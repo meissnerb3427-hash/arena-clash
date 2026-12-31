@@ -615,7 +615,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #inviteBtn.lone{animation:evp 1.8s infinite}
 .stage{flex:1 1 0;min-height:0;position:relative;display:flex;flex-direction:column;border:3px solid #120a33;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse 60% 46% at 50% 100%,#6a4bd0 0%,transparent 100%),linear-gradient(#1a1046,#2c1d72)}
 .stage::before,.stage::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0}.stage:has(.teams)::before{opacity:.42;background:radial-gradient(ellipse 52% 92% at 20% 100%,var(--blue),transparent 100%)}.stage:has(.teams)::after{opacity:.42;background:radial-gradient(ellipse 52% 92% at 80% 100%,var(--red),transparent 100%)}
-#lModeShort{position:relative;z-index:2;flex:none;text-align:center;font:700 13px/1.25 system-ui;padding:7px 12px 0;color:#e9e2ff}
+/* Kopf der Bühne: Pokal-Knopf (Turnier) und daneben, was gespielt wird */
+.sthead{position:relative;z-index:4;flex:none;display:flex;align-items:center;justify-content:center;gap:4px 10px;padding:7px 12px 0}#lModeShort{text-align:center;font:700 13px/1.25 system-ui;color:#e9e2ff;min-width:0}
+#lCup{flex:none;background:none;border:0;padding:4px 8px 9px;margin:-4px -8px -9px;font-family:inherit;font-size:16px;line-height:1;color:#fff}#lCup[hidden]{display:none}#lCup .pil{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 12px 2px 8px;white-space:nowrap;background:#4a37a0;border:2px solid #120a33;border-radius:999px;box-shadow:0 2px 0 #120a33}#lCup svg{width:19px;height:19px}#lCup:focus-visible{outline:none}#lCup:hover .pil,#lCup:focus-visible .pil{border-color:#fff}#lCup.on{color:var(--ink)}#lCup.on .pil{background:var(--y)}#lCup.on svg{filter:brightness(.62) saturate(1.3)}#lCup .new{position:absolute;top:-8px;right:-13px;background:#e8402f;color:#fff;font-style:normal;font-size:10px;padding:2px 5px;border-radius:7px;border:2px solid #120a33;transform:rotate(6deg)}#lCup .new[hidden]{display:none}
 .plist{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:4px;padding:2px 8px 8px}
 .plist.teams,.plist.boss{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.62fr) repeat(3,minmax(0,1fr))}.plist.boss{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.7fr) repeat(3,minmax(0,1fr))}
 #lVs{display:none;position:relative;align-items:center;justify-content:center}.teams #lVs,.boss #lVs{display:flex}#lVs b{font-weight:400;font-size:clamp(26px,5vmin,54px);color:var(--y);text-shadow:0 4px 0 #a0480a,0 0 24px rgba(255,170,40,.55);transform:rotate(-8deg)}.boss #lVs b,.teams #lBoss{display:none}#lBoss{position:absolute;left:50%;top:50%;height:min(100%,300px);aspect-ratio:1;transform:translate(-50%,-50%)}
@@ -627,6 +629,9 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 .pl .n{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;font-size:18px;line-height:1.1;text-shadow:0 2px 0 #120a33}.pl .n i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pl .n .lvb{flex:none}.pl.me .n{color:var(--y)}
 .pl .s{position:relative;font:700 12px/1.15 system-ui;color:#d8cffb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:14px}.pl .s.busy{color:var(--y)}.pl.empty .n{font-size:14px;color:#cfc4f5}
 .pe,.pw{position:absolute;top:2px;display:flex;align-items:center;gap:2px;pointer-events:none}.pe{left:4px}.pw{right:4px}.kro{width:24px;height:24px}.rw{display:inline-flex;align-items:center;gap:3px;font-size:15px;line-height:1;opacity:.75}.rw svg{width:15px;height:15px}.rw.top{color:var(--y);opacity:1}.pw .rw{font-size:16px;opacity:.9;text-shadow:0 2px 0 #120a33}.pw .rw.top{opacity:1}
+.cups{display:flex;gap:1px}.cups .rw svg{width:15px;height:15px}.cups .rw:not(.top){opacity:.32;filter:grayscale(1)}
+@media (max-width:760px),(max-height:350px){.pw .cups .rw svg{width:12px;height:12px}.pw .cups:has(:nth-child(5)){gap:0}.pw .cups:has(:nth-child(5)) .rw svg{width:10.5px;height:10.5px}}
+@media (max-height:350px) and (max-width:620px){.pe{left:0}.pw .cups:has(:nth-child(5)) .rw svg{width:9.5px;height:9.5px}}
 @media (max-width:560px),(max-height:500px){.rw{font-size:13px;gap:2px}.rw svg{width:13px;height:13px}}
 .lb{position:absolute;z-index:3;left:50%;top:0;width:74px;height:60px;margin-left:-37px;background:#fff;border:3px solid #1a0f3a;border-radius:16px;pointer-events:none;animation:bub .22s ease-out}.lb[hidden]{display:none}.lb canvas{width:68px;height:54px}.lb::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid #fff;filter:drop-shadow(0 3px 0 #1a0f3a)}@keyframes bub{from{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}}
 .lbtns{flex:none;display:flex;gap:10px;align-items:stretch;justify-content:center}.lbtns .btn{white-space:nowrap;flex:none}.lbtns i{font-style:normal}#lMix,#lEmo{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}#lEmo{background:#fff;padding:6px 12px}#lEmo svg{width:30px;height:28px}
@@ -636,7 +641,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-height:500px){
   #lobby{padding-top:calc(6px + var(--st));padding-bottom:calc(4px + var(--sb))}.lob{gap:6px}.lhead{gap:7px}.lhead .btn{font-size:16px;padding:3px 11px;min-height:44px}#lLeave span{display:none}#lCode{font-size:25px;letter-spacing:3px;margin-right:-3px}#copyCode{padding:2px 10px}#copyCode small{font-size:8.5px}
   .lmr{gap:7px}.lmr .modebtn{min-height:44px;font-size:17px;padding:2px 9px;gap:7px}.lmr .modebtn canvas{width:32px;height:32px}.lmr small{font-size:10.5px}
-  .stage{border-radius:14px}#lModeShort{font-size:11.5px;padding-top:4px}.plist{padding:0 6px 4px}.pl .n{font-size:15px}.pl .s{font-size:10.5px;min-height:12px}.kro{width:19px;height:19px}.pe .rb{width:20px!important;height:20px!important}.pl .n .lvb{width:17px!important;height:17px!important}.pw .rw{font-size:13px}.pl .plus{width:min(40px,58%);font-size:23px;border-width:2px}
+  .stage{border-radius:14px}.sthead{padding-top:4px}#lModeShort{font-size:11.5px}#lCup{font-size:14px;padding:4px 8px 12px;margin:-4px -8px -12px}#lCup .pil{min-height:25px}#lCup svg{width:16px;height:16px}.plist{padding:0 6px 4px}.pl .n{font-size:15px}.pl .s{font-size:10.5px;min-height:12px}.kro{width:19px;height:19px}.pe .rb{width:20px!important;height:20px!important}.pl .n .lvb{width:17px!important;height:17px!important}.pw .rw{font-size:13px}.pl .plus{width:min(40px,58%);font-size:23px;border-width:2px}
   .lbtns{gap:7px}.lbtns .btn{font-size:16px;padding:3px 12px;min-height:44px}.lbtns i{display:none}#lStart{font-size:25px;padding:2px 16px}#lStatus{font-size:11.5px;line-height:1.15}
 }
 @media (max-height:500px) and (max-width:700px){.lhead{gap:5px}.lhead .btn{padding:3px 8px;font-size:14px}.lhead .btn svg{width:19px;height:19px}.lmr{gap:5px}.lmr .modebtn{font-size:14.5px;padding:2px 7px;gap:5px}.lmr .modebtn canvas{width:26px;height:26px}#lCode{font-size:21px;letter-spacing:2px;margin-right:-2px}#copyCode{padding:2px 7px}.lmr small,.lmr .chg{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}.lb{transform-origin:50% 100%;scale:.8}}
@@ -649,7 +654,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 }
 @media (max-width:700px) and (orientation:portrait){.lbtns i{display:none}}
 /* Große Tablets und Fenster: größere Bühne, größere Figuren */
-@media (min-width:1000px) and (min-height:900px){.lob{max-height:min(900px,88vh);gap:14px}.pl{max-height:385px}.fw::before{width:min(94%,260px)}.lf{max-width:270%}.pl .n{font-size:22px}.pl .s{font-size:14px;min-height:17px}.pl .plus{width:min(68px,58%);font-size:38px}#lModeShort{font-size:16px;padding-top:12px}#lStatus{font-size:15px}.lbtns .btn{min-height:58px;font-size:22px}}
+@media (min-width:1000px) and (min-height:900px){.lob{max-height:min(900px,88vh);gap:14px}.pl{max-height:385px}.fw::before{width:min(94%,260px)}.lf{max-width:270%}.pl .n{font-size:22px}.pl .s{font-size:14px;min-height:17px}.pl .plus{width:min(68px,58%);font-size:38px}.sthead{padding-top:12px}#lModeShort{font-size:16px}#lCup{font-size:20px}#lCup .pil{min-height:38px;padding:3px 16px 3px 11px}#lCup svg{width:24px;height:24px}#lStatus{font-size:15px}.lbtns .btn{min-height:58px;font-size:22px}}
 @media (min-width:1000px) and (min-height:900px) and (orientation:landscape){.lob{max-width:1320px}}
 @media (min-width:1000px) and (min-height:900px) and (orientation:portrait){.lob{max-width:900px;max-height:1220px}}
 @media (max-width:560px) and (orientation:portrait){
@@ -668,7 +673,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
         <button class="modebtn" id="lMap" hidden><canvas id="lMapCv" width="80" height="80"></canvas><span><span id="lMapName"></span><small id="lMapSub"></small></span><b class="chg" id="lMapGo"></b></button></div>
       <button class="btn green sm" id="inviteBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7.500" r="4" fill="currentColor"/><path d="M2.500 20.5c0-5 3.2-7.7 7.500-7.7 1.7 0 3.200.4 4.4 1.2M18.5 13.500v7M15 17h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>EINLADEN</span></button>
     </div>
-    <div class="stage"><div id="lModeShort"></div><div class="plist" id="plist"><div id="lVs"><b>VS</b><canvas id="lBoss" width="300" height="300" aria-hidden="true"></canvas></div></div></div>
+    <div class="stage"><div class="sthead"><button id="lCup" aria-haspopup="dialog"><span class="pil"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-tro"/></svg><span id="lCupT"></span><i class="new" id="lCupNew" hidden>NEU</i></span></button><div id="lModeShort"></div></div><div class="plist" id="plist"><div id="lVs"><b>VS</b><canvas id="lBoss" width="300" height="300" aria-hidden="true"></canvas></div></div></div>
     <div class="lbtns">
       <button class="btn purple sm" id="lBrawler">BRAWLER<i> WECHSELN</i></button>
       <button class="btn blue sm" id="lTeam">TEAM<i> WECHSELN</i></button>
@@ -762,7 +767,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 @media (max-width:560px),(max-width:680px) and (min-height:501px){#suModes button{grid-column:span 2}#suModes #suRule,#suModes [data-v=mix]{grid-column:span 3}#suModes canvas{width:36px;height:36px}#suModes button{padding-top:4px}#suModes span{font-size:12px}.gb{gap:6px}}
 @media (max-width:560px) and (max-height:600px){#setup.room h2{display:none}}
 @media (max-width:560px) and (max-height:700px){.duo .tog{min-height:36px}.duo .seg button{min-height:36px;font-size:15px;padding:2px 10px}#setup .box{gap:7px}#setup h2{font-size:23px}#suNote,#setup.room #suSpec{display:none}#suWorlds canvas{aspect-ratio:2/1}.lrow{gap:6px}.lrow .tog{min-height:24px}#suModes button:not([data-v=mix]) canvas{width:28px;height:28px}#suModes button:not([data-v=mix]){padding-top:3px}}
-@media (max-width:359px){#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
+@media (max-width:359px){#suLvl{font-size:14.5px}#setup .box{padding:14px}#setup .mfoot{bottom:-14px;margin:0 -14px -14px;padding:8px 14px 14px}.gb span{font-size:11px;line-height:19px;letter-spacing:-.2px}#suModes span{font-size:11px}.lvls{gap:3px}.lvls button{font-size:14px;border-width:2px}}
 @media (max-height:500px){#setup .box{gap:7px;padding:10px 14px;width:min(740px,100%)}#setup h2{font-size:22px}.gb span{font-size:11px;line-height:17px}#suModes canvas{width:28px;height:28px}#suModes button{padding-top:3px}#suModes span{letter-spacing:-.3px}#suWorlds canvas{aspect-ratio:2/1}
   .lrow{flex-direction:row;align-items:center}.lrow .tog{flex:none;min-height:0;gap:6px;font-size:16px}#suLvl{font-size:14px}.lrow .lvls{flex:1}.lrow .lvls button{min-height:36px}#suFree,#suEq{min-height:0;font-size:16px;gap:9px;justify-content:flex-start}#suFill button,#suLv button{min-height:38px;padding:3px 11px}}
 @media (max-height:500px) and (max-width:700px){#suFree,#suEq{font-size:14px;gap:6px}#suFill button,#suLv button{font-size:14px;padding:3px 8px}#suFill,#suLv{gap:4px}.lrow .lvls .auto{font-size:12px!important}}
@@ -802,6 +807,19 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 @media (max-height:500px) and (min-width:520px){#done .box{width:min(620px,100%);display:grid;grid-template-columns:150px 1fr;gap:6px 14px;align-items:center;text-align:left!important}#done .dfig{grid-row:1/3}#done .row{grid-column:1/-1;flex-wrap:nowrap}#done .btn{font-size:19px;padding:6px 14px;white-space:nowrap}}
 /* Neuer Rang und Neuigkeit nach dem Update */
 .rufig{position:relative;height:150px;display:grid;place-items:center}.rufig .fig{width:150px;height:150px}#ruBadge{position:absolute;left:calc(50% + 46px);bottom:-8px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));animation:wob 2.6s infinite}
+/* Siegerpodest nach einem Turnier: Bild, darunter die Liste. Handy quer: nebeneinander */
+#podium .box{width:min(560px,100%);gap:8px;text-align:center}#podium h2{color:var(--y);font-size:32px;line-height:1.1;overflow-wrap:anywhere}#pdCv{width:100%;aspect-ratio:1.9;border-radius:14px;background:radial-gradient(ellipse at 50% 92%,#5a47ad,#22175a 50%,#150c3c 82%)}.pdr{display:grid;gap:6px}#podium .sub{font-size:15px;opacity:1}
+.cul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cul li{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border-radius:10px;padding:1px 12px 1px 10px;font-size:18px;min-height:32px;text-align:left}.cul li.me{box-shadow:inset 0 0 0 2px var(--y)}.cul b{font-weight:400;color:#cbbfff;min-width:22px}.cul b.eins{color:var(--y)}.cul canvas{width:30px;height:30px;flex:none}.cul .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cul .w{font:600 14px system-ui;color:#ddd5ff;white-space:nowrap}
+@media (orientation:portrait) and (max-height:600px){#cup h2{font-size:24px}#cup h2 svg{width:26px;height:26px}#cup .sub{font-size:13px;line-height:1.28}#cup .tog{min-height:38px;font-size:17px}#cup .seg button{min-height:38px;padding:3px 10px}#cup .btn{font-size:22px;padding:6px}#cup .cul{gap:3px}}
+@media (orientation:portrait) and (max-height:640px){#podium .box,#cup .box{padding:12px;gap:6px}#podium h2{font-size:26px}.cul li{min-height:27px;font-size:16px}.cul canvas{width:25px;height:25px}#podium .sub{font-size:14px}}
+@media (max-height:500px){.cul{gap:3px}.cul li{min-height:26px;font-size:16px}.cul canvas{width:24px;height:24px}}@media (max-height:350px){.cul li{min-height:22px;font-size:14.5px}.cul canvas{width:20px;height:20px}.cul .w{font-size:12.5px}}
+/* Turnier einstellen und Stand ansehen */
+#cup .box{width:min(520px,100%);gap:10px}#cup h2{display:flex;align-items:center;gap:10px;font-size:30px}#cup h2 svg{width:34px;height:34px}#cup .sub{font-size:14.5px;line-height:1.35;opacity:1}#cup .seg button{min-width:46px}#cuPrize{color:#cbbfff}#cup [hidden]{display:none}
+@media (max-height:500px) and (min-width:520px){#cup .box{width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;gap:5px 18px;padding:12px 16px}#cup h2{font-size:25px}#cup h2 svg{width:27px;height:27px}.cur{grid-column:2;grid-row:1/5;display:grid;align-content:center;gap:6px}#cup .tog{min-height:40px;font-size:17px}#cup .sub{font-size:13px;line-height:1.28}#cup .btn{grid-column:1/-1;min-height:42px;padding:4px}}
+@media (max-height:350px) and (min-width:520px){#cup .box{padding:8px 12px;gap:3px 14px}#cup .tog{min-height:36px;font-size:15.5px}#cup .seg button{min-height:36px;padding:2px 9px;font-size:14.5px;min-width:38px}#cup .btn{min-height:38px;font-size:19px}}
+@media (orientation:landscape) and (max-height:760px) and (min-width:520px){#podium .box{width:min(860px,100%);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 18px;align-items:center}#pdCv{grid-row:1/4;aspect-ratio:auto;height:100%;min-height:min(330px,54vh)}}
+@media (max-height:500px) and (min-width:520px){#podium .box{width:min(780px,100%);gap:5px 14px;padding:12px}#pdCv{min-height:0}#podium h2{font-size:25px}.pdr{gap:3px}#podium .btn{min-height:42px;padding:4px}}
+@media (max-height:350px) and (min-width:520px){#podium{padding:8px}#podium .box{padding:8px 10px;gap:3px 12px}#podium h2{font-size:21px}#podium .sub{font-size:13px;line-height:1.2}}
 #rankUp h2{color:var(--y);font-size:36px}#rankUp .sub,#rankNew .sub,#hero .sub,#moved .sub{font-size:16px;line-height:1.4;opacity:1}#ruNext{color:#cbbfff}#rankUp .row,#rankNew .row,#hero .row{justify-content:center;flex-wrap:wrap}
 /* Neuer Brawler: goldener Rand, aus Truhen in der Farbe seiner Seltenheit */
 #hero .box{border-color:var(--rc,#ffd23f);background:radial-gradient(ellipse at 50% 24%,var(--rc,#ffd23f) -40%,#3b2a85 46%,#22175a 82%);--rc2:#fff}#hero h2{font-size:40px;color:#fff}#heTag{display:inline-block;justify-self:start;font-size:17px;color:#120a33;background:var(--rc,#ffd23f);border-radius:9px;padding:3px 12px;margin:0 auto -6px}#heTxt b{color:var(--y);font-weight:700}
@@ -941,6 +959,23 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <h2 id="giftTtl">Frohe Weihnachten!</h2>
   <div class="sub" id="giftTxt"></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn green" id="giftWear">MÜTZEN AUFSETZEN</button><button class="btn gray" id="giftLater">SPÄTER</button></div>
+</div></div>
+<div class="modal" id="cup"><div class="box">
+  <h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-tro"/></svg>Turnier</h2>
+  <div class="sub" id="cuTxt"></div>
+  <div class="tog" id="cuG"><span>Siege</span> <div class="seg" id="cuGoal" role="group" aria-label="Siege, die man zum Pokal braucht"><button data-v="0">Aus</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="5">5</button></div></div>
+  <div class="tog" id="cuT"><span>Teams</span> <div class="seg" id="cuTm" role="group" aria-label="Teams"><button data-v="0">Mischen</button><button data-v="1">Fest</button></div></div>
+  <div class="cur"><ol class="cul" id="cuList"></ol>
+  <div class="sub" id="cuPrize">Für den Pokal gibt es eine Truhe, ab dem zweiten am selben Tag 3 Schlüssel.</div></div>
+  <button class="btn" id="cuOk">FERTIG</button>
+</div></div>
+<div class="modal" id="podium"><div class="box">
+  <h2 id="pdTtl"></h2>
+  <canvas id="pdCv" width="760" height="400" aria-hidden="true"></canvas>
+  <div class="pdr"><div class="sub" id="pdSub"></div>
+  <ol class="cul" id="pdList"></ol>
+  <div class="sub" id="pdGot"></div></div>
+  <button class="btn" id="pdOk">WEITER</button>
 </div></div>
 <div class="modal" id="rankUp"><div class="box" style="text-align:center">
   <div class="rufig"><canvas id="ruCv" class="fig" width="420" height="420" aria-hidden="true"></canvas><div id="ruBadge"></div></div>

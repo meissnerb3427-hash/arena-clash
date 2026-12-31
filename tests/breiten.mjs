@@ -32,7 +32,8 @@ async function groesse([b, h]) {
   for (const s of ['home', 'brawlers', 'modes', 'friends', 'stats', 'chests', 'maps']) { await zeig(s); await pruef(s); }
   await zeig('home'); await p.evaluate(() => __ac.openSettings()); await pruef('einstellungen'); await zu(); await tipp('#evBtn'); await pruef('event'); await zu();
   await zeig('maps'); await tipp('#mpOwn button'); await pruef('bauen'); await tipp('#bdSetB'); await pruef('karte'); await zeig('home'); await zeig('friends');
-  await tipp('#createRoom'); await p.waitForSelector('#lobby.on', { timeout: 5000 }); await pruef('lobby'); await tipp('#lMode'); await pruef('runde'); await zu(); await tipp('#inviteBtn'); await pruef('einladen'); await c.close();
+  await tipp('#createRoom'); await p.waitForSelector('#lobby.on', { timeout: 5000 }); await pruef('lobby'); await tipp('#lMode'); await pruef('runde'); await zu(); await tipp('#inviteBtn'); await pruef('einladen'); await zu(); await tipp('#lCup'); await tipp('#cuGoal [data-v="5"]'); await pruef('turnier'); await zu(); await pruef('lobby2');
+  await p.evaluate(() => __ac.podGot({ id: 'breite', g: 5, n: 21, l: AC.cupPlaces(['bollwerk', 'nova', 'rex', 'junkie', 'mira', 'funke'].map((b, i) => ({ i, n: 'WWWWWWWWWWWW', b, s: 0, c: 5 - i }))) }, 0)); await p.waitForSelector('#podium.on', { timeout: 5000 }); await pruef('podest'); await c.close();
 }
 const t0 = Date.now(), rest = [...G]; await Promise.all([0, 1, 2].map(async () => { while (rest.length) { const g = rest.shift(); try { await groesse(g); } catch (e) { fehler.push(g.join('×') + ': ' + e.message.split('\n')[0]); } } }));
 await br.close(); srv.close(); console.log(`${G.length} Bildschirmgrößen, ${gemessen} Knöpfe gemessen (${((Date.now() - t0) / 1000).toFixed(0)} s)`); if (fehler.length) { console.log(fehler.map(f => 'FEHLER ' + f).join('\n')); process.exit(1); } console.log('Breiten ok');

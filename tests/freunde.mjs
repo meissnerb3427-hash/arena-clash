@@ -12,7 +12,7 @@ let fail = 0; const t0 = Date.now(), ok = (c, m, x) => { console.log((c ? '✓ '
 const errs = [];
 const PROFIL = { ur: 1, mode: 'bounty', seen: { ur: 1, tut: 1, skins: 1, stats: 1 }, st: {}, own: { flora: 1, volt: 1, mira: 1, rex: 1 }, settings: { sound: 0, music: 0 } };
 async function page(name, o = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 760, height: 430 }, ...o.ctx }); if (!ECHT) { await wire(ctx); await direkt(ctx); }
+  const ctx = await browser.newContext({ viewport: { width: 760, height: 430 }, ...o.ctx }); if (!ECHT) { await wire(ctx, o.fest); await direkt(ctx); }
   await ctx.addInitScript(P => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify(P)); }, { ...PROFIL, name, sel: o.b || 'funke', ...o.P });
   const p = await ctx.newPage(); p._n = name;
   p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load|WebSocket/.test(m.text())) errs.push(name + ': ' + m.text()); });
@@ -116,7 +116,7 @@ async function einladen() {
   await D.evaluate(() => __ac.FR.ask(true)); const da = await wait(B, id => !!window.__ac.FR.state(id), idD, 5000), t9 = Date.now(); await D.context().close(); ok(da && await wait(B, id => !window.__ac.FR.state(id), idD, 20000), 'Hart beendet, ohne sich zu verabschieden: Nach ein paar Sekunden gilt Dora als weg', da); console.log('    nach ' + ((Date.now() - t9) / 1000).toFixed(1) + ' s');
   if (ECHT) return;   // Der echte Vermittler lässt sich nicht abschalten
   // Vermittler nicht zu erreichen: Wer schon verbunden ist, bleibt es. Wer jetzt erst kommt, findet niemanden, die Seite sagt es, und das Spiel meldet sich später von selbst wieder an
-  aus.alles = true; for (const [id, ws] of [...peers]) if (/-f-/.test(id)) { peers.delete(id); ws.close(); }
+  aus.alles = true; for (const [id, ws] of [...peers]) if (/-f-/.test(id) && !ws._fest) { peers.delete(id); ws.close(); }
   await wait(B, () => !window.__ac.FR.wire.on); await B.waitForTimeout(600); ok(await B.evaluate(() => __ac.FR.on && __ac.FR.count === 2 && !__ac.FR.wire.on && __ac.L.players.length === 3), 'Vermittler weg: Freunde bleiben zu sehen, der Raum bleibt bestehen');
   const F = await page('Finn', { P: { fid: 'FFFFFFFFFFFFFF', fr: [{ id: idA, n: 'Anna', b: 'mira', s: 0, t: 1, r: 0, w: 0 }], seen: { ...PROFIL.seen, fr: 1 } } }); await F.evaluate(() => __ac.show('friends')); ok(await wait(F, () => /lässt sich im Moment nicht abfragen/.test(document.getElementById('frSay').textContent), null, 14000), 'Wer jetzt erst kommt, sieht: Das geht im Moment nicht', await F.innerText('#frSay'));
   aus.alles = false; ok(await wait(B, () => window.__ac.FR.wire.on, null, 15000) && await wait(F, () => window.__ac.FR.on && /niemand da/.test(document.getElementById('frSay').textContent), null, 30000), 'Vermittler wieder da: Alle melden sich von selbst neu an', await F.innerText('#frSay'));
@@ -130,7 +130,7 @@ async function schirme() {
 }
 async function schirm(w, h) {
   const id = i => 'ABCDEFGHJKLM' + 'NPQRS'[i] + '2', t = Math.floor(Date.now() / 6e4), fr = [['Ben', 'rex', 3, 12, 7], ['Wunderkerze1', 'junkie', 1560, 31, 14], ['Bartholomäus', 'bollwerk', 7200, 2, 0], ['Mimi', 'flora', 28800, 1, 1], ['Cem', 'kasimir', 129600, 0, 0]].map(([n, b, m, r, w], i) => ({ id: id(i), n, b, s: 0, t: t - m, r, w }));
-  const p = await page('Annalena', { ctx: { viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 }, P: { fr, seen: { ...PROFIL.seen, fr: 1 } } }), bad = [];
+  const p = await page('Annalena', { fest: true, ctx: { viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 }, P: { fr, seen: { ...PROFIL.seen, fr: 1 } } }), bad = [];
   await p.evaluate(() => { const b = document.querySelector('#rotate button'); if (b) b.click(); });
   const da = () => p.evaluate(ids => { const F = __ac.FR; F.at.set(ids[0], { t: F.now(), s: 'm' }); F.at.set(ids[1], { t: F.now(), s: 'r', c: 'ABCDE', m: 'ball', z: 2 }); F.at.set(ids[2], { t: F.now(), s: 'g' }); }, [0, 1, 2].map(id));
   // Knöpfe und Texte: ganz zu sehen (in einer Liste darf man blättern), nichts abgeschnitten, jeder Knopf groß genug für einen Finger

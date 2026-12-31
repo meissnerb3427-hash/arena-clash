@@ -154,6 +154,7 @@ function drawShowcase(dt){   // dt = echte Zeit bis zu 0,25 s: Menüs laufen auf
   if(isOn('move')&&$('move').dataset.v==='done')animPortrait($('moCv'),P.sel,menuT-moT,{win:1,ring:1,skin:mySkin(P.sel)});
   drawInvited();
   if(mate&&isOn('mate'))animPortrait($('maCv'),mate.b,menuT-mate.t,{ring:1,skin:mate.s});
+  if(pd&&isOn('podium'))drawPod(dt);
   if(ruFig&&isOn('rankUp')){const c=$('ruCv'),t=menuT-ruT;animPortrait(c,ruFig.type,t,{skin:ruFig.skin,win:1});if(!calm)drawSparks(c,(t%1.6)/1.6);}
 }
 
@@ -324,7 +325,52 @@ function openRankUp(then){
 }
 function closeRankUp(){$('rankUp').classList.remove('on');ruFig=null;const f=rankThen;rankThen=null;if(f)f();}
 $('ruOk').onclick=closeRankUp;
-const afterRank=f=>rankNews?openRankUp(()=>heroes(f)):heroes(f);
+const afterRank=f=>{const g=()=>rankNews?openRankUp(()=>heroes(f)):heroes(f);if(cupNews)openPod(g);else g();};   // Nach dem Ergebnis: Siegerpodest, Rangaufstieg, neue Brawler, dann f
+
+/* ================= Siegerpodest =================
+   Ende eines Turniers (Raum, cupRound): Alle, die mitgespielt haben, stehen auf ihrer Stufe, der Sieger bekommt den Pokal.
+   cupNews = Endstand, den man noch nicht gesehen hat ({…, me: der eigene Platz in l, r: was es dafür gab}), pd = der gerade gezeigte mit seiner Uhr t */
+let cupNews=null,pd=null,podT=0,podThen=null;
+const pfw=new AC.Fireworks(),POD={rise:.42,cup:1.35,land:1.7,hoch:[0,112,80,56]};pfw.onPop=()=>{if(pfw.loud-->0)Audio.play('pop',.35);};   // Zeiten in Sekunden, hoch: Höhe der Stufen für Platz 1 bis 3
+/* Die Belohnung ist sofort gutgeschrieben, das Fenster zeigt sie nur noch */
+function podGot(o,i){const x=o.l[i],r=x&&AC.cupDone(P,o.id,x.p===1);if(!r)return;save();cupNews={...o,me:i,r};podSoon();}
+/* Meistens geht es nach dem Ergebnis auf (showResult). Kam die Nachricht später oder steht man schon in der Lobby, dann von hier aus, sobald nichts anderes offen ist */
+function podSoon(){clearTimeout(podT);podT=setTimeout(()=>{if(!cupNews||S)return;if(['result','lobby','home'].includes(screen)&&!document.querySelector('.modal.on'))afterRank();else podSoon();},1400);}
+/* Rangliste eines Turniers: Platz, Gesicht, Name, Siege. me = die eigene Zeile */
+const cupList=(box,l,me)=>box.replaceChildren(...l.map((x,i)=>{const d=elm('li',i===me?'me':''),c=elm('canvas');c.width=c.height=96;portrait(c,x.b,.6,false,x.s);d.append(elm('b',x.p===1?'eins':'',x.p+'.'),c,elm('span','n',x.n),elm('span','w',plural(x.c,'Sieg','Siege')));return d;}));
+function openPod(then){
+  const o=cupNews;cupNews=null;clearTimeout(podT);podThen=then||null;if(!o){if(then)then();return;}
+  const w=o.l.filter(x=>x.p===1),win=o.l[o.me].p===1,r=o.r,k=o.l.map((_,i)=>i%2?-(i+1)/2:i/2),mid=(Math.min(...k)+Math.max(...k))/2;   // k: der Beste in der Mitte, die anderen abwechselnd links und rechts
+  pd={...o,win,t:calm?9:0,dots:[],x:k.map(v=>v-mid)};pfw.up=[];pfw.dots=[];pfw.next=.2;pfw.loud=6;
+  $('pdTtl').textContent=win?w.length>1?'Ihr habt gewonnen!':'Du hast gewonnen!':listOf(w.map(x=>x.n))+(w.length>1?' gewinnen!':' gewinnt!');$('pdSub').textContent='Turnier bis '+o.g+' Siege · '+plural(o.n,'Runde','Runden');
+  cupList($('pdList'),o.l,o.me);
+  $('pdGot').innerHTML=(win?'Dafür gibt es ':'Fürs Mitspielen: ')+(r.keys?'<b>+'+r.keys+'</b> '+KEYS+(r.chests.length?' und eine <b>'+AC.CHESTS[r.chests[0]].name+'</b>':''):'eine <b>'+AC.CHESTS[r.chests[0]].name+'</b>')+(win?'!':'');
+  $('podium').classList.add('on');if(calm)Audio.play('pokal');
+}
+function closePod(){$('podium').classList.remove('on');pd=null;const f=podThen;podThen=null;if(f)f();else if(screen==='home')renderHome();}
+$('pdOk').onclick=closePod;
+function drawPod(dt){
+  const o=pd,cv=$('pdCv'),w=760,h=Math.max(400,Math.round(w*cv.clientHeight/(cv.clientWidth||w)));if(cv.height!==h)cv.height=h;   // so hoch, wie Platz ist: Es sollen immer alle ganz im Bild sein
+  const g=cv.getContext('2d'),t0=o.t,t=o.t+=dt,n=o.l.length,at=x=>t0<x&&t>=x,E=h-30,Z=n<4?2.5:2.15,B=Math.min(n<4?205:176,(w-40)/n),auf=p=>p>3?.05:p===3?.05:p===2?.4:.78;
+  for(const p of new Set(o.l.map(x=>x.p)))if(p<4&&at(auf(p)))Audio.play('cardin',.7);
+  if(at(POD.land)){Audio.play('pokal');AC.vibrate(o.win?[60,50,60,50,160]:60);if(!calm)for(let i=0;i<(AC.lowFx?26:54);i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,v=220+Math.random()*460;o.dots.push({x:w/2+(Math.random()-.5)*w*.5,y:E-210,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1.4+Math.random()*1.6,m:0,r:Math.random()*6,c:['#ffd23f','#ff5f9e','#5fd8ff','#8dff8a','#c08bff'][i%5]});}}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);const an=Math.max(0,Math.min(1,(t-POD.land)/.4)),k=AC.soft?.55:1;
+  const q=g.createRadialGradient(w/2,E-200,20,w/2,E-200,w*.5);q.addColorStop(0,'#ffd23f55');q.addColorStop(1,'#ffd23f00');g.globalAlpha=(.35+.65*an)*k;g.fillStyle=q;g.fillRect(0,0,w,h);g.globalAlpha=1;
+  if(!calm&&t>POD.land){pfw.step(dt,w,h,.7);pfw.draw(g,.9);}
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(w/2,E+8,Math.min(w*.49,B*n*.56),20,0,0,7);g.fill();
+  // von hinten nach vorn: erst alle Stufen, dann die Figuren
+  const l=o.l.map((x,i)=>{const f=Math.max(0,Math.min(1,(t-auf(x.p))/POD.rise)),H=(POD.hoch[x.p]||0)*(1-(1-f)*(1-f)),X=w/2+o.x[i]*B;return{x,i,f,H,X};}),C=[0,['#ffd23f','#b97a10','#fff0ab'],['#d3dcef','#7c88ab','#ffffff'],['#e09a5c','#8c4f1d','#ffd3a6']];
+  for(const{x,H,X}of l)if(H>1){const c=C[x.p],b=B-6,L=X-b/2,Y=E+4-H,r=g.createLinearGradient(0,Y,0,E+4);r.addColorStop(0,c[0]);r.addColorStop(1,c[1]);
+    g.fillStyle='#120a33';g.beginPath();g.roundRect(L-4,Y-13,b+8,H+17,[13,13,6,6]);g.fill();g.fillStyle=r;g.fillRect(L,Y,b,H);g.fillStyle=c[2];g.beginPath();g.roundRect(L,Y-9,b,13,[10,10,3,3]);g.fill();
+    if(H>30){g.fillStyle='#120a33';g.font=Math.min(H*.68,66)+'px "Lilita One",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(x.p,X,Y+4+(H-4)/2);}}
+  for(const{x,i,f,H,X}of l.slice().reverse()){   // der Sieger zuletzt, sein Pokal liegt über allem
+    const sieg=x.p===1&&t>POD.land,ph=(t*.9+i*.37)%1.1,j=calm||!an?0:ph<.5?Math.sin(ph/.5*Math.PI)*(sieg?.55:.28):0,pop=calm?1:Math.min(1,.4+f);
+    g.save();g.translate(X,E-1-H);g.scale(Z,Z);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,19*(1-j*.3),5,0,0,7);g.fill();
+    if(i===o.me){g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.ellipse(0,0,23,6.6,0,0,7);g.stroke();}
+    g.scale(pop,pop);g.translate(0,-13-j*12);if(x.s!==AC.SKIN_UR)g.scale(.92,.92);AC.drawBrawler(g,x.b,Math.PI/2+(X<w/2-9?-.3:X>w/2+9?.3:0)+(calm?0:Math.sin(t*.8+i)*.12),0,{t:t+i,skin:x.s,mv:0,cheer:sieg?1:an*(.35+.35*Math.sin(t*5+i*2)),noWeapon:1});g.restore();
+    if(x.p===1&&t>POD.cup){const z=Math.min(1,(t-POD.cup)/(POD.land-POD.cup)),y=E-1-H-Z*(74+j*12);g.save();g.translate(X,y-(1-z*z)*260);g.rotate(calm?0:Math.sin(t*2.2)*.06);AC.drawCup(g,Z*.49,t);g.restore();}}
+  for(const d of o.dots){d.l-=dt;d.vx*=1-1.1*dt;d.vy+=(260-d.vy*1.6)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=dt*7;if(d.l<=0)continue;g.globalAlpha=Math.min(1,d.l*2);g.fillStyle=d.c;g.save();g.translate(d.x,d.y);g.rotate(d.r*.4);g.fillRect(-5,-3.4*Math.abs(Math.cos(d.r)),10,6.8*Math.abs(Math.cos(d.r))+1);g.restore();}g.globalAlpha=1;
+}
 
 /* ================= Neue Brawler ================= */
 /* heroQ: frisch freigeschaltet (Trophäen, Aufgabe oder Truhe), noch nicht gefeiert */
@@ -440,7 +486,7 @@ function meter(pic,name,val,f,sub){const d=elm('div','mt'),b=elm('span','bar'),i
 function renderStats(){
   const s=P.st,G=P.games,min=Math.round(s.sec/60);if(!P.seen.stats){P.seen.stats=1;save();}
   $('stTiles').replaceChildren(...[['Runden',num(G),'gespielt'],['Siege',num(P.wins),G?Math.round(P.wins/G*100)+' %':''],['Besiegt',num(s.k),s.kMax?'Rekord: '+s.kMax:'Gegner'],
-    ['Siegesserie',num(s.runMax),s.run>1?'gerade: '+s.run:'längste'],['Bester Spieler',num(s.best)+' ×','der Runde'],['Spielzeit',min<60?min+' min':Math.floor(min/60)+' h',min<60?'':min%60+' min']].map(([a,v,x])=>{const d=elm('div','tile');d.append(elm('span','tl',a),elm('b','',v),elm('small','',x));return d;}));
+    ['Siegesserie',num(s.runMax),s.run>1?'gerade: '+s.run:'längste'],['Bester Spieler',num(s.best)+' ×','der Runde'],['Spielzeit',min<60?min+' min':Math.floor(min/60)+' h',min<60?'':min%60+' min'],...P.cu?[['Turniere',num(P.cu.n),'gewonnen'],['Mitgespielt',num(P.cu.g),P.cu.g===1?'Turnier':'Turniere'],['Truhen',num(P.box|0),'geöffnet']]:[]].map(([a,v,x])=>{const d=elm('div','tile');d.append(elm('span','tl',a),elm('b','',v),elm('small','',x));return d;}));
   $('stOld').hidden=!s.old;
   $('stModes').replaceChildren(...AC.MODE_KEYS.map(k=>{const o=s.m[k]||{n:0,w:0},c=elm('canvas');c.width=c.height=80;modeIcon(c,k);const d=meter(c,MODES[k].name,o.n?Math.round(o.w/o.n*100)+' %':'–',o.n?o.w/o.n:0,o.n?num(o.w)+' von '+num(o.n):'noch nicht gespielt');if(!o.n)d.classList.add('nil');return d;}));
   $('stBoss').replaceChildren(...Array.from({length:10},(_,i)=>{const t=(P.boss||{})[i+1],d=elm('div','bl'+(t?' ok':''));d.append(elm('b','',i+1),elm('small','',t?mmss(t):'offen'));d.setAttribute('aria-label','Stufe '+(i+1)+(t?' besiegt in '+mmss(t)+' Minuten':' noch offen'));return d;}));
@@ -652,7 +698,7 @@ function wayBtn(k){
 
 /* ================= Modi ================= */
 /* Zufall: den nächsten Modus ziehen. P.mode und L.mode sind immer ein echter Modus, P.mix und L.mix sagen nur, dass er gezogen wurde */
-const nextMode=last=>{const k=AC.drawMode(P.bag,last);save();return k;};
+const nextMode=last=>{let k=AC.drawMode(P.bag,last);if(L&&L.cup&&MODES[k].coop)k=AC.drawMode(P.bag,k);save();return k;};   // im Turnier kommt der Bosskampf nicht dran
 function renderModes(){
   const g=$('mgrid');g.textContent='';worldBtn();
   const two=elm('div','mc2');
@@ -1015,7 +1061,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.c
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={invited:'idNo',mate:'maOk',invite:'ivOk',bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={podium:'pdOk',cup:'cuOk',invited:'idNo',mate:'maOk',invite:'ivOk',bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -1150,6 +1196,7 @@ function beginGame(view,me,kind,extra={}){
   if(view.boss)fx.bossTips=(P.seen.m_boss||0)<3;
   if(view.sp){const w=AC.THEME_KEYS.find(t=>AC.SPECIALS[t].k===view.sp.k),k='w_'+w,n=P.seen[k]||0,t=AC.SPECIALS[w].tip;P.seen[k]=n+1;if(n<3)fx.tips.push({text:t,life:5,max:5});}   // die ersten drei Runden je Welt: was es hier Besonderes gibt
   if(ru){const k='r_'+view.rule,n=P.seen[k]||0;P.seen[k]=n+1;if(n<3)fx.tips.unshift({text:ru.tip,life:5,max:5});}
+  const cu=kind!=='offline'&&cupOn()&&!view.boss?cupLine():'';if(cu)fx.tips.unshift({text:cu,life:4,max:4});
   trickTip(me.type,view.mode==='training');
   ui.tut=ui.noTrick=false;ui.glow=null;S.trickReady=true;$('tut').hidden=true;document.body.classList.toggle('training',view.mode==='training');
   cam.x=me.x;cam.y=me.y;sticks.move=sticks.aim=null;superTouch=trickTouch=null;keys.clear();mouse.down=false;
@@ -1426,7 +1473,7 @@ function showResult(res){
   Music.stop(.4);Audio.play(win?'win':'lose');setTimeout(()=>{if(!S&&screen==='result')Music.play('menu');},2800);
   resultAnim={type:me.type,skin:S.me.skin,win,sad:!win&&d<0};menuT=nyShow=nyCheer=cheerEnd=giftT=0;wfw.up=[];wfw.dots=[];wfw.loud=7;skyOn('winCv');
   S=null;if(!L)releaseWake();show('result',false);resChest();if(kind==='host')broadcastLobby();
-  clearTimeout(rankT);rankNews=rank.to>rank.from?rank:null;if(rankNews||heroQ.length)rankT=setTimeout(()=>{if(screen==='result'&&!document.querySelector('.modal.on'))afterRank();},1500);
+  clearTimeout(rankT);rankNews=rank.to>rank.from?rank:null;if(rankNews||heroQ.length||cupNews)rankT=setTimeout(()=>{if(screen==='result'&&!document.querySelector('.modal.on'))afterRank();},1500);
   if(L)setTimeout(()=>{if(L&&!S)lobbyPick(P.sel);},800);   // den neuen Rang sehen auch die Freunde im Raum, und die Bots richten sich nach allen
 }
 /* Den Browser bitten, den Spielstand nicht zu löschen, wenn auf dem Gerät der Platz knapp wird. Firefox würde dafür nachfragen, dort also nicht */
@@ -1442,12 +1489,53 @@ $('rNext').onclick=()=>afterRank(leaveResult);
 /* ================= Multiplayer ================= */
 let L=null;
 /* Siege im Raum zählen (nur der Gastgeber). tally merkt sich je Gerät (tok) Siege w und Runden n, damit nach einem Verbindungsabbruch nichts weg ist */
-function tallyRound(res){for(const p of L.players){const u=res.units.find(x=>x.pid===p.pid);if(!u)continue;const k=p.host?'host':'t'+p.tok,t=L.tally[k]=L.tally[k]||{w:0,n:0};t.n++;if(AC.wonRound(res,u))t.w++;p.w=t.w;p.n=t.n;}}
+const tallyKey=p=>p.host?'host':'t'+p.tok;
+function tallyRound(res){
+  const cup=L.cup&&!res.boss,pts=cup?AC.cupPoints(res,L.players.map(p=>p.pid)):[];
+  for(const p of L.players){const u=res.units.find(x=>x.pid===p.pid);if(!u)continue;const k=tallyKey(p),t=L.tally[k]=L.tally[k]||{w:0,n:0};t.n++;if(AC.wonRound(res,u))t.w++;
+    if(cup){t.cn=(t.cn|0)+1;t.c=(t.c|0)+(pts.includes(p.pid)?1:0);}p.w=t.w;p.n=t.n;p.c=t.c|0;p.cn=t.cn|0;}
+  if(cup)cupRound();
+}
+/* ----- Turnier im Raum -----
+   Wer zuerst L.cup Siege hat, gewinnt (Regeln: AC.CUP in rewards.js). Im Buch des Gastgebers (L.tally) stehen dafür c = Siege und cn = Runden im laufenden Turnier, L.cupId ist seine Kennung.
+   L.cupF: Die Teams bleiben fest, sonst werden sie nach jeder Runde neu gemischt. L.pod = Endstand des letzten Turniers, bis die nächste Runde beginnt: Er geht mit der Lobby-Nachricht an alle, so sieht ihn auch, wer kurz weg war.
+   Im Bosskampf spielen alle zusammen, dort ruht das Turnier */
+const cupOn=()=>!!L&&!!L.cup&&!MODES[L.mode].coop;
+const newCup=()=>{L.cupId=AC.newId();for(const t of[...Object.values(L.tally),...L.players])t.c=t.cn=0;};
+/* Ziel ändern oder ausschalten. Aus und wieder an heißt: von vorn. Sonst bleibt der Stand, außer einer hätte das neue Ziel schon erreicht */
+function setCup(v){const war=L.cup;L.cup=AC.cupGoal(v);L.pod=null;if(!war||!L.cup||L.players.some(p=>(p.c|0)>=L.cup))newCup();reteam();}
+/* Fenster „Turnier“: Der Gastgeber stellt es ein, alle anderen sehen darin, wie es steht und worum es geht */
+function openCup(){if(!L||!L.myPid)return;P.seen.cup=1;save();$('cup').classList.add('on');renderCup();if(screen==='lobby')renderLobby();}
+function renderCup(){
+  if(!L||!L.myPid){$('cup').classList.remove('on');return;}const host=L.net.isHost,M=MODES[L.mode],seg=(id,v,f)=>{for(const b of $(id).children){const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.onclick=()=>{f(+b.dataset.v);broadcastLobby();renderCup();};}};
+  $('cuG').hidden=!host;$('cuT').hidden=!host||!L.cup||!M.teams||!!M.coop;seg('cuGoal',L.cup,setCup);seg('cuTm',L.cupF,v=>{L.cupF=v;});
+  $('cuTxt').textContent=!L.cup?'Spielt um den Pokal: Wer zuerst genug Runden gewonnen hat, steht oben auf dem Podest.':'Wer zuerst '+L.cup+' Siege hat, bekommt den Pokal. '+(M.coop?'Im Bosskampf spielt ihr zusammen, dort ruht das Turnier.':!M.teams?'Im Showdown zählt, wer von euch am weitesten kommt.':L.cupF?'Die Teams bleiben, das Siegerteam steht gemeinsam oben.':'Die Teams werden nach jeder Runde neu gemischt.');
+  const l=AC.cupPlaces(L.players.map(p=>({n:p.name,b:BR[p.brawler]?p.brawler:'funke',s:AC.validSkin(p.brawler,p.skin),c:p.c|0,me:p.pid===L.myPid})));$('cuList').hidden=!L.cup;if(L.cup)cupList($('cuList'),l,l.findIndex(x=>x.me));
+}
+$('lCup').onclick=openCup;$('cuOk').onclick=()=>$('cup').classList.remove('on');
+function cupMix(){if(!L.cup||L.cupF||L.players.length<2)return;const t=AC.cupTeams(L.players.map(p=>p.c|0));L.players.forEach((p,i)=>p.team=t[i]);}
+function cupRound(){
+  const l=L.players.filter(p=>p.cn);
+  if(l.length>1&&l.some(p=>p.c>=L.cup)){const o=L.pod={id:L.cupId,g:L.cup,n:Math.max(...l.map(p=>p.cn)),l:AC.cupPlaces(l.map(p=>({k:tallyKey(p),n:p.name,b:p.brawler,s:p.skin|0,c:p.c})))};newCup();podGot(o,o.l.findIndex(x=>x.k==='host'));}
+  cupMix();
+}
+/* Was der Gastgeber über das Ende eines Turniers schickt, ordentlich gemacht */
+const okPod=o=>{if(!o||typeof o!=='object'||!/^\w{1,24}$/.test(o.id)||!AC.cupGoal(o.g)||!Array.isArray(o.l)||!o.l.length)return null;
+  return{id:o.id,g:o.g,n:Math.max(1,o.n|0),l:AC.cupPlaces(o.l.slice(0,6).map((x,i)=>{const b=BR[x&&x.b]?x.b:'funke';return{i,n:cleanName(x&&x.n),b,s:AC.validSkin(b,x&&x.s),c:Math.min(o.g,Math.max(0,x&&x.c|0)||0)};}))};};
+/* Wie steht es im Turnier? Ein Satz für die Lobby und den Anfang der Runde */
+function cupLine(){
+  const l=L.players.filter(p=>p.c>0).sort((a,b)=>b.c-a.c),wer=l=>listOf(l.map(p=>p.pid===L.myPid?'dir':p.name)),nah=l.filter(p=>p.c===L.cup-1);
+  if(nah.length)return'Turnier: '+wer(nah).replace(/^dir/,'Dir')+(nah.length>1?' fehlt je':' fehlt')+' noch ein Sieg.';
+  return l.length?'Turnier bis '+L.cup+' Siege: '+(l.length>1&&l[1].c===l[0].c?'Vorn ist es knapp.':l[0].pid===L.myPid?'Du liegst vorn.':l[0].name+' liegt vorn.'):'Turnier: Wer zuerst '+L.cup+' Siege hat, bekommt den Pokal.';
+}
 const roomPlayed=()=>!!L&&L.players.length>1&&L.players.some(p=>p.n>0);
 const trophy=()=>{const s=elm('span','rw');s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-tro"/></svg>';return s;};
 /* Ergebnis: Stand im Raum, die besten drei und man selbst */
 function renderRoomScore(){
   const box=$('rRoom');box.textContent='';box.hidden=!roomPlayed();if(box.hidden)return;
+  if(L.pod){const w=L.pod.l.filter(x=>x.p===1).map(x=>x.n);box.append(trophy(),elm('b','me',listOf(w)),elm('span','',(w.length>1?' gewinnen':' gewinnt')+' das Turnier!'));return;}
+  if(L.cup&&L.players.some(p=>p.cn>0)){const l=L.players.slice().sort((a,b)=>(b.c|0)-(a.c|0)),top=l.filter((p,i)=>i<3||p.pid===L.myPid);box.append(trophy(),elm('span','','Turnier bis '+L.cup+': '));
+    top.forEach((p,i)=>box.append(elm('b',p.pid===L.myPid?'me':'',p.name+' '+(p.c|0)),i<top.length-1?' · ':''));return;}
   const l=L.players.slice().sort((a,b)=>(b.w|0)-(a.w|0)),top=l.filter((p,i)=>i<3||p.pid===L.myPid);box.append(trophy(),elm('span','','Siege im Raum: '));
   top.forEach((p,i)=>box.append(elm('b',p.pid===L.myPid?'me':'',p.name+' '+(p.w|0)),i<top.length-1?' · ':''));
 }
@@ -1455,8 +1543,8 @@ function renderRoomScore(){
 function sayAt(){const a=screen==='brawlers'?'b':screen==='result'?'r':'';if(a===(L.at||''))return;L.at=a;if(L.net.isHost){L.players[0].at=a;broadcastLobby();}else if(L.myPid)L.net.send('host',{t:'at',a});}
 /* Warum kann es gerade nicht losgehen? (Ohne Bots braucht es genug echte Spieler) */
 function startBlock(){
-  const M=MODES[L.mode];if(L.fill||M.coop)return'';if(L.players.length<2)return'Ohne Bots braucht ihr mindestens zwei Spieler.';
-  return M.teams&&[0,1].some(t=>!L.players.some(p=>p.team===t))?'Ohne Bots braucht jedes Team mindestens einen von euch.':'';
+  const M=MODES[L.mode];if(L.fill&&!L.cup||M.coop)return'';if(L.players.length<2)return L.cup?'Für ein Turnier braucht ihr mindestens zwei Spieler.':'Ohne Bots braucht ihr mindestens zwei Spieler.';
+  return M.teams&&[0,1].some(t=>!L.players.some(p=>p.team===t))?(L.cup?'Im Turnier':'Ohne Bots')+' braucht jedes Team mindestens einen von euch.':'';
 }
 /* ----- Lobby: die Bühne -----
    Sechs feste Plätze (#plist): Blau gegen Rot, im Showdown und gegen den Boss alle nebeneinander. Jeder Platz behält sein Feld, neu gesetzt wird nur, was sich geändert hat.
@@ -1477,8 +1565,8 @@ function setSeat(i,p,o){
   if(!p){s.n.textContent='Freier Platz';s.s.textContent=o.bot?'Bot spielt mit':'';s.el.setAttribute('aria-label','Freier Platz'+(o.bot?', hier spielt ein Bot mit':'')+'. Freunde einladen');return;}
   const lv=AC.validLevel(p.lv),rk=AC.validRank(p.rk),w=p.w|0,busy=p.at&&!me?p.at==='b'?'wählt gerade':'beim Ergebnis':'',b=BR[p.brawler]||BR.funke;
   s.n.replaceChildren(elm('i','',p.name));if(!L.eq)s.n.append(lvCv(lv,20));s.s.textContent=busy||b.name;s.s.classList.toggle('busy',!!busy);
-  if(p.host)s.pe.innerHTML=CROWN;if(rk)s.pe.append(rankCv(rk,26));if(o.won){const e=trophy();e.append(String(w));e.classList.toggle('top',w===o.best);s.pw.append(e);}
-  s.el.setAttribute('aria-label',[p.name+(me?' (du)':''),o.t===0?'Team Blau':o.t===1?'Team Rot':'',p.host?'Gastgeber':'',b.name,L.eq?'':'Level '+lv,rk?AC.RANKS[rk].name:'',o.won?plural(w,'Sieg','Siege')+' in diesem Raum':'',busy].filter(Boolean).join(', ')+(me?'. Brawler wechseln':'. Mehr anzeigen'));
+  if(p.host)s.pe.innerHTML=CROWN;if(rk&&!o.cup)s.pe.append(rankCv(rk,26));if(o.cup){const e=elm('span','cups');for(let i=0;i<o.cup;i++){const c=trophy();c.classList.toggle('top',i<(p.c|0));e.append(c);}s.pw.append(e);}else if(o.won){const e=trophy();e.append(String(w));e.classList.toggle('top',w===o.best);s.pw.append(e);}
+  s.el.setAttribute('aria-label',[p.name+(me?' (du)':''),o.t===0?'Team Blau':o.t===1?'Team Rot':'',p.host?'Gastgeber':'',b.name,L.eq?'':'Level '+lv,rk?AC.RANKS[rk].name:'',o.cup?(p.c|0)+' von '+o.cup+' Siegen im Turnier':o.won?plural(w,'Sieg','Siege')+' in diesem Raum':'',busy].filter(Boolean).join(', ')+(me?'. Brawler wechseln':'. Mehr anzeigen'));
 }
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
@@ -1486,15 +1574,16 @@ function renderLobby(){
   $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams&&!MODES[m].coop?'':'none';$('lMix').hidden=!(host&&MODES[m].teams&&!MODES[m].coop&&L.players.length>2);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
+  {const b=$('lCup'),n=L.cup;b.hidden=!host&&!n;b.classList.toggle('on',!!n);$('lCupT').textContent=!n?'Turnier':coop?'Turnier ruht':'Bis '+n+' Siege';b.setAttribute('aria-label',n?'Turnier bis '+n+' Siege'+(coop?', ruht im Bosskampf':'')+'. Stand ansehen':'Turnier einstellen');$('lCupNew').hidden=!!P.seen.cup||!host||ps.length<2;}if(isOn('cup'))renderCup();
   $('lModeShort').textContent=[L.mix?AC.MIX.name:'',lr?ruleName(lr):'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',...roomMap()?[]:[th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras']].filter(Boolean).join(' · ');lobbyMap(host);$('lChg').hidden=!host;$('lMode').disabled=!host;
   const free=t=>({empty:1,team:t}),ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push(free(t));return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill(free(2))];
   $('plist').className='plist'+(coop?' boss':teams?' teams':'');
   const da=L.da;L.da=new Set(ps.map(p=>p.pid));let neu=0;
-  for(let i=0;i<6;i++){const o=ordered[i],p=o.empty?null:o;setSeat(i,p,{t:teams?(p?p.team===1?1:0:o.team):coop?0:2,bot:!p&&fill&&!o.free,won:!!p&&played,best});
+  for(let i=0;i<6;i++){const o=ordered[i],p=o.empty?null:o;setSeat(i,p,{t:teams?(p?p.team===1?1:0:o.team):coop?0:2,bot:!p&&fill&&!o.free,won:!!p&&played,best,cup:p&&cupOn()?L.cup:0});
     if(p&&(da?!da.has(p.pid):p.pid===L.myPid)){seats[i].cheer=CHEERS;seats[i].t=0;if(da)neu++;}}   // wer dazukommt, jubelt kurz
   if(neu&&screen==='lobby')Audio.play('emote',.9);
   const humans=L.players.length,why=host?startBlock():'';$('lStart').disabled=!!why;$('inviteBtn').classList.toggle('lone',humans<2);
-  $('lStatus').textContent=why||(host?(humans<2?'Lade Freunde ein, oder fang mit Bots an.':coop?'Je mehr ihr seid, desto stärker wird der Boss.':humans+' Spieler im Raum.'+(humans>5?'':fill?' Freie Plätze bekommen Bots.':' Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
+  $('lStatus').textContent=why||(host?(humans<2?'Lade Freunde ein, oder fang mit Bots an.':coop?'Je mehr ihr seid, desto stärker wird der Boss.':cupOn()?cupLine():humans+' Spieler im Raum.'+(humans>5?'':fill?' Freie Plätze bekommen Bots.':' Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':cupOn()?cupLine()+' Gleich geht es los.':'Warte, bis der Gastgeber startet …');
   if(isOn('invite'))renderInvite();if(mate&&isOn('mate'))renderMate();
 }
 let grollT=0,grollN=0;
@@ -1525,15 +1614,16 @@ function lobbyMap(host){
 }
 $('lMap').onclick=()=>{if(!L)return;const o=roomMap();if(L.net.isHost)openMaps(true);else if(o)openMap(o,ownMap(o.c)?'own':fixMap(o.c)?'fix':'got');};
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,erbt,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,mp:L.map,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim. fi ist die Freundes-Kennung, erbt: Dessen Fassung kann den Raum übernehmen
-  for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,erbt,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,mp:L.map,cu:L.cup,cf:L.cupF?1:0,run:S?1:0};   // cu, cf und pod: Turnier. tok (Wiedererkennung) bleibt geheim. fi ist die Freundes-Kennung, erbt: Dessen Fassung kann den Raum übernehmen
+  if(L.pod)msg.pod={...L.pod,l:L.pod.l.map(({k,...x})=>x)};   // Endstand des Turniers. pm = wer man selbst darin ist
+  for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg,L.pod&&{pm:L.pod.l.findIndex(x=>x.k===tallyKey(p))}));if(!S)renderLobby();}
 function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 /* Teams nur in Modi mit zwei Teams prüfen. In Showdown und Bosskampf bleiben sie gemerkt, damit danach wieder dieselben zusammenspielen */
 function reteam(){if(!MODES[L.mode].teams||MODES[L.mode].coop)return;const c=[0,0];for(const p of L.players){if(!(c[p.team]<3))p.team=c[0]<=c[1]?0:1;c[p.team]++;}
-  if(!L.fill&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
+  if((!L.fill||L.cup)&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots und im Turnier darf kein Team leer sein
 
 let creating=false;
-/* again={code,mode,mix,rule,map,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück.
+/* again={code,mode,mix,rule,map,fill,eq,cup,cupF,cupId,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück.
    Mit heir:1 (und seat = wer in welchem Team war) hat ihn der alte Gastgeber gerade übergeben (handOver) */
 async function createRoom(again){
   if(creating||L)return;creating=true;joining=null;if(screen==='friends')myName('fName');else save();
@@ -1547,13 +1637,13 @@ async function createRoom(again){
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
   const from=again||roomEv||P;roomEv=null;
-  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,seat:again&&again.seat||{},ban:new Set(again&&again.ban||[]),players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),fi:myFid(),team:again&&again.seat&&again.seat['t'+TOK]===1?1:0,host:true}],myPid:'host'};
+  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,cup:AC.cupGoal(again&&again.cup),cupF:again&&again.cupF?1:0,cupId:again&&again.cupId||AC.newId(),pod:null,tally,seat:again&&again.seat||{},ban:new Set(again&&again.ban||[]),players:[{...t0,pid:'host',name:P.name,...myCard(P.sel),fi:myFid(),team:again&&again.seat&&again.seat['t'+TOK]===1?1:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
   if(again)toast(again.heir?'Du bist jetzt der Gastgeber.':'Dein Raum ist wieder offen.');
 }
 const seatMap=()=>{const m={...L.seat};for(const p of L.players)m['t'+(p.host?TOK:p.tok)]=p.team;return m;};   // wer in welchem Team ist (auch wer kurz weg ist)
-const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally:L.tally,seat:seatMap(),ban:[...L.ban],host:1,t:Date.now()});};
+const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,cup:L.cup,cupF:L.cupF,cupId:L.cupId,tally:L.tally,seat:seatMap(),ban:[...L.ban],host:1,t:Date.now()});};
 function friendlyErr(e){const m=String(e&&e.message||e);if(/browser-incompatible|webrtc/i.test(m))return'Dein Browser unterstützt keine Direktverbindung.';
   if(/network|server/i.test(m))return'Keine Verbindung zum Vermittlungsserver. Bist du online?';return m;}
 /* Kennung dieses Geräts für die laufende Sitzung: Damit erkennt der Gastgeber jemanden wieder, der kurz rausgeflogen ist */
@@ -1624,7 +1714,7 @@ async function leaveRoom(){
   exitRoom();
 }
 /* still: ohne den Gästen „geschlossen“ zu sagen, weil ein anderer den Raum übernimmt */
-function closeRoom(still){if(!L)return;if(!still)try{if(L.net.isHost)L.net.broadcast({t:'closed'});else L.net.send('host',{t:'bye'});}catch(e){}const n=L.net;L=null;roomNote(null);setTimeout(()=>n.close(),still?500:150);emoPanel(false);for(const id of['invite','mate','setup'])$(id).classList.remove('on');
+function closeRoom(still){if(!L)return;if(!still)try{if(L.net.isHost)L.net.broadcast({t:'closed'});else L.net.send('host',{t:'bye'});}catch(e){}const n=L.net;L=null;roomNote(null);setTimeout(()=>n.close(),still?500:150);emoPanel(false);for(const id of['invite','mate','setup','cup'])$(id).classList.remove('on');
   if(S&&S.kind!=='offline')S=null;releaseWake();$('pause').classList.remove('on');navStack.length=0;show('home',false);}
 
 /* ================= Freunde (friends.js) =================
@@ -1751,7 +1841,7 @@ const heir=()=>L&&L.net.isHost?L.players.find(p=>p.erbt&&p.pid!=='host'):undefin
 function exitRoom(){
   const h=heir();if(!h){closeRoom();return;}
   const tally={},seat=seatMap();for(const[k,v]of Object.entries(L.tally))tally[k==='t'+h.tok?'host':k==='host'?'t'+TOK:k]=v;
-  for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,p===h?{t:'heir',r:{code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally,seat,ban:[...L.ban]}}:{t:'heir',w:h.name});
+  for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,p===h?{t:'heir',r:{code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,cup:L.cup,cupF:L.cupF,cupId:L.cupId,tally,seat,ban:[...L.ban]}}:{t:'heir',w:h.name});
   closeRoom(true);
 }
 function heirNow(m){
@@ -1844,7 +1934,7 @@ function seatGuest(p){
 }
 function hostStart(){
   if(!L||!L.net.isHost)return;tryFullscreen();
-  const mode=L.mode,lvl=botLvl(mode),teams=MODES[mode].teams,bots=L.fill?botPlayers:()=>[];reteam();if(startBlock()){toast(startBlock());return;}
+  const mode=L.mode,lvl=botLvl(mode),teams=MODES[mode].teams,bots=L.fill?botPlayers:()=>[];reteam();if(startBlock()){toast(startBlock());return;}L.pod=null;
   const mid=Math.round(L.players.reduce((s,p)=>s+p.lv,0)/L.players.length);   // so stark sind die Spieler im Schnitt, danach richten sich die Level der Bots
   const humans=L.players.map(p=>({name:p.name,brawler:p.brawler,skin:p.skin,rk:p.rk,lv:L.eq?1:p.lv,team:MODES[mode].coop?0:p.team,pid:p.pid,remote:p.pid!=='host'}));
   let players;
@@ -2011,7 +2101,7 @@ function clientMsg(_,m){
   switch(m.t){
     case 'lobby':
       if(m.n!==AC.NET){const c=L.code;closeRoom();otherVersion(m.n,c);return;}
-      L.code=m.code;L.mode=m.mode;L.players=nett(m.players);L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
+      L.code=m.code;L.mode=m.mode;L.players=nett(m.players);L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;L.cup=AC.cupGoal(m.cu);L.cupF=m.cf?1:0;L.pod=okPod(m.pod);if(L.pod)podGot(L.pod,L.pod.l.findIndex(x=>x.i===m.pm));roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
       if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();meetRoom();
@@ -2038,7 +2128,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet','invite','invited','mate'])$(id).classList.remove('on');emoPanel(false);clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet','invite','invited','mate','podium','cup'])$(id).classList.remove('on');emoPanel(false);clearTimeout(rankT);clearTimeout(podT);cupNews=pd=null;rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,map:okMap({c:m.mc,n:m.mn}),
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
@@ -2196,7 +2286,7 @@ setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={renderer,gfx,openSettings,FR,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={renderer,gfx,openSettings,FR,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,podGot,get pd(){return pd;},get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

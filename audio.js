@@ -148,6 +148,7 @@ const S={
   key:v=>{tone('triangle',1568,0,.07,.12*v);tone('triangle',2093,0,.12,.1*v,.05);},
   lvlup:v=>{[392,523,659,784].forEach((f,i)=>{tone('square',f,0,.12,.07*v,i*.07);tone('triangle',f,0,.18,.17*v,i*.07);});[1046,1318].forEach(f=>tone('triangle',f,0,.5,.12*v,.3));noise(.4,.07*v,'highpass',6500,0,.3);},
   newhero:v=>{noise(.6,.22*v,'bandpass',400,4000);[523,659,784].forEach((f,i)=>tone('triangle',f,0,.16,.17*v,.1+i*.09));[784,1046,1318,1568].forEach(f=>{tone('triangle',f,0,.9,.1*v,.42);tone('sine',f*2,0,.6,.03*v,.42);});noise(.9,.07*v,'highpass',7000,0,.42);},
+  pokal:v=>{[[392,0,.13],[523,.14,.13],[659,.28,.13],[784,.42,.3],[659,.74,.12],[784,.88,.85]].forEach(([f,d,l])=>{tone('square',f,0,l,.05*v,d);tone('triangle',f,0,l+.1,.17*v,d);tone('triangle',f*1.5,0,l,.06*v,d);});[523,1046,1318].forEach(f=>tone('triangle',f,0,.9,.08*v,.88));noise(.9,.06*v,'highpass',7000,0,.88);},
   gift:v=>{noise(.35,.2*v,'bandpass',2500,5200);[784,988,1175,1568,1976].forEach((f,i)=>tone('sine',f,0,.4,.11*v,.18+i*.09));},
   // Silvester: Rakete steigt auf (leises Pfeifen), Knall mit Knistern
   rocket:v=>{tone('sine',620,1750,.55,.05*v);noise(.5,.07*v,'bandpass',1500,3600);},

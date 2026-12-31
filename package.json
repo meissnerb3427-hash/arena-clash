@@ -30,6 +30,7 @@
     "all": "node tests/all.cjs",
     "stats": "node tests/stats.mjs",
     "rooms": "node tests/rooms.mjs",
+    "turnier": "node tests/turnier.mjs",
     "training": "node tests/training.mjs",
     "audio": "node tests/audio.mjs",
     "touch": "node tests/touch.mjs",

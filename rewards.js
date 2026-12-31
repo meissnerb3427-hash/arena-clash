@@ -142,6 +142,33 @@ AC.eventWin=function(P,res,me,day=AC.dayOf()){
   P.ev={d:day,n:(P.ev?P.ev.n|0:0)+1};return true;
 };
 
+/* ================= Turnier im Raum (seit v5.3) =================
+   Wer zuerst zwei, drei oder fünf Siege hat, bekommt den Pokal. Gezählt wird je Spieler, der Gastgeber führt Buch (main.js), hier steht nur das Rechnen.
+   Damit am Ende einer allein gewinnen kann, werden die Teams nach jeder Runde neu gemischt. Der Gastgeber kann sie auch fest lassen, dann gewinnt ein Team gemeinsam */
+AC.CUP={goals:[2,3,5],keys:3,rest:1};   // keys: Schlüssel für jeden weiteren Sieg am selben Tag (der erste bringt eine Truhe), rest: für alle, die mitgespielt haben
+AC.cupGoal=v=>AC.CUP.goals.includes(v)?v:0;
+/* Wer bekommt für diese Runde einen Punkt? pids = die echten Spieler. In Team-Modi alle aus dem Siegerteam, im Showdown der Beste von ihnen, auch wenn ein Bot vor ihm lag. Bei Unentschieden, gegen den Boss und ohne Gegner niemand */
+AC.cupPoints=function(res,pids){
+  const l=res.units.filter(u=>u.pid&&pids.includes(u.pid));if(res.boss||l.length<2)return[];
+  if(res.mode==='showdown')return[l.reduce((a,b)=>(b.rank||1)<(a.rank||1)?b:a).pid];
+  return l.every(u=>u.team===l[0].team)?[]:l.filter(u=>AC.wonRound(res,u)).map(u=>u.pid);
+};
+/* Teams für die nächste Runde. pts = Siege der Spieler, zurück kommt für jeden 0 oder 1. Der Erste spielt mit dem Vierten, der Zweite mit dem Dritten: So bleibt es bis zum Schluss spannend. Wer gleichauf liegt, wird ausgelost, ebenso die Farbe */
+AC.cupTeams=function(pts,rnd=Math.random){
+  const l=pts.map((c,i)=>({i,c,r:rnd()})).sort((a,b)=>b.c-a.c||a.r-b.r),blau=rnd()<.5?0:1,t=[];
+  l.forEach((x,k)=>{t[x.i]=(k%4===0||k%4===3?0:1)^blau;});return t;
+};
+/* Endstand mit Platz p. Gleich viele Siege heißt gleicher Platz */
+AC.cupPlaces=l=>l.map(x=>({...x,p:1+l.filter(y=>y.c>x.c).length})).sort((a,b)=>a.p-b.p);
+/* Ein Turnier ist zu Ende. id ist seine Kennung: Die Nachricht davon kann zweimal kommen (Leitung kurz weg), gezählt wird einmal. Zurück kommt, was es dafür gibt, oder null.
+   P.cu = {n: gewonnen, g: mitgespielt, d: Tag der letzten Truhe, id: das zuletzt gezählte} */
+AC.cupDone=function(P,id,win,day=AC.dayOf(),rnd=Math.random){
+  const c=P.cu||{n:0,g:0,d:0,id:''};if(!id||c.id===id)return null;P.cu={n:c.n+(win?1:0),g:c.g+1,d:c.d,id};
+  if(win&&c.d!==day){P.cu.d=day;return{keys:0,chests:[AC.addChest(P,AC.rollChest('silber',rnd))]};}
+  const keys=win?AC.CUP.keys:AC.CUP.rest;return{keys,chests:AC.addKeys(P,keys,rnd)};
+};
+AC.cleanCup=c=>c&&typeof c==='object'&&c.g>0?{n:Math.min(1e5,Math.max(0,Math.floor(+c.n)||0)),g:Math.min(1e5,Math.ceil(c.g)),d:Math.max(0,c.d|0),id:/^\w{1,24}$/.test(c.id)?c.id:''}:null;
+
 /* ================= Jahreszeiten ================= */
 /* 'xmas' vom 1. Dezember bis 6. Januar. AC.forceSeason (Tests, ?season=xmas oder ?season=none) hat Vorrang */
 AC.forceSeason=null;

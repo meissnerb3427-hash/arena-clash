@@ -197,7 +197,7 @@ AC.cleanProfile=function(o){
     chests:(Array.isArray(o.chests)?o.chests:[]).filter(c=>typeof c==='string'&&AC.CHEST_KEYS.includes(c)).slice(0,AC.CHEST.max),
     skins:perK(o.skins,(l,k)=>{l=Array.isArray(l)?[1,2].filter(i=>l.includes(i)):[];return l.length?l:null;}),skin:skin(o.skin),gifts:['xmas','party'].filter(g=>Array.isArray(o.gifts)&&o.gifts.includes(g)),giftY:nn(o.giftY,9999),partyY:nn(o.partyY,9999),
     boss,day,seen:flag(o.seen,1e6),settings:flag(o.settings,10),mode:AC.MODE_KEYS.includes(o.mode)?o.mode:'showdown',mix:o.mix?1:0,world:AC.THEME_KEYS.includes(o.world)?o.world:'',special:o.special===0?0:1,bl:nn(o.bl,10),bf:nn(o.bf,4),
-    rule:o.rule==='*'||AC.isRule(o.rule)?o.rule:'',ev:isO(o.ev)&&nn(o.ev.d)?{d:nn(o.ev.d),n:nn(o.ev.n,1e5)}:null,maps:AC.cleanMaps(o.maps),fid:AC.isFriendId(o.fid)?o.fid:'',fr:AC.cleanFriends(o.fr,o.fid),fx:AC.cleanGone(o.fx)};
+    rule:o.rule==='*'||AC.isRule(o.rule)?o.rule:'',ev:isO(o.ev)&&nn(o.ev.d)?{d:nn(o.ev.d),n:nn(o.ev.n,1e5)}:null,cu:AC.cleanCup(o.cu),maps:AC.cleanMaps(o.maps),fid:AC.isFriendId(o.fid)?o.fid:'',fr:AC.cleanFriends(o.fr,o.fid),fx:AC.cleanGone(o.fx)};
   if(o.ur||typeof o.ver==='string'&&AC.warDabei(o))P.ur=1;if(o.hats)P.hats=1;if(isO(o.party))P.party=skin(o.party);if(isO(o.moved))P.moved={all:o.moved.all?1:0,lv:nn(o.moved.lv,99)};
   for(const k in P.skin)if(!AC.ownsSkin(P,k,P.skin[k]))delete P.skin[k];if(!AC.owns(P,P.sel))P.sel='funke';return P;
 };
@@ -220,6 +220,7 @@ AC.mergeProfile=function(A,B){
   R.seen={};for(const s of[A.seen||{},B.seen||{}])for(const k in s)R.seen[k]=hi(R.seen[k],s[k]);
   const a=A.day,b=B.day;R.day=a&&b&&a.d===b.d?{d:a.d,p:[0,1,2].map(i=>hi(a.p[i],b.p[i])),all:a.all||b.all?1:0}:b&&(!a||b.d>a.d)?b:a||null;
   const e=A.ev||{},f=B.ev||{};R.ev=e.d||f.d?{d:hi(e.d,f.d),n:sum(e.n,f.n)}:null;
+  const g=A.cu,h=B.cu;R.cu=g||h?{n:sum(g&&g.n,h&&h.n),g:sum(g&&g.g,h&&h.g),d:hi(g&&g.d,h&&h.d),id:(g&&(!h||g.d>=h.d)?g:h).id}:null;   // Turniere
   // Statistik und Ränge. Steigt ein Brawler erst durch das Zusammenzählen auf, gibt es die Belohnung dafür
   const s=A.st||AC.newStats(),t=B.st||AC.newStats(),C=R.st=AC.newStats();for(const k of['k','d','dmg','sup','best','sec'])C[k]=sum(s[k],t[k]);C.runMax=hi(s.runMax,t.runMax);C.kMax=hi(s.kMax,t.kMax);C.run=hi(s.run,t.run);if(s.old||t.old)C.old=1;if(s.news)C.news=s.news;
   const add=(x,y,f)=>{const r={};for(const k of f)r[k]=sum((x||{})[k],(y||{})[k]);return r;};C.b=each((x,y)=>(x||y)&&add(x,y,['p','n','w']),s.b,t.b);for(const m of AC.MODE_KEYS)if((s.m||{})[m]||(t.m||{})[m])C.m[m]=add((s.m||{})[m],(t.m||{})[m],['n','w']);
@@ -234,7 +235,7 @@ AC.mergeProfile=function(A,B){
   AC.claimBrawlers(R);if(!AC.owns(R,R.sel))R.sel='funke';if(B.moved&&!R.moved)R.moved=B.moved;return R;
 };
 /* Womit das alte Gerät danach weitermacht: Name und Einstellungen bleiben, das Spiel fängt von vorn an. Kein neues Startguthaben, und geöffnete Geschenke und Tagesaufgaben bleiben erledigt. Die Freunde ziehen mit um, hier gibt es dann eine neue Kennung */
-AC.afterMove=P=>({id:AC.newId(),name:P.name,settings:P.settings,seen:P.seen,gifts:P.gifts,giftY:P.giftY,partyY:P.partyY,day:P.day,ev:P.ev?{d:P.ev.d,n:0}:null,ver:P.ver,world:P.world,special:P.special,rule:P.rule||'',maps:P.maps||[],coins:0,trophies:0,games:0,wins:0,own:{},st:AC.newStats()});
+AC.afterMove=P=>({id:AC.newId(),name:P.name,settings:P.settings,seen:P.seen,gifts:P.gifts,giftY:P.giftY,partyY:P.partyY,day:P.day,ev:P.ev?{d:P.ev.d,n:0}:null,cu:P.cu?{n:0,g:0,d:P.cu.d,id:P.cu.id}:null,ver:P.ver,world:P.world,special:P.special,rule:P.rule||'',maps:P.maps||[],coins:0,trophies:0,games:0,wins:0,own:{},st:AC.newStats()});
 /* Kurz zusammengefasst, damit man vor dem Umzug sieht, was da kommt */
 AC.sumUp=P=>({name:P.name||'',trophies:P.trophies|0,own:AC.owned(P).length,lv:AC.owned(P).reduce((m,k)=>Math.max(m,AC.levelOf(P,k)),1),coins:P.coins|0,chests:(P.chests||[]).length,games:P.games|0});
 })();

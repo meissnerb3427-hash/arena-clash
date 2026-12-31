@@ -160,6 +160,17 @@ const CHEST={   // Fläche, Rand, Licht, Beschläge, dunkle Beschläge, Innensei
   silber:  ['#c0cde3','#5c6b86','#f6faff','#5f86d8','#2c4688','#33415f'],
   gold:    ['#ffc636','#a0620a','#fff2ae','#e2504a','#8a1c1a','#6b3a04'],
   kristall:['#63d6f7','#1b6fae','#dcfcff','#b48bff','#5a35a8','#123f77']};
+/* Goldener Pokal, Mitte des Kelchs bei 0/0, etwa 60 hoch */
+AC.drawCup=function(g,s=1,t=0){
+  const INK='#120a33',gold=(y,h)=>{const q=g.createLinearGradient(-22,y,22,y+h*.35);q.addColorStop(0,'#fff2ae');q.addColorStop(.35,'#ffc636');q.addColorStop(1,'#b2700f');return q;};g.save();g.scale(s,s);g.lineJoin=g.lineCap='round';
+  for(const[b,c]of[[10,INK],[4.5,'#ffb92e']]){g.strokeStyle=c;g.lineWidth=b;for(const k of[-1,1]){g.beginPath();g.moveTo(k*17,-16);g.bezierCurveTo(k*36,-20,k*34,6,k*13,7);g.stroke();}}   // Henkel
+  const teil=f=>{g.beginPath();f();g.strokeStyle=INK;g.lineWidth=6;g.stroke();g.fill();};
+  g.fillStyle=gold(10,20);teil(()=>{g.moveTo(-5,12);g.lineTo(5,12);g.lineTo(6,24);g.lineTo(-6,24);g.closePath();});g.fillStyle='#7a4a1c';teil(()=>g.roundRect(-15,24,30,9,3));
+  g.fillStyle=gold(-24,40);teil(()=>{g.moveTo(-20,-23);g.lineTo(20,-23);g.bezierCurveTo(20,2,12,14,0,14);g.bezierCurveTo(-12,14,-20,2,-20,-23);g.closePath();});
+  g.fillStyle='#8a5208';g.beginPath();g.ellipse(0,-23,20,4.6,0,0,TAU);g.fill();g.strokeStyle='#ffe58a';g.lineWidth=2.4;g.stroke();
+  g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(-11,-9,2.8,8,.16,0,TAU);g.fill();g.fillStyle='#fff6c8';AC.star4(g,4,-6,8);g.fill();
+  const f=Math.sin(t*3);if(f>0&&!AC.soft){g.fillStyle='#fff';g.globalAlpha=f;AC.star4(g,15,-21,9*f);g.fill();}g.restore();
+};
 AC.drawChest=function(g,kind,o={}){
   const[c,d,l,m,md,inn]=CHEST[kind]||CHEST.holz,op=clamp(o.open||0,0,1),t=o.t||0,sq=o.sq||0,INK='#120a33';g.save();g.lineJoin='round';g.lineCap='round';
   if(!o.flat){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,1,54,8,0,0,TAU);g.fill();}
