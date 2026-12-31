@@ -1931,7 +1931,7 @@ function seatGuest(p){
   if(!u){const hum=t=>w.units.filter(x=>x.team===t&&!x.isBot).length;
     u=w.units.filter(x=>x.isBot&&!x.npc&&(w.teams||x.alive)).sort((a,b)=>(a.tok?1:0)-(b.tok?1:0)||(w.teams?hum(a.team)-hum(b.team):0)||b.hp-a.hp)[0];}
   if(!u)return;   // Showdown ohne lebende Bots oder Bosskampf ohne Bots: in der Lobby auf die nächste Runde warten
-  u.tok=p.tok;u.pid=p.pid;u.name=p.name;u.rk=u.type===p.brawler?p.rk:0;u.isBot=false;u.remote=true;u.away=false;u.sq=u.lq=0;u.maxAmmo=3;u.lastRemote=w.time+4;u.ctrl.mx=u.ctrl.my=0;w.pushed(u);
+  u.tok=p.tok;u.pid=p.pid;u.name=p.name;u.rk=u.type===p.brawler?p.rk:0;u.isBot=false;u.remote=true;u.away=false;u.sq=u.lq=0;u.wait=null;u.maxAmmo=3;u.lastRemote=w.time+4;u.ctrl.mx=u.ctrl.my=0;w.pushed(u);
   if(w.teams&&!w.boss)p.team=u.team;
   S.uOf[p.pid]=u;tellWho(u);L.net.send(p.pid,startMsg(w,u,back?'back':'join'));
 }

@@ -58,8 +58,12 @@ const kim = o => tu(o => { __ac.setP({ name: 'Kim', trophies: 80, games: 5, mode
 const runde = async o => { await kim({ ...o, start: 1 }); if (!await bis(() => __ac.S && __ac.S.view.time > 4.2, null, 60000)) throw new Error('Die Runde beginnt nicht'); };
 const gewonnen = () => tu(() => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); __ac.S.paused = false; __ac.S.view.finish({ winTeam: 0 }); __ac.step(2); __ac.S.endAt = 1; __ac.step(1); }).then(() => bis(() => document.querySelector('#result.on')));
 
-/* Teilen-Menü zumachen: neben das Fenster tippen und nachsehen, ob es weg ist. Bleibt es offen, ist der Simulator so beschäftigt, dass danach nichts mehr geht */
-const zuMenue = async () => { for (let i = 0; i < 4; i++) { await finger(i % 2 ? 'knopf Close' : 'tippen 30 200'); await sleep(1500); if (await finger('gibt ActivityListView') === 'nein') { ok(true, 'Das Teilen-Menü geht wieder zu'); return; } } ok(false, 'Das Teilen-Menü geht nicht zu'); };
+/* Teilen-Menü zumachen: neben das Fenster tippen, den Knopf drücken oder es nach unten wischen, wie es gerade klappt. Mit dem Menü darüber ist der kleine Mac überlastet und braucht für eine Berührung oft viele Sekunden, deshalb nach jedem Versuch länger nachsehen. Bleibt es offen, geht danach nichts mehr */
+const zuMenue = async () => {
+  const t0 = Date.now(), wege = ['tippen 30 200', 'knopf Schließen', 'tippen 850 200', 'ziehen 437 24 437 390 0'];
+  for (let i = 0; Date.now() < t0 + 170000; i++) { const weg = wege[i % wege.length]; await finger(weg); for (let j = 0; j < 4; j++) { await sleep(2000); if (await finger('gibt ActivityListView') === 'nein') { ok(true, `Das Teilen-Menü geht wieder zu (${weg}, nach ${Math.round((Date.now() - t0) / 1000)} s)`); return; } } }
+  ok(false, 'Das Teilen-Menü geht nicht zu'); console.log(await finger('baum'));
+};
 
 const TEILE = {
   async iphone() {

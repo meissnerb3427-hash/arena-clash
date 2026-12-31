@@ -424,7 +424,7 @@ class World{
   reflect(b,px,py){
     const hx=solidShot(this.tileAt(b.x,py)),hy=solidShot(this.tileAt(px,b.y));
     if(hx)b.vx=-b.vx;if(hy)b.vy=-b.vy;if(!hx&&!hy){b.vx=-b.vx;b.vy=-b.vy;}
-    b.x=px;b.y=py;b.bounce--;
+    b.x=px;b.y=py;b.bounce--;b.wob=0;   // ab hier geradeaus: Eine Kurve würde sich beim Umdrehen spiegeln und die Karte zur Seite springen
     if(b.rehit&&b.hit){b.hit.clear();b.dmg*=.85;}
     this.ev('bounce',{x:Math.round(b.x),y:Math.round(b.y)});
   }
@@ -964,9 +964,10 @@ class World{
   }
   /* Aktion eines Gastes: Schuss (f), Super (S), Trick (K), Sprungpilz oder Mondtor (J). Sie trägt eine Nummer (n), die der Schnappschuss mit unit.sq bestätigt.
      d: Vorsprung für die Kugeln, damit der Gast trotz Leitung dort trifft, wo er hinzielt (höchstens 160 ms).
-     Springt oder sprintet die Figur hier noch das letzte Stück, ist der Gast schon gelandet: Dann wartet die Aktion so lange (update) */
+     Springt oder sprintet die Figur hier noch das letzte Stück, ist der Gast schon gelandet: Dann wartet die Aktion so lange (update). Was danach kommt, stellt sich hinten an, sonst liefe die Bestätigung rückwärts und die Figur bliebe hier stehen.
+     Hat sie gerade jemand erschreckt oder am Haken (dash.by), weiß der Gast es nur noch nicht: Dann geht die Aktion nicht, kostet nichts, und er folgt gleich dem Gastgeber */
   remoteAct(u,m){
-    if(u.dash&&u.alive){(u.wait=u.wait||[]).push(m);return;}
+    if(u.alive&&(u.wait||u.dash&&!u.dash.by)){(u.wait=u.wait||[]).push(m);return;}
     const n=m.n|0,a=+m.a||0,x=+m.x||0,y=+m.y||0,ok=Math.hypot(+m.px-u.x,+m.py-u.y)<((m.t==='S'||m.t==='K')&&m.fe!==undefined?130:70),net=n<1?undefined:{n:n&0xfffff,id:u.id,ff:clamp(+m.d||0,0,160)/1000,x:ok?+m.px:undefined,y:ok?+m.py:undefined};
     const ep=u.ep;if(m.q>(u.lq||0))u.lq=m.q|0;   // Bewegungen, die der Gast davor geschickt hat, sind damit überholt, auch wenn sie erst noch ankommen
     if(m.t==='f')this.attack(u,a,x,y,net);else if(m.t==='S')this.superAtk(u,a,x,y,net);else if(m.t==='K')this.trick(u,a,x,y,net);else this.remoteSpot(u,m.k|0);
@@ -975,6 +976,8 @@ class World{
     const hier=u.ep!==ep,dort=m.t==='J'||!!m.mv,ziel=m.t!=='K'||!AC.TRICKS[u.type].min||dist(u.air?u.dash.x1:u.x,u.air?u.dash.y1:u.y,x,y)<30;   // Volt und Mira: Hat der Gastgeber einen anderen Platz genommen?
     if(hier&&dort&&ziel&&(m.t==='J'||ok))u.fe=m.fe|0;else if(hier||dort)this.pushed(u);
   }
+  /* So weit ist ein Geschoss, das eine Kurve fliegt, gerade seitlich von seiner geraden Bahn (bx,by) weg */
+  curve(b){return b.arc?Math.sin(Math.PI*b.dist/b.arc)*b.wob:Math.sin(b.dist*.024+(b.ph||0))*b.wob*Math.min(1,b.dist/140);}
   /* Ein Geschoss dt Sekunden weiterfliegen lassen (kleine Schritte, damit nichts durch Wände geht). Nutzt auch der Gast (client.js), dort ohne Wirkung. */
   stepBullet(b,dt,out){
     if(b.home)this.homing(b,dt);
@@ -982,17 +985,17 @@ class World{
     if(b.ret){const o=b.owner,d=dist(b.x,b.y,o.x,o.y);if(!o.alive||d<24){b.dead=true;return;}b.vx=(o.x-b.x)/d*820;b.vy=(o.y-b.y)/d*820;}   // Bumerang auf dem Rückweg
     const sp=Math.hypot(b.vx,b.vy)||1,step=sp*dt,n=Math.ceil(step/12);
     for(let i=0;i<n&&!b.dead;i++){
-      const px=b.x,py=b.y;
-      if(b.wob){b.bx+=b.vx*dt/n;b.by+=b.vy*dt/n;const off=b.arc?Math.sin(Math.PI*b.dist/b.arc)*b.wob:Math.sin(b.dist*.024+b.ph)*b.wob*Math.min(1,b.dist/140);b.x=b.bx-b.vy/sp*off;b.y=b.by+b.vx/sp*off;}
+      const px=b.x,py=b.y;b.dist+=step/n;
+      if(b.wob){const off=this.curve(b);b.bx+=b.vx*dt/n;b.by+=b.vy*dt/n;b.x=b.bx-b.vy/sp*off;b.y=b.by+b.vx/sp*off;}
       else{b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;}
-      b.dist+=step/n;
+      if(b.ret&&dist(b.x,b.y,b.owner.x,b.owner.y)<24){b.dead=true;return;}   // gefangen
       if(b.grow)b.r=b.r0+b.grow*Math.min(1,b.dist/b.max);
       if(b.dist>b.max){b.dead=true;this.bulletEnd(b,out);break;}
-      if(b.back&&!b.ret&&b.dist>=b.back){this.turnRound(b);break;}
+      if(b.back&&!b.ret&&b.dist>=b.back){this.turnRound(b);return this.stepBullet(b,dt*(1-(i+1)/n),out);}   // die restliche Zeit fliegt er schon zurück. Ein Gast rechnet ihn auf einmal um die ganze Leitungszeit voraus
       const tx=Math.floor(b.x/T),ty=Math.floor(b.y/T),tv=this.tile(tx,ty),ti=ty*this.MW+tx;
       if(solidShot(tv)){
         if(b.bounce>0){if(crate(tv))this.hitBox(ti,b.dmg*.5,b.owner,b.ch);this.reflect(b,px,py);continue;}
-        if(b.back&&!b.ret){if(crate(tv))this.hitBox(ti,b.dmg,b.owner,b.ch);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});b.x=px;b.y=py;this.turnRound(b);break;}
+        if(b.back&&!b.ret){if(crate(tv))this.hitBox(ti,b.dmg,b.owner,b.ch);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});b.x=px;b.y=py;this.turnRound(b);return this.stepBullet(b,dt*(1-(i+1)/n),out);}
         if(b.wall&&!this.isBorder(tx,ty)){if(crate(tv)&&!b.hit.has('b'+ti)){b.hit.add('b'+ti);this.hitBox(ti,b.dmg,b.owner,b.ch);}}
         else{if(!b.splash){if(crate(tv))this.hitBox(ti,b.dmg,b.owner,b.ch);else this.ev('spark',{x:Math.round(b.x),y:Math.round(b.y)});}
           b.x=px;b.y=py;b.dead=true;this.bulletEnd(b,out);break;}
@@ -1039,7 +1042,7 @@ class World{
       if(u.npc===2)u.stunUntil=0;   // betäuben kann ihn nur eine Mauer (boss.js)
       u.stun=t<u.stunUntil;u.slow=t<u.slowUntil;u.shield=t<u.shieldUntil;u.invis=t<u.invisUntil;u.haste=t<u.hasteUntil;u.guard=t<u.guardUntil;
       u.ghost=t<u.ghostUntil;u.hen=t<u.henUntil;u.big=t<u.bigUntil;u.tiny=t<u.tinyUntil;u.scared=!!(u.dash&&u.dash.run);
-      if(u.wait&&!(u.dash&&u.alive)){const q=u.wait;u.wait=null;for(const m of q)this.remoteAct(u,m);}
+      if(u.wait&&!(u.dash&&!u.dash.by)){const q=u.wait;u.wait=null;for(const m of q)this.remoteAct(u,m);}
       if(u.air){const d=u.dash;if(AC.flyStep(d,u,dt)){u.dash=null;u.air=u.dig=false;u.vx=u.vy=0;u.ep++;this.tread(u);this.collide(u);if(d.dig)this.emerge(u,d);else this.ev('land',{id:u.id,x:Math.round(u.x),y:Math.round(u.y)});}}   // Sprungpilz, Besenritt, Tunnel
       else if(u.dash){
         const d=u.dash;d.t-=dt;
@@ -1192,7 +1195,7 @@ class World{
         (u.alive?1:0)|(u.dash?2:0)|(u.stun?4:0)|(u.slow?8:0)|(u.burning?16:0)|(u.inBush?32:0)|(u.reveal?64:0)|(u.shield?128:0)|(u.flash>0?256:0)|(u.invis?512:0)|(u.haste?1024:0)|(u.guard?2048:0)|(u.away?4096:0)|(u.air?8192:0)|(u.rub?16384:0)|(u.ice?32768:0)|(u.trail?65536:0)
           |(u.ghost?131072:0)|(u.scared?262144:0)|(u.hen?524288:0)|(u.big?1048576:0)|(u.tiny?2097152:0)|(u.dig?4194304:0),
         u.gems,u.bounty,u.ep,u.kills,Math.max(0,r((u.respawnAt-this.time)*10)),u.rank,u.remote?u.sq||0:0,u.remote?u.fe||0:0,u.remote?Math.max(0,Math.ceil((u.trT-this.time)*10)):0]),   // sq: letzte Aktion des Gastes, die hier angekommen ist, fe: siehe pushed(), zuletzt: Pause bis zum nächsten Trick
-      b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.ret?-b.dist:b.dist),r(b.max)];if(b.tag||b.back||b.pull)a.push(b.owner.id,b.tag||0);return a;}),   // Strecke unter 0: Bumerang auf dem Rückweg zu dem, der danach steht
+      b:this.bullets.map(b=>{const a=[b.id,r(b.x),r(b.y),STY[b.style],b.team,r(Math.atan2(b.vy,b.vx)*1000),r(b.ret?-b.dist:b.dist),r(b.max)];if(b.tag||b.back||b.pull||b.wob)a.push(b.owner.id,b.tag||0);if(b.wob)a.push(r(b.wob),r(b.arc||0),r((b.ph||0)*100));return a;}),   // Strecke unter 0: Bumerang auf dem Rückweg zu dem, der danach steht. Am Ende die Kurve (Karten, Gespenster, Rauch), ältere Fassungen überlesen sie
       l:this.lobs.map(l=>{const a=[l.id,r(l.x0),r(l.y0),r(l.x1),r(l.y1),r(l.t*100),r(l.dur*100),LK[l.kind],l.rad,l.team];if(l.tag)a.push(l.owner.id,l.tag);return a;}),
       p:this.pickups.map(p=>[p.id,r(p.x),r(p.y),p.kind==='gem'?1:p.kind==='heal'?2:0]),
       z:this.zones.map(z=>[z.id,r(z.x),r(z.y),z.r,ZK[z.kind],r(z.f*100),z.team,r(z.vx||0),r(z.vy||0),z.own||0]),

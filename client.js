@@ -88,8 +88,9 @@ class ClientView{
     s.zones.length=s.pickups.length=0;this.keep();
     return s.events.splice(0).map(e=>{e.o=0;return e;});
   }
-  /* Wo die eigene Figur steht, 30-mal je Sekunde an den Gastgeber. fe und mvN sagen ihm, worauf sich die Stelle bezieht (World.applyRemote) */
-  moveMsg(q){const m=this.me;return{t:'i',q,x:Math.round(m.x),y:Math.round(m.y),a:Math.round(m.ang*100),ep:m.ep,mx:+m.ctrl.mx.toFixed(2),my:+m.ctrl.my.toFixed(2),fe:m.fe,n:this.mvN};}
+  /* Wo die eigene Figur steht, 30-mal je Sekunde an den Gastgeber. fe und mvN sagen ihm, worauf sich die Stelle bezieht (World.applyRemote).
+     Mitten im eigenen Sprung (ld) gilt sie gar nicht: Käme sie an, wenn er dort schon gelandet ist, zöge sie ihn noch einmal zurück */
+  moveMsg(q){const m=this.me;return{t:'i',q,x:Math.round(m.x),y:Math.round(m.y),a:Math.round(m.ang*100),ep:m.ep,mx:+m.ctrl.mx.toFixed(2),my:+m.ctrl.my.toFixed(2),fe:m.fe,n:this.mvN+(m.ld?1:0)};}
   /* q in den beiden nächsten: Nummer der letzten verschickten Bewegung */
   spotMsg(k,q){return{t:'J',n:this.goSpot(k),k,fe:this.me.fe,q};}
   /* Super auslösen und, wenn es geht, sofort zeigen: m für den Gastgeber, ev für die Effekte. mv: Er hat die Figur auf diesem Bildschirm schon woandershin gebracht */
@@ -155,7 +156,7 @@ class ClientView{
     if(this.pend.some(p=>p.sup))o.sup=0;for(const p of this.pend)if(p.on)for(const f of p.on)o[f]=true;
     if(!this.pend.some(p=>p.trick))o.trT=this.time+(a[18]||0)/10;
     const hostDash=o.dash;
-    if(!o.alive||!was||(a[9]&4&&!o.ice)){this.take(o,a);if(!o.alive)o.hist=null;return;}   // im Eisblock steht er schon richtig
+    if(!o.alive||!was||o.scared||(a[9]&4&&!o.ice)){this.take(o,a);if(!o.alive)o.hist=null;return;}   // im Eisblock steht er schon richtig. Erschreckt: Der Gastgeber lässt ihn davonrennen, da gilt auch ein eigener Sprung nicht mehr
     if(o.ld){o.dash=true;return;}                                          // eigener Sprung läuft noch
     if(this.pend.some(p=>p.move)||(o.moved&&hostDash)){o.dash=false;return;}   // Gastgeber hinkt noch hinterher
     o.moved=o.air=false;if(hostDash||(a[17]===undefined?a[12]!==o.ep||dist(o.x,o.y,a[1],a[2])>170:a[17]!==o.fe))this.take(o,a);   // ohne a[17]: Gastgeber vor v3.12
@@ -193,9 +194,10 @@ class ClientView{
       if(neu){b=Object.assign({id,style:st,team:a[4],owner:{id:0,team:a[4]},dmg:0,hit:new Set(),r:7,ox:0,oy:0,ot:CATCH,sx:a[1],sy:a[2]},AC.STYLE_SIM[st]);b.r0=b.r;this.fly.set(id,b);}
       const an=a[5]/1000,sp=AC.STYLE_SPEED[st]||900;
       b.x=a[1];b.y=a[2];b.vx=Math.cos(an)*sp;b.vy=Math.sin(an)*sp;b.dist=Math.abs(a[6]);b.max=a[7];b.dead=false;b.hit.clear();if(b.bounce!==undefined||this.ru.bounce&&s.springy(b))b.bounce=4;
+      b.wob=a[10]||0;if(b.wob){b.arc=a[11];b.ph=a[12]/100;const o=s.curve(b);b.bx=b.x+b.vy/sp*o;b.by=b.y-b.vx/sp*o;}   // fliegt eine Kurve: bx,by ist die gerade Bahn darunter
       if(st==='hook')b.owner=this.byId.get(a[8])||b.owner;   // das Seil führt zu seiner Hand
       if(b.back!==undefined){const o=this.byId.get(a[8]);b.back=o?AC.STYLE_SIM[st].back:0;b.ret=b.wall=!!o&&a[6]<0;if(o)Object.assign(b.owner,{x:o.x,y:o.y,alive:o.alive});}   // Bumerang: kehrt zu seinem Werfer zurück
-      s.stepBullet(b,(base+(a[4]===me.team?0:this.lead))/1000,null);
+      for(let d=(base+(a[4]===me.team?0:this.lead))/1000;d>0&&!b.dead;d-=1/60)s.stepBullet(b,Math.min(d,1/60),null);   // so kleine Schritte wie beim Gastgeber, sonst kämen Bumerang und Blasen woanders heraus
       if(b.hid){if(b.dead)continue;b.hid=false;b.ox=b.oy=b.ot=0;b.sx=b.x;b.sy=b.y;continue;}
       b.ox=b.sx-b.x;b.oy=b.sy-b.y;if(!neu&&b.ot<.08)b.ot=.08;if(Math.hypot(b.ox,b.oy)>260)b.ox=b.oy=0;
     }
@@ -258,7 +260,8 @@ class ClientView{
   /* ---------- Bosskampf ---------- */
   /* Zustand (bossSnap in boss.js) mit der Uhr des Gastgebers, um die Leitungszeit vorgestellt: Füllt sich die Warnfläche hier, schlägt er in dem Moment zu, in dem die eigene Bewegung dort ankommt */
   setBoss(a,base){
-    const B=this.boss;B.st=BOSS.states[a[0]]||'walk';B.ph=a[1];B.dur=a[3]/100;B.t=a[2]/100+(base+this.lead)/1000;B.ang=a[4]/1000;B.cnt=a[5];B.sx=a[6];B.sy=a[7];
+    const B=this.boss,rennt=B.st==='dash';B.st=BOSS.states[a[0]]||'walk';B.ph=a[1];B.dur=a[3]/100;B.t=a[2]/100+(base+this.lead)/1000;if(rennt&&B.st==='charge'&&B.t>B.dur-.12)B.t=B.dur;   // er rennt hier schon: wegen ein paar Tausendstel nicht noch einmal ausholen
+    B.ang=a[4]/1000;B.cnt=a[5];B.sx=a[6];B.sy=a[7];
     for(const u of this.units)u.rev=0;for(const[id,p]of a[8]){const u=this.byId.get(id);if(u)u.rev=p/100;}
   }
   bossDash(){const B=this.boss,C=BOSS.charge;B.t=Math.max(0,B.t-B.dur);B.st='dash';B.dur=C.len/C.v;B.vx=Math.cos(B.ang)*C.v;B.vy=Math.sin(B.ang)*C.v;}
@@ -300,6 +303,6 @@ class ClientView{
     me.ctrl.mx=mx;me.ctrl.my=my;this.moveUnit(me,mx,my,dt);me.inBush=this.tileAt(me.x,me.y)===2||this.inSmoke(me);return true;
   }
 }
-for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','tread','shove','moveUnit','ballSolid','rollBall','bossBlock','slide','spotOf','spotOpen','useSpot','trickPath','trickGoal','trickDir','freeSpot'])ClientView.prototype[k]=W[k];
+for(const k of['tile','tileAt','visibleTo','inSmoke','safeHalf','collide','tread','shove','moveUnit','ballSolid','rollBall','bossBlock','slide','spotOf','spotOpen','useSpot','trickPath','trickBack','trickGoal','trickDir','freeSpot'])ClientView.prototype[k]=W[k];
 AC.ClientView=ClientView;AC.NetClock=NetClock;
 })();

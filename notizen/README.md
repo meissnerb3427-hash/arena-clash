@@ -32,6 +32,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-31 Arena Clash in die Stores – Google Play und App Store.md
 - 2026-12-31 Arena Clash v5.3 – Turnier im Raum.md
 - 2026-12-31 Arena Clash v5.3.1 – Nie mehr ein stehendes Bild.md
+- 2026-12-31 Arena Clash v5.3.2 – Mit Freunden keine falschen Sprünge.md
 
 ## Schon im Vault
 - (noch keine)

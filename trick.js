@@ -8,6 +8,7 @@
 'use strict';
 const G=(typeof window!=='undefined'?window:globalThis),AC=G.AC;
 const TR=AC.TRICKS,BR=AC.BRAWLERS,dist=AC.dist,R=Math.random,rd=Math.round,TAU=Math.PI*2;
+const SPIEL=.6;   // So viele Sekunden dürfen Gast und Gastgeber sich beim Zurückspulen uneinig sein (Leitung, einmal verloren gegangen und neu geschickt)
 
 Object.assign(AC.World.prototype,{
   trickReady(u){return !!TR[u.type]&&u.alive&&!u.air&&!u.dash&&!u.stun&&!u.hen&&!u.ghost&&!(this.time<u.henUntil)&&!(this.time<u.stunUntil)&&!this.over&&this.time>=(u.trT||0);},
@@ -19,7 +20,7 @@ Object.assign(AC.World.prototype,{
     if(u.type==='mira'){let best=null,bl=0;
       for(const q of[0,.22,-.22,.45,-.45]){for(let L=K.max;L>=K.min;L-=10){const x=u.x+Math.cos(a+q)*L,y=u.y+Math.sin(a+q)*L;if(this.freeSpot(x,y,u.r+2)){if(L>bl+(q?40:0)){bl=L;best={x,y};}break;}}if(bl>=K.max*.7)break;}
       return best;}
-    if(u.type==='volt'){const o=u.hist&&u.hist[0];return o&&dist(o[1],o[2],u.x,u.y)>=K.min&&this.freeSpot(o[1],o[2],u.r-1)?{x:o[1],y:o[2]}:null;}
+    if(u.type==='volt'){const o=this.trickBack(u);return o&&dist(o[1],o[2],u.x,u.y)>=K.min&&this.freeSpot(o[1],o[2],u.r-1)?{x:o[1],y:o[2]}:null;}
     return{x:u.x,y:u.y};
   },
   /* Trick auslösen. a = Richtung (trickDir), x,y = Ziel, das ein Gast schon ausgerechnet hat (sonst weglassen). false = ging nicht, dann kostet er auch nichts */
@@ -36,8 +37,8 @@ Object.assign(AC.World.prototype,{
     const K=TR[u.type],m=this.mult(u),t=this.time,ch=this.ch;let g=null;
     this.startAt(u);   // genau dort, wo der Gast auf seinem Bildschirm stand
     if(K.go){
-      const h=u.hist&&u.hist[0],frei=x!==undefined&&(u.type==='mira'?this.freeSpot(x,y,u.r)&&dist(u.x,u.y,x,y)<=K.max+50:u.type==='volt'&&!!h&&this.freeSpot(x,y,u.r-1)&&dist(h[1],h[2],x,y)<150);
-      g=frei?{x,y}:this.trickGoal(u,a);if(!g)return false;   // Der Platz, den ein Gast ausgesucht hat, gilt, wenn er hier auch stimmt
+      const frei=x!==undefined&&(u.type==='mira'?this.freeSpot(x,y,u.r)&&dist(u.x,u.y,x,y)<=K.max+50:u.type==='volt'&&!!u.hist&&this.freeSpot(x,y,u.r-1)&&u.hist.some(h=>t-h[0]>K.sec-SPIEL&&dist(h[1],h[2],x,y)<150));
+      g=frei?{x,y}:this.trickGoal(u,a);if(!g)return false;   // Der Platz, den ein Gast ausgesucht hat, gilt, wenn er hier auch stimmt. Bei Volt: Er war ungefähr vor K.sec Sekunden dort (SPIEL)
     }
     if((K.go||K.drop)&&this.ball&&this.ball.carrier===u)this.dropBall(u,60);   // mit dem Ball geht das nicht, sonst käme man an jeder Abwehr vorbei
     const X=rd(u.x),Y=rd(u.y);this.ev('trick',{id:u.id,t:u.type,x:X,y:Y});
@@ -90,11 +91,14 @@ Object.assign(AC.World.prototype,{
     }
     for(const p of this.pickups)if(p.until&&t>=p.until&&!p.taken){p.taken=true;this.ev('wilt',{x:rd(p.x),y:rd(p.y)});}   // Pilze von Flora verwelken
   },
-  /* Wo war er? Alle 0,1 s eine Stelle, die älteste ist TR.volt.sec Sekunden alt. Das macht auch der Gast für seine eigene Figur */
+  /* Wo war er? Alle 0,1 s eine Stelle, die älteste ist TR.volt.sec Sekunden alt. Das macht auch der Gast für seine eigene Figur.
+     Beim Gastgeber kommen die Sprünge eines Gastes etwas später an als seine Schritte. Damit beide trotzdem dieselbe Stelle finden, merkt er sich für ihn etwas mehr (SPIEL) */
   trickPath(u){
     const h=u.hist||(u.hist=[]),t=this.time;if(!h.length||t-h[h.length-1][0]>=.1)h.push([t,u.x,u.y]);
-    while(h.length>1&&t-h[1][0]>=TR.volt.sec)h.shift();
+    while(h.length>1&&t-h[1][0]>=TR.volt.sec+(u.remote?SPIEL:0))h.shift();
   },
+  /* Die Stelle von vor TR.volt.sec Sekunden: [Zeit, x, y] */
+  trickBack(u){const h=u.hist||[];let i=0;while(i<h.length-1&&this.time-h[i+1][0]>=TR.volt.sec)i++;return h[i];},
   trickReset(u){u.rubUntil=u.iceUntil=u.trailUntil=u.ghostUntil=u.henUntil=u.bigUntil=u.tinyUntil=0;u.rub=u.ice=u.trail=u.ghost=u.hen=u.big=u.tiny=u.scared=u.dig=false;u.hist=null;},
   /* Gummihaut: Das Geschoss dreht um und gehört jetzt ihm. Ohne tag erkennt ein Gast seine eigene Kugel nicht wieder, er bekommt sie als fremde neu */
   turnBack(b,u){
