@@ -1,13 +1,13 @@
-// Echte WebRTC-Verbindungen zwischen Testseiten, ohne Internet: Nur der Vermittlungsserver von PeerJS ist hier nachgebaut (für net.mjs und umzug.mjs)
-/* Verteilt Kennungen und reicht Nachrichten weiter */
-export const peers = new Map(), asleep = new Set(); let nr = 0;   // asleep: Geräte, die gerade nicht ins Netz kommen
+// Echte WebRTC-Verbindungen zwischen Testseiten, ohne Internet: Nur der Vermittlungsserver von PeerJS ist hier nachgebaut (für net.mjs, umzug.mjs und freunde.mjs)
+/* Verteilt Kennungen und reicht Nachrichten weiter. Wie der echte: Meldet sich eine Kennung noch einmal mit demselben Zufallswert (token), übernimmt die neue Leitung ohne ein neues OPEN. Mit einem anderen ist sie vergeben */
+export const peers = new Map(), asleep = new Set(), aus = { alles: false }; let nr = 0;   // asleep: Geräte, die gerade nicht ins Netz kommen · aus.alles: Der Vermittler ist gar nicht zu erreichen
 export async function wire(ctx) {
   await ctx.route(/0\.peerjs\.com.*\/id/, r => r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'test-' + ++nr }));
   await ctx.routeWebSocket(/0\.peerjs\.com/, ws => {
-    const id = new URL(ws.url()).searchParams.get('id');
-    if (asleep.has(id)) { ws.close(); return; }
-    if (peers.has(id)) { ws.send(JSON.stringify({ type: 'ID-TAKEN', payload: { msg: 'taken' } })); return; }
-    peers.set(id, ws); ws.send('{"type":"OPEN"}');
+    const q = new URL(ws.url()).searchParams, id = q.get('id'), alt = peers.get(id); ws._tok = q.get('token');
+    if (aus.alles || asleep.has(id)) { ws.close(); return; }
+    if (alt && alt._tok !== ws._tok) { ws.send(JSON.stringify({ type: 'ID-TAKEN', payload: { msg: 'taken' } })); return; }
+    peers.set(id, ws); if (!alt) ws.send('{"type":"OPEN"}');
     ws.onMessage(d => { const m = JSON.parse(d); if (m.type === 'HEARTBEAT') return; const to = peers.get(m.dst); if (to) to.send(JSON.stringify({ ...m, src: id })); else if (m.type === 'OFFER') ws.send(JSON.stringify({ type: 'EXPIRE', src: m.dst, dst: id })); });
     ws.onClose(() => { if (peers.get(id) === ws) peers.delete(id); });
   });

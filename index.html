@@ -16,7 +16,7 @@
     document.write('<template>');   // den Rest der mitgelieferten Seite überspringen
     w.addEventListener('load',function(){setTimeout(function(){document.open();document.write(h);document.close();},0);});   // erst wenn sie ganz fertig ist, sonst bricht der Browser die neuen Skripte ab
   }catch(e){}
-})(window,'5.1.0');
+})(window,'5.2.0');
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Arena Clash</title>
@@ -141,6 +141,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 #evBtn canvas{width:90px;height:90px}#evBtn.neu canvas{animation:evp 2.4s ease-in-out infinite}#evLab{display:grid;place-items:center;width:100%;height:23px;border-radius:12px;border:2px solid #120a33;background:#2f8f3a;font:400 15px/1 'Lilita One',system-ui}#evBtn.neu #evLab{background:linear-gradient(#ffe46b,var(--y2));color:var(--ink)}
 #evBtn:hover #evLab,#evBtn:focus-visible #evLab{border-color:#fff}#evBtn:focus-visible{outline:none}@keyframes evp{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 #toBrawlers .new.up{background:#2f9e3c}
+#toFriends{position:relative}#frTag{position:absolute;top:-10px;right:-6px;background:#2f9e3c;color:#fff;font-size:14px;line-height:18px;padding:1px 9px;border-radius:10px;border:2px solid #120a33;text-shadow:none;transform:rotate(4deg)}#frTag[hidden]{display:none}
 #home .bname .lvb{vertical-align:-5px;margin-left:7px;display:inline-block}
 /* Silvester: Band über der Figur mit Countdown oder Gruß */
 #nyBar,#newsBar{position:absolute;left:50%;top:-10px;transform:translateX(-50%) rotate(-1.5deg);z-index:2;white-space:nowrap;background:linear-gradient(#ffe88a,#ffb52e);color:#3a1a00;border:3px solid #120a33;border-radius:12px;padding:3px 14px;font-size:19px;box-shadow:0 4px 0 #120a33;font-variant-numeric:tabular-nums;pointer-events:none}#nyBar[hidden],#newsBar[hidden]{display:none}#newsBar{pointer-events:auto;cursor:pointer;font-family:inherit;line-height:1.25;background:linear-gradient(#a8f0ff,#4bb6ff);color:#06234a}#newsBar::after{content:"";position:absolute;inset:-9px -6px}#newsBar.upd{background:linear-gradient(#b6ffb0,#4fdc5c);color:#06330d}
@@ -257,7 +258,7 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
       <button class="btn purple" id="toBrawlers">BRAWLER<span class="new" id="skinTag" hidden>SKINS</span><span class="new up" id="upTag" hidden>LEVEL UP!</span></button>
       <button class="modebtn" id="toModes"><canvas id="modeIcon" width="80" height="80"></canvas><span><span id="modeName">Showdown</span><small id="modeShort">Jeder gegen jeden</small></span></button>
       <button class="btn big" id="playBtn">SPIELEN</button>
-      <button class="btn blue" id="toFriends">MIT FREUNDEN</button>
+      <button class="btn blue" id="toFriends">MIT FREUNDEN<span class="new" id="frTag" hidden></span></button>
     </div>
   </div>
   <button id="homeVer" aria-label="Version, was ist neu?"></button>
@@ -557,84 +558,114 @@ input.code{text-transform:uppercase;letter-spacing:6px;text-align:center}
 
 <!-- ===== Freunde ===== -->
 <style>
-.fcol{max-width:520px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px}
-@media (max-height:500px) and (min-width:560px){.fcol{max-width:900px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px auto auto}
-  .fcol>.status,.fcol>.status+.card,.fcol>.sub{grid-column:1 / -1}.fcol .card{padding:10px 12px;gap:8px}}
-.fcol .row{flex-wrap:wrap}.fcol .row input{flex:1 1 150px;width:0;min-width:150px}.fcol .row .btn{flex:1 0 auto;padding-left:16px;padding-right:16px}   /* schmal: Knopf rutscht unter das Codefeld */
-.card{background:rgba(0,0,0,.35);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fcol{max-width:980px;width:100%;margin:12px auto auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:start}
+.fcol>.status{grid-column:1/-1}.fleft{display:flex;flex-direction:column;gap:12px}
 .row{display:flex;gap:10px;align-items:center}
+.card{background:rgba(0,0,0,.35);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fcol .card{padding:14px 16px}.fcol .row input{flex:1 1 120px;width:0;min-width:0}.fcol .row .btn{flex:0 0 auto;padding-left:16px;padding-right:16px}
 .status{font-family:system-ui;font-weight:700;font-size:14px;min-height:20px;color:#ffd0d0;text-align:center}
 #fStatus{position:sticky;top:0;z-index:3;background:#3a1440;border:2px solid #ff8a8a66;border-radius:12px;padding:8px 14px;color:#ffe3e3}   /* steht oben und bleibt beim Scrollen sichtbar */
 #fStatus:empty{display:none}
+/* Freundesliste, auch im Fenster „Einladen“ */
+.frh{display:flex;align-items:center;gap:10px;font-size:22px}#frN{font:800 13px/1 system-ui;background:rgba(255,255,255,.16);border-radius:9px;padding:5px 9px}#frN:empty{display:none}#frN.da{background:#2f9e3c}
+.frl{display:flex;flex-direction:column;gap:6px}.frl:empty{display:none}
+.frd{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border-radius:13px;padding:4px 8px 4px 4px;border-left:5px solid #6d6596}.frd.da{background:rgba(91,234,82,.13);border-left-color:var(--green)}
+.fb{flex:1 1 0;display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;text-align:left;color:#fff;min-height:44px;border-radius:10px}.fb:focus-visible{outline:3px solid #fff}.fb canvas{width:44px;height:44px;flex:none}
+.frd:not(.da) .fb canvas{opacity:.55}.ft{display:flex;flex-direction:column;gap:2px}.ft b{font-weight:400;font-size:19px;line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ft small{font:700 12.5px/1.2 system-ui;opacity:.8}.frd.da .ft small{color:#b9ffb3;opacity:1}
+.frd .btn{flex:none;font-size:16px;padding:4px 12px}.frd .btn[hidden]{display:none}#frOn{align-self:flex-start}#frOn[hidden]{display:none}
+@media (max-width:640px) and (orientation:portrait){.fcol{grid-template-columns:minmax(0,1fr);max-width:520px}.fcol.hat .fleft{display:contents}.fcol.hat #frMk{order:1}.fcol.hat>.card{order:2}.fcol.hat .fleft>.card:last-child{order:3}}
+@media (max-height:500px){.fcol{gap:8px 10px;margin-top:8px}.fleft{gap:8px}.fcol .card{padding:9px 12px;gap:7px;border-radius:14px}.fcol .btn{min-height:44px;font-size:20px;padding:5px 14px}.fcol .frd .btn{font-size:15px;min-height:40px;padding:3px 10px}.fcol input[type=text]{min-height:44px;padding:6px 12px;font-size:20px}.frh{font-size:19px}#frMk .sub:last-child{display:none}}
+@media (max-height:500px) and (max-width:640px){.fcol input.code{letter-spacing:3px;padding:6px 4px}}
+@media (max-width:359px){.fcol .row input.code{letter-spacing:3px}.frd .btn{font-size:14px;padding:3px 9px}.ft b{font-size:17px}}
 </style>
 <div id="friends" class="scr">
   <div class="top"><button class="btn gray sm" data-back>ZURÜCK</button><h2>Mit Freunden spielen</h2></div>
   <div class="fcol">
     <div class="status" id="fStatus" role="status"></div>
-    <div class="card"><label class="sub" for="fName">Dein Name</label><input type="text" id="fName" maxlength="12" autocomplete="off"></div>
-    <div class="card"><div>Eigenen Raum öffnen</div><div class="sub">Du bestimmst Modus, Welt und ob Bots mitspielen, zum Beispiel auch ein Duell 1 gegen 1.</div>
-      <button class="btn green" id="createRoom">RAUM ERSTELLEN</button><div class="sub">Danach schickst du deinen Freunden einen Link oder sagst ihnen den Code.</div></div>
-    <div class="card"><div>Raum beitreten</div>
-      <div class="row"><input type="text" class="code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn blue" id="joinRoom">BEITRETEN</button></div></div>
-    <div class="sub" style="text-align:center">Läuft über eine Direktverbindung zwischen euren Geräten. Funktioniert im WLAN und meist auch über mobile Daten.</div>
+    <div class="fleft">
+      <div class="card" id="frMk"><label class="sub" for="fName">Dein Name</label><input type="text" id="fName" maxlength="12" autocomplete="off">
+        <button class="btn green" id="createRoom">RAUM ERSTELLEN</button><div class="sub">Danach lädst du ein: mit einem Tipp, einem Link, einem QR-Code oder dem Raum-Code.</div></div>
+      <div class="card"><label class="sub" for="joinCode">Einem Raum beitreten</label>
+        <div class="row"><input type="text" class="code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn blue" id="joinRoom">BEITRETEN</button></div></div>
+    </div>
+    <div class="card"><div class="frh"><span>Deine Freunde</span><b id="frN"></b></div><div class="frl" id="frList"></div><div class="sub" id="frSay"></div><button class="btn blue sm" id="frOn" hidden>EINSCHALTEN</button></div>
   </div>
 </div>
 
 <!-- ===== Lobby ===== -->
 <style>
-.lob{max-width:760px;width:100%;margin:auto;display:flex;flex-direction:column;gap:12px}
-.codebox{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-.codebox .c{font-size:46px;letter-spacing:8px;color:var(--y);text-shadow:0 4px 0 #7a4a00;background:rgba(0,0,0,.4);padding:2px 18px;border-radius:14px}
-.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-.pl{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:14px;padding:6px 10px;border-left:6px solid var(--blue)}
-.pl.t1{border-left-color:var(--red)}
-.pl.sd{border-left-color:var(--green)}
-.pl canvas{width:46px;height:46px;flex:none}
-.pl .pe{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}.pl .pe .rb{flex:none}
-.rw{display:inline-flex;align-items:center;gap:3px;font-size:15px;line-height:1;opacity:.75}.rw svg{width:15px;height:15px}.rw.top{color:var(--y);opacity:1}
-.pl .s.busy{color:var(--y);opacity:.95}.pl .n .lvb{display:inline-block;vertical-align:-4px;margin-left:6px}
-.pl .n{font-size:19px}
-.pl .s{font-family:system-ui;font-weight:700;font-size:12px;opacity:.75}
-.pl.empty{opacity:.45}
-.lmr{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#lMap[hidden]{display:none}#lMapCv{object-fit:cover;object-position:50% 22%;border-radius:8px}
-#lMode,#lMap{align-self:center;max-width:100%}#lMode:disabled{cursor:default;opacity:1}.chg{margin-left:8px;flex:none;font:800 12px/1 system-ui;color:var(--ink);background:var(--y);border-radius:8px;padding:6px 8px}.chg[hidden]{display:none}
-.lbtns{justify-content:center;flex-wrap:wrap}.lbtns i{font-style:normal}#lMix{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}
-#lStart{position:sticky;bottom:0;z-index:2}#lStart:disabled{filter:grayscale(1) brightness(.75)}   /* passt doch einmal nicht alles hinein, bleibt START trotzdem sichtbar */
-/* Handys: Spieler in zwei Spalten (Teams: links Blau, rechts Rot), kurze Knöpfe, damit alles ohne Scrollen passt */
-@media (max-width:560px),(max-height:500px){
-  .lob{gap:8px}.codebox{gap:7px}.codebox .sub{display:none}.codebox .c{font-size:32px;line-height:1.05;letter-spacing:5px;padding:4px 10px 3px 14px;text-shadow:0 3px 0 #7a4a00;text-align:center}
-  .codebox .c::before{content:'RAUM-CODE';display:block;font:800 9px/1 system-ui;letter-spacing:.6px;color:#fff;opacity:.75;text-shadow:none}
-  .lmr{gap:7px}#lMode,#lMap{width:100%;min-height:50px;padding:5px 12px;font-size:20px}#lMode .chg,#lMap .chg{margin-left:auto}#lModeIcon,#lMapCv{width:36px;height:36px}#lMap{min-height:46px;padding:3px 12px;font-size:18px}#lMap small{font-size:11.5px}
-  .plist{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.plist.teams{grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}
-  .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 7px;padding:4px 7px 4px 5px;border-left-width:5px;border-radius:11px;min-height:44px}.pl.empty{display:flex;font-size:14px;min-height:0;padding:7px 9px}
-  .pl canvas.pic{grid-row:1/3;width:33px;height:33px}.pl>div{display:contents}.pl .n{grid-column:2/4;font-size:16px}.pl .s{grid-column:2;font-size:11px}.pl .n,.pl .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pl{position:relative}.pl .pe{grid-column:3;grid-row:2}.pl .pe .rb{position:absolute;left:1px;bottom:1px;width:20px!important;height:20px!important}.rw{font-size:13px;gap:2px}.rw svg{width:13px;height:13px}
-  .lbtns{gap:7px;flex-wrap:nowrap}.lbtns i{display:none}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:5px 8px}.lbtns #lMix{flex:0 0 48px}#lStart{font-size:28px;padding:6px 20px}#lStatus{font-size:12px;min-height:0}
+/* Oben Code, Modus, Karte und EINLADEN, in der Mitte die Bühne mit allen Figuren, unten die Knöpfe. Die Bühne bekommt, was an Höhe übrig bleibt */
+#lobby{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}
+.lob{flex:1;max-width:1160px;max-height:640px;width:100%;margin:auto;display:flex;flex-direction:column;gap:10px}
+.lhead{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:stretch;flex:none}
+.lhead .btn{display:flex;align-items:center;justify-content:center;gap:7px}.lhead .btn svg{width:22px;height:22px;flex:none}
+#copyCode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(0,0,0,.42);border:3px solid rgba(0,0,0,.35);border-radius:14px;padding:3px 14px;color:var(--y)}#copyCode:hover,#copyCode:focus-visible{border-color:#fff}
+#copyCode small{white-space:nowrap;font:800 10px/1 system-ui;letter-spacing:.6px;color:#fff;opacity:.8}#lCode{font-size:31px;line-height:1;letter-spacing:4px;margin-right:-4px;text-shadow:0 3px 0 #7a4a00}
+.lmr{display:flex;gap:10px;justify-content:center}.lmr .modebtn{flex:0 1 330px;font-size:20px;min-height:54px;padding:5px 12px}#lMap[hidden]{display:none}#lMap{flex-basis:300px}#lMapCv{object-fit:cover;object-position:50% 22%;border-radius:8px}
+.lmr .modebtn>span{overflow:hidden}.lmr .modebtn>span>span,.lmr small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#lMode:disabled{cursor:default;opacity:1}.chg{margin-left:auto;flex:none;font:800 11px/1 system-ui;color:var(--ink);background:var(--y);border-radius:8px;padding:6px 8px}.chg[hidden]{display:none}
+@media (max-width:1150px){.chg{font-size:0;padding:0;width:22px;height:22px;border-radius:50%;background:var(--y) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 19l1-4L15.5 5.5l3 3L9 18z' fill='%231a0f3a'/%3E%3C/svg%3E") center/17px no-repeat}.chg.see{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12c5-8 15-8 20 0-5 8-15 8-20 0z' fill='%231a0f3a'/%3E%3Ccircle cx='12' cy='12' r='3.4' fill='%23ffd23f'/%3E%3C/svg%3E")}}
+#inviteBtn.lone{animation:evp 1.8s infinite}
+.stage{flex:1 1 0;min-height:0;position:relative;display:flex;flex-direction:column;border:3px solid #120a33;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse 60% 46% at 50% 100%,#6a4bd0 0%,transparent 100%),linear-gradient(#1a1046,#2c1d72)}
+.stage::before,.stage::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0}.stage:has(.teams)::before{opacity:.42;background:radial-gradient(ellipse 52% 92% at 20% 100%,var(--blue),transparent 100%)}.stage:has(.teams)::after{opacity:.42;background:radial-gradient(ellipse 52% 92% at 80% 100%,var(--red),transparent 100%)}
+#lModeShort{position:relative;z-index:2;flex:none;text-align:center;font:700 13px/1.25 system-ui;padding:7px 12px 0;color:#e9e2ff}
+.plist{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:4px;padding:2px 8px 8px}
+.plist.teams,.plist.boss{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.62fr) repeat(3,minmax(0,1fr))}.plist.boss{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.7fr) repeat(3,minmax(0,1fr))}
+#lVs{display:none;position:relative;align-items:center;justify-content:center}.teams #lVs,.boss #lVs{display:flex}#lVs b{font-weight:400;font-size:clamp(26px,5vmin,54px);color:var(--y);text-shadow:0 4px 0 #a0480a,0 0 24px rgba(255,170,40,.55);transform:rotate(-8deg)}.boss #lVs b,.teams #lBoss{display:none}#lBoss{position:absolute;left:50%;top:50%;height:min(100%,300px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.pl{--tc:var(--blue);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;min-height:0;height:100%;max-height:330px;align-self:center;padding:0 2px 3px;background:none;border:0;border-radius:14px;color:#fff;font-family:inherit}
+.pl.t1{--tc:var(--red)}.pl.sd{--tc:var(--green)}.pl:hover,.pl:focus-visible{background:rgba(255,255,255,.07);outline:none}.pl:focus-visible{box-shadow:inset 0 0 0 3px #fff}
+.fw{position:relative;flex:1 1 0;min-height:0;width:100%;pointer-events:none;display:block}.fw::before{content:'';position:absolute;left:50%;bottom:0;width:min(94%,190px);aspect-ratio:3.4;transform:translateX(-50%);border-radius:50%;background:var(--tc);opacity:.34;box-shadow:0 0 0 3px var(--tc)}
+.lf{position:absolute;left:50%;bottom:0;max-width:240%;max-height:138%;transform:translate(-50%,21.5%)}.pl.empty .lf,.pl:not(.empty) .plus{display:none}
+.pl .plus{position:absolute;left:50%;bottom:16%;width:min(54px,58%);aspect-ratio:1;display:grid;place-items:center;transform:translateX(-50%);border:3px dashed #ffffff8c;border-radius:50%;font-weight:400;font-size:30px;line-height:1;color:#ffffffc9;background:rgba(18,10,51,.35)}.pl.empty:hover .plus,.pl.empty:focus-visible .plus{border-color:#fff;color:#fff;background:#3dbb3a}
+.pl .n{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;font-size:18px;line-height:1.1;text-shadow:0 2px 0 #120a33}.pl .n i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pl .n .lvb{flex:none}.pl.me .n{color:var(--y)}
+.pl .s{position:relative;font:700 12px/1.15 system-ui;color:#d8cffb;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:14px}.pl .s.busy{color:var(--y)}.pl.empty .n{font-size:14px;color:#cfc4f5}
+.pe,.pw{position:absolute;top:2px;display:flex;align-items:center;gap:2px;pointer-events:none}.pe{left:4px}.pw{right:4px}.kro{width:24px;height:24px}.rw{display:inline-flex;align-items:center;gap:3px;font-size:15px;line-height:1;opacity:.75}.rw svg{width:15px;height:15px}.rw.top{color:var(--y);opacity:1}.pw .rw{font-size:16px;opacity:.9;text-shadow:0 2px 0 #120a33}.pw .rw.top{opacity:1}
+@media (max-width:560px),(max-height:500px){.rw{font-size:13px;gap:2px}.rw svg{width:13px;height:13px}}
+.lb{position:absolute;z-index:3;left:50%;top:0;width:74px;height:60px;margin-left:-37px;background:#fff;border:3px solid #1a0f3a;border-radius:16px;pointer-events:none;animation:bub .22s ease-out}.lb[hidden]{display:none}.lb canvas{width:68px;height:54px}.lb::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid #fff;filter:drop-shadow(0 3px 0 #1a0f3a)}@keyframes bub{from{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}}
+.lbtns{flex:none;display:flex;gap:10px;align-items:stretch;justify-content:center}.lbtns .btn{white-space:nowrap;flex:none}.lbtns i{font-style:normal}#lMix,#lEmo{display:inline-flex;align-items:center;justify-content:center;gap:6px}#lMix[hidden]{display:none}#lMix svg{width:22px;height:22px;flex:none}#lEmo{background:#fff;padding:6px 12px}#lEmo svg{width:30px;height:28px}
+.lbtns #lStart{flex:1 1 200px;max-width:420px;padding:6px 20px;font-size:32px}#lStart:disabled{filter:grayscale(1) brightness(.75)}#lStatus{flex:none;color:#fff;font-size:13px;min-height:0}
+/* Auswahl der Sprechblasen: in der Lobby unten über den Knöpfen */
+#emoPanel.lob{top:auto;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%)}
+/* Handy quer: alles flach, Karte und Modus ohne zweite Zeile */
+@media (max-height:500px){
+  #lobby{padding-top:calc(6px + var(--st));padding-bottom:calc(4px + var(--sb))}.lob{gap:6px}.lhead{gap:7px}.lhead .btn{font-size:16px;padding:3px 11px;min-height:44px}#lLeave span{display:none}#lCode{font-size:25px;letter-spacing:3px;margin-right:-3px}#copyCode{padding:2px 10px}#copyCode small{font-size:8.5px}
+  .lmr{gap:7px}.lmr .modebtn{min-height:44px;font-size:17px;padding:2px 9px;gap:7px}.lmr .modebtn canvas{width:32px;height:32px}.lmr small{font-size:10.5px}
+  .stage{border-radius:14px}#lModeShort{font-size:11.5px;padding-top:4px}.plist{padding:0 6px 4px}.pl .n{font-size:15px}.pl .s{font-size:10.5px;min-height:12px}.kro{width:19px;height:19px}.pe .rb{width:20px!important;height:20px!important}.pl .n .lvb{width:17px!important;height:17px!important}.pw .rw{font-size:13px}.pl .plus{width:min(40px,58%);font-size:23px;border-width:2px}
+  .lbtns{gap:7px}.lbtns .btn{font-size:16px;padding:3px 12px;min-height:44px}.lbtns i{display:none}#lStart{font-size:25px;padding:2px 16px}#lStatus{font-size:11.5px;line-height:1.15}#emoPanel.lob{bottom:calc(66px + var(--sb))}
 }
-@media (max-width:359px),(max-height:500px) and (max-width:640px){.codebox .c{font-size:28px;letter-spacing:3px;padding:4px 8px 3px 11px}.codebox .btn{font-size:16px;padding:5px 11px}.lbtns{gap:5px}.lbtns .btn{font-size:14px;padding:5px 6px}.lbtns #lMix{flex-basis:44px}#lMode,#lMap{gap:8px;padding:5px 9px}#lMap{padding:3px 9px;min-height:44px}#lMode .chg,#lMap .chg{font-size:11px;padding:6px;margin-left:auto}}
-@media (max-height:500px) and (max-width:640px){#copyCode{font-size:14px;padding:5px 8px}#lModeIcon,#lMapCv{width:30px;height:30px}#lMode small,#lMap small{font-size:11px}#lMap{font-size:17px}}
-/* Handy hoch mit etwas mehr Platz: größere Karten */
-@media (max-width:560px) and (min-height:620px){.lob{gap:12px}.pl{min-height:54px;font-size:15px}.pl canvas.pic{width:41px;height:41px}.pl .n{font-size:17px}.pl .s{font-size:12px}.pl.empty{padding:12px 10px}.pl .pe .rb{width:23px!important;height:23px!important}#lStart{font-size:32px;padding:9px 20px}#lStatus{font-size:13px}}
-/* Handy quer: links Code, Modus und START, rechts die Spieler */
-@media (max-height:500px) and (min-width:521px){
-  .lob{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 14px;align-items:center}
-  .lmr{display:contents}.codebox{grid-column:1;grid-row:1}#lMode{grid-column:1;grid-row:2}#lStart{grid-column:1;grid-row:3}#lStatus{grid-column:1;grid-row:4}.plist{grid-column:2;grid-row:1/3}.lbtns{grid-column:2;grid-row:3;align-self:start}#lMap{grid-column:2;grid-row:4}
+@media (max-height:500px) and (max-width:700px){.lhead{gap:5px}.lhead .btn{padding:3px 8px;font-size:14px}.lhead .btn svg{width:19px;height:19px}.lmr{gap:5px}.lmr .modebtn{font-size:14.5px;padding:2px 7px;gap:5px}.lmr .modebtn canvas{width:26px;height:26px}#lCode{font-size:21px;letter-spacing:2px;margin-right:-2px}#copyCode{padding:2px 7px}.lmr small,.lmr .chg{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}.lb{transform-origin:50% 100%;scale:.8}}
+/* Hochformat: Code und EINLADEN oben, darunter Modus und Karte, die Bühne mit zwei Reihen */
+@media (orientation:portrait){
+  .lob{max-width:760px;max-height:1060px}.lhead{grid-template-columns:auto minmax(0,1fr) auto}.lmr{grid-column:1/-1;order:1}.lmr .modebtn,#lMap{flex:1 1 0}
+  .plist,.plist.teams,.plist.boss{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px 4px}.plist.teams{row-gap:24px}
+  .plist.boss{grid-template-rows:minmax(0,1fr) minmax(0,.62fr) minmax(0,1fr);gap:2px 4px}.boss #lVs{grid-column:1/-1}.boss #lBoss{height:min(150%,270px);top:55%}.teams #lVs{position:absolute;left:0;right:0;top:calc(50% - 2px);height:0;z-index:2}
+  .stage:has(.teams)::before{background:linear-gradient(var(--blue),transparent 56%)}.stage:has(.teams)::after{background:linear-gradient(transparent 44%,var(--red))}.stage:has(.teams)::before,.stage:has(.teams)::after{opacity:.3}
 }
+@media (max-width:560px) and (orientation:portrait){
+  .lob{gap:8px}.lhead{gap:7px}.lhead .btn{font-size:17px;padding:4px 11px}#lLeave span{display:none}#lCode{font-size:28px}.lmr{gap:7px}.lmr .modebtn{font-size:16.5px;padding:3px 8px;gap:7px;min-height:48px}.lmr .modebtn canvas{width:32px;height:32px}.lmr small{font-size:10.5px}
+  .pl .n{font-size:15px}.pl .s{font-size:11px}.lbtns{flex-wrap:wrap;gap:7px}.lbtns .btn{flex:1 1 auto;font-size:16px;padding:4px 10px}.lbtns i{display:none}.lbtns #lStart{flex:1 0 100%;max-width:none;font-size:30px;padding:7px 20px}.lbtns #lMix,.lbtns #lEmo{flex:0 0 52px}#lVs b{font-size:23px}#lStatus{font-size:12px}#emoPanel.lob{bottom:calc(130px + var(--sb))}
+}
+@media (max-height:660px) and (orientation:portrait){.plist.boss{grid-template-rows:repeat(2,minmax(0,1fr));gap:10px 4px}.boss #lVs{display:none}}   /* kleines Handy hochkant: Der Platz gehört den Figuren */
+@media (max-width:359px) and (orientation:portrait){.lob{gap:6px}#lStatus{font-size:11.5px!important}.lhead .btn{font-size:15px;padding:3px 9px}#lCode{font-size:24px;letter-spacing:3px;margin-right:-3px}.lmr .modebtn{font-size:14px;gap:5px;padding:2px 6px;min-height:44px}.lmr .modebtn canvas{width:26px;height:26px}.lmr small{display:none}.pl .n{font-size:13px}.pl .s{font-size:10px}#lStart{font-size:25px;padding:3px 20px}.lb{transform-origin:50% 100%;scale:.85}#emoPanel.lob{bottom:calc(120px + var(--sb))}}
 </style>
 <div id="lobby" class="scr">
   <div class="lob">
-    <div class="codebox"><span class="sub">Raum-Code</span><span class="c" id="lCode">-----</span><button class="btn sm gray" id="copyCode">KOPIEREN</button><button class="btn sm green" id="inviteBtn">FREUNDE EINLADEN</button></div>
-    <div class="lmr"><button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small id="lModeShort"></small></span><b class="chg" id="lChg">ÄNDERN</b></button>
-    <button class="modebtn" id="lMap" hidden><canvas id="lMapCv" width="80" height="80"></canvas><span><span id="lMapName"></span><small id="lMapSub"></small></span><b class="chg" id="lMapGo"></b></button></div>
-    <div class="plist" id="plist"></div>
-    <div class="row lbtns">
+    <div class="lhead">
+      <button class="btn red sm" id="lLeave" aria-label="Raum verlassen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>VERLASSEN</span></button>
+      <button id="copyCode" title="Code kopieren" aria-label="Raum-Code kopieren"><small>RAUM-CODE</small><span id="lCode">-----</span></button>
+      <div class="lmr"><button class="modebtn" id="lMode"><canvas id="lModeIcon" width="80" height="80"></canvas><span><span id="lModeName"></span><small>Modus und Welt</small></span><b class="chg" id="lChg">ÄNDERN</b></button>
+        <button class="modebtn" id="lMap" hidden><canvas id="lMapCv" width="80" height="80"></canvas><span><span id="lMapName"></span><small id="lMapSub"></small></span><b class="chg" id="lMapGo"></b></button></div>
+      <button class="btn green sm" id="inviteBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7.500" r="4" fill="currentColor"/><path d="M2.500 20.5c0-5 3.2-7.7 7.500-7.7 1.7 0 3.200.4 4.4 1.2M18.5 13.500v7M15 17h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>EINLADEN</span></button>
+    </div>
+    <div class="stage"><div id="lModeShort"></div><div class="plist" id="plist"><div id="lVs"><b>VS</b><canvas id="lBoss" width="300" height="300" aria-hidden="true"></canvas></div></div></div>
+    <div class="lbtns">
       <button class="btn purple sm" id="lBrawler">BRAWLER<i> WECHSELN</i></button>
       <button class="btn blue sm" id="lTeam">TEAM<i> WECHSELN</i></button>
-      <button class="btn blue sm" id="lMix" aria-label="Teams mischen" title="Teams mischen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4.2c5 0 6.6 10 11.6 10H21M2 17h4.2c1.7 0 3-1.2 4-2.7M13.6 9.3c1.1-1.4 2.4-2.3 4.2-2.3H21M18.3 4l3.2 3-3.2 3M18.3 14l3.2 3-3.2 3" fill="none" stroke="#06203a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><i>MISCHEN</i></button>
-      <button class="btn red sm" id="lLeave">VERLASSEN</button>
+      <button class="btn blue sm" id="lMix" aria-label="Teams mischen" title="Teams mischen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4.2c5 0 6.600 10 11.6 10H21M2 17h4.2c1.7 0 3-1.2 4-2.7M13.6 9.3c1.1-1.4 2.4-2.3 4.2-2.3H21M18.3 4l3.2 3-3.2 3M18.3 14l3.2 3-3.2 3" fill="none" stroke="#06203a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><i>MISCHEN</i></button>
+      <button class="btn sm" id="lEmo" aria-label="Sprechblase zeigen" title="Sprechblase zeigen (Taste E)" aria-haspopup="true" aria-controls="emoPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4.500V17H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#3a2a86"/><circle cx="8.6" cy="8.2" r="1.5" fill="#fff"/><circle cx="15.400" cy="8.2" r="1.5" fill="#fff"/><path d="M8 11.4c2 2.500 6 2.500 8 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button class="btn" id="lStart">START</button>
     </div>
-    <button class="btn big" id="lStart">START</button>
-    <div class="status" id="lStatus" style="color:#fff"></div>
+    <div class="status" id="lStatus" role="status"></div>
   </div>
 </div>
 
@@ -819,6 +850,7 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="tog">Bildschirmwackeln <div class="seg" data-key="shake"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog">Lichtblitze <div class="seg" data-key="flash"><button data-v="1">Normal</button><button data-v="0">Sanft</button></div></div>
   <div class="tog">Farben <div class="seg" data-key="cb"><button data-v="0">Standard</button><button data-v="1">Farbenblind</button></div></div>
+  <div class="tog">Freunde sehen, ob ich da bin <div class="seg" data-key="fr"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
   <div class="tog" id="gfxRow">Grafik <div class="seg" data-key="gfx"><button data-v="0">Auto</button><button data-v="1">Hoch</button><button data-v="2">Einfach</button></div></div>
   <div class="row" style="flex-wrap:wrap"><button class="btn green sm" id="setInstall">APP INSTALLIEREN</button><button class="btn blue sm" id="setShare">SPIEL TEILEN</button><button class="btn blue sm" id="setMove">SPIELSTAND UMZIEHEN</button><button class="btn blue sm" id="newsBtn">WAS IST NEU?</button><a class="btn purple sm" id="setApk" target="_blank" rel="noopener" hidden>ANDROID-APP (APK)</a></div>
   <div class="sub" id="verInfo"></div>
@@ -953,6 +985,35 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
   <div class="sub" id="doneTxt"></div>
   <div class="row"><button class="btn" id="doneGo">ERSTE RUNDE SPIELEN</button><button class="btn gray" id="doneStay">WEITER ÜBEN</button></div>
 </div></div>
+<style>
+/* Einladen: links der QR-Code mit Code und Link, rechts die Freunde */
+#invite .box{width:min(760px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;align-items:start}#invite h2{grid-column:1/-1}
+.ivl{display:flex;flex-direction:column;align-items:center;gap:9px;width:216px}#ivQrB{background:#fff;border-radius:16px;padding:4px;border:3px solid #120a33}#ivQrB[hidden]{display:none}#ivQr{width:200px;height:200px;image-rendering:pixelated;border-radius:10px}#ivCode{font-size:34px;line-height:1;letter-spacing:5px;margin-right:-5px;color:var(--y);text-shadow:0 3px 0 #7a4a00}.ivl .sub{text-align:center;font-size:12.5px;line-height:1.3}.ivl .btn{width:100%}
+.ivr{display:flex;flex-direction:column;gap:8px;align-self:stretch}#ivList{max-height:min(300px,46vh);overflow:auto;touch-action:pan-y}#ivSay{font-size:14px;line-height:1.35}#ivSay[hidden]{display:none}#ivOk{margin-top:auto}
+@media (max-width:560px){#invite .box{grid-template-columns:minmax(0,1fr);gap:9px;padding:14px}#invite h2{font-size:25px}.ivl{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;justify-items:center}#ivQrB{grid-row:1/4}#ivQr{width:136px;height:136px}.ivl .btn{font-size:16px;padding:5px 8px}#ivList{max-height:34vh}}
+@media (max-width:359px){#ivQr{width:116px;height:116px}#ivCode{font-size:26px;letter-spacing:3px}}
+@media (max-height:500px) and (min-width:561px){#invite .box{padding:10px 14px;gap:6px 14px;grid-template-rows:auto minmax(0,1fr) auto}#invite h2{font-size:22px;grid-row:1}.ivl{display:contents}#ivQrB{grid-area:2/1}#ivQr{width:min(170px,calc(100vh - 152px));height:min(170px,calc(100vh - 152px))}#ivCode{grid-area:1/1/2/3;justify-self:end;align-self:center;font-size:25px}#ivLink{grid-area:3/1;width:auto!important;min-height:44px;font-size:16px;padding:3px 10px}.ivl .sub{display:none}.ivr{grid-area:2/2/4/3;gap:6px;min-height:0}#ivList{max-height:none;flex:1 1 0;min-height:0}#ivOk{min-height:44px;padding:4px 20px}}   /* Handy quer: Code neben der Überschrift, damit der QR-Code groß bleibt */
+/* Spielerkarte und Einladung von einem Freund */
+#maSub{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 9px;font-size:19px;margin-top:-6px}#maTxt,#idTxt{font-size:16px;line-height:1.4;opacity:1}#maTxt:empty{display:none}#mate .row,#invited .row{justify-content:center;flex-wrap:wrap}#mate .btn[hidden]{display:none}
+#invited .box{border-color:var(--green)}#idTtl{font-size:clamp(26px,7vw,36px);color:var(--y)}
+@media (max-height:500px) and (min-width:520px){#mate .box,#invited .box{width:min(640px,100%);display:grid;grid-template-columns:170px minmax(0,1fr);gap:5px 14px;align-items:center;text-align:left!important;padding:12px 18px}#mate .rufig{grid-row:1/4}#invited .rufig{grid-row:1/3}#maSub{justify-content:flex-start;margin:0}#mate .row,#invited .row{grid-column:1/-1}#maName,#idTtl{align-self:end}#maTxt,#idTxt{align-self:start}#mate .btn.sm{font-size:15px;padding:5px 11px}}
+@media (max-width:420px){#mate .btn.sm{font-size:16px;flex:1 1 auto}#invited .btn{flex:1 1 auto;font-size:21px;padding:6px 12px}}
+</style>
+<div class="modal" id="invite"><div class="box">
+  <h2>Freunde einladen</h2>
+  <div class="ivl"><div id="ivQrB"><canvas id="ivQr" width="300" height="300" role="img" aria-label="QR-Code zu diesem Raum"></canvas></div><div id="ivCode"></div><button class="btn blue sm" id="ivLink">LINK SCHICKEN</button><div class="sub">Handykamera auf den QR-Code halten, fertig.</div></div>
+  <div class="ivr"><div class="frl" id="ivList"></div><div class="sub" id="ivSay"></div><button class="btn" id="ivOk">FERTIG</button></div>
+</div></div>
+<div class="modal" id="mate"><div class="box" style="text-align:center">
+  <div class="rufig"><canvas id="maCv" class="fig" width="420" height="420" aria-hidden="true"></canvas></div>
+  <h2 id="maName"></h2><div id="maSub"></div><div class="sub" id="maTxt"></div>
+  <div class="row"><button class="btn green sm" id="maGo"></button><button class="btn blue sm" id="maTeam">INS ANDERE TEAM</button><button class="btn gray sm" id="maFr"></button><button class="btn red sm" id="maOut">RAUSWERFEN</button><button class="btn sm" id="maOk" data-zuerst>FERTIG</button></div>
+</div></div>
+<div class="modal" id="invited"><div class="box" style="text-align:center" role="alertdialog" aria-labelledby="idTtl">
+  <div class="rufig"><canvas id="idCv" class="fig" width="420" height="420" aria-hidden="true"></canvas></div>
+  <h2 id="idTtl"></h2><div class="sub" id="idTxt"></div>
+  <div class="row"><button class="btn green" id="idGo">BEITRETEN</button><button class="btn gray" id="idNo">SPÄTER</button></div>
+</div></div>
 <div class="modal" id="confirm"><div class="box" style="text-align:center">
   <div id="cText" style="font-size:20px;white-space:pre-line;text-align:left;line-height:1.35"></div>
   <div class="row" style="justify-content:center"><button class="btn red" id="cYes">JA</button><button class="btn gray" id="cNo">NEIN</button></div>
@@ -968,23 +1029,24 @@ kbd{display:inline-block;font:17px/1 'Lilita One',system-ui;background:#fff;colo
 <div class="toast" id="toast"></div>
 <div id="safe" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
-<script src="peerjs.min.js?v=5.1.0"></script>
-<script src="data.js?v=5.1.0"></script>
-<script src="rewards.js?v=5.1.0"></script>
-<script src="progress.js?v=5.1.0"></script>
-<script src="world.js?v=5.1.0"></script>
-<script src="boss.js?v=5.1.0"></script>
-<script src="special.js?v=5.1.0"></script>
-<script src="trick.js?v=5.1.0"></script>
-<script src="maps.js?v=5.1.0"></script>
-<script src="audio.js?v=5.1.0"></script>
-<script src="shapes.js?v=5.1.0"></script>
-<script src="gl.js?v=5.1.0"></script>
-<script src="figures.js?v=5.1.0"></script>
-<script src="render.js?v=5.1.0"></script>
-<script src="client.js?v=5.1.0"></script>
-<script src="net.js?v=5.1.0"></script>
-<script src="update.js?v=5.1.0"></script>
-<script src="main.js?v=5.1.0"></script>
+<script src="peerjs.min.js?v=5.2.0"></script>
+<script src="data.js?v=5.2.0"></script>
+<script src="rewards.js?v=5.2.0"></script>
+<script src="progress.js?v=5.2.0"></script>
+<script src="world.js?v=5.2.0"></script>
+<script src="boss.js?v=5.2.0"></script>
+<script src="special.js?v=5.2.0"></script>
+<script src="trick.js?v=5.2.0"></script>
+<script src="maps.js?v=5.2.0"></script>
+<script src="audio.js?v=5.2.0"></script>
+<script src="shapes.js?v=5.2.0"></script>
+<script src="gl.js?v=5.2.0"></script>
+<script src="figures.js?v=5.2.0"></script>
+<script src="render.js?v=5.2.0"></script>
+<script src="client.js?v=5.2.0"></script>
+<script src="net.js?v=5.2.0"></script>
+<script src="friends.js?v=5.2.0"></script>
+<script src="update.js?v=5.2.0"></script>
+<script src="main.js?v=5.2.0"></script>
 </body>
 </html>

@@ -10,8 +10,8 @@ const KEY='arenaclash2_profile';
 let P;
 /* skins = gekaufte Skins je Brawler, skin = getragener Skin je Brawler, st = Statistik und Rangpunkte (AC.statsOf in rewards.js), day = Stand der Tagesaufgaben, gifts = geöffnete Geschenke, giftY und partyY = Jahr des letzten Weihnachts- und Silvestergeschenks, hats und party = Mützen bzw. Partyhüte sind auf (party = was vorher getragen wurde).
    Freigeschaltet, Level, XP, Schlüssel und Truhen: siehe progress.js. settings.lvl und bl = Stufe der Bots und des Bosses im eigenen Raum, 0 = Automatisch. Allein geht beides immer von selbst (botLvl), bf = Niederlagen gegen den Boss in Folge */
-function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,maps:[],games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
-  settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0,gfx:0},seen:{}};}
+function defaults(){return{name:'Spieler'+Math.floor(100+Math.random()*900),trophies:0,coins:AC.COINS.start,bt:{},sel:'funke',mode:'showdown',mix:0,bag:[],world:'',special:1,rule:'',ev:null,maps:[],fr:[],fx:[],games:0,wins:0,skins:{},skin:{},day:null,gifts:[],giftY:0,bl:0,
+  settings:{sound:1,music:1,vib:1,lvl:0,shake:1,flash:calm?0:1,cb:0,gfx:0,fr:1},seen:{}};}
 /* Spielstand übernehmen: Fehlendes ergänzen, Unmögliches zurechtrücken, alte Stände umziehen. Beim Start und nach einem Umzug von einem anderen Gerät */
 function adopt(o){
 P=o&&typeof o==='object'?o:null;
@@ -26,6 +26,7 @@ if(!P.own){if(AC.moveProfile(P))P.settings.lvl=0;save();}   // Level und Truhen 
 if(!Array.isArray(P.chests))P.chests=[];for(const k of['lv','xp','own'])if(!P[k]||typeof P[k]!=='object')P[k]={};P.keys=Math.max(0,P.keys|0);
 if(!AC.owns(P,P.sel))P.sel='funke';P.bl=clamp(P.bl|0,0,10);P.bf=clamp(P.bf|0,0,4);
 if(!P.id){P.id=AC.newId();save();}   // Kennung dieses Spielstands (mergeProfile in progress.js)
+if(!AC.isFriendId(P.fid)){AC.friendId(P);save();}P.fr=AC.cleanFriends(P.fr,P.fid);P.fx=AC.cleanGone(P.fx);   // Freunde (friends.js): eigene Kennung, Liste, Entfernte. settings.fr: Freunde sehen, ob man da ist
 if(AC.giveUr(P))save();   // Ur-Look für alle, die bis zum 3. Januar 2027 dabei sind (rewards.js)
 }
 {let t=null,o=null;try{t=localStorage.getItem(KEY);o=JSON.parse(t||'null');}catch(e){try{if(t)localStorage.setItem(KEY+'_kaputt',t);}catch(x){}}adopt(o);}   // unlesbar? Den alten Text aufheben, statt ihn zu überschreiben
@@ -53,8 +54,8 @@ function show(id,push=true){
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
   if(id!=='friends')joining=null;if(id==='home')roomEv=null;
   screen=id;$('toast').classList.toggle('up',toastUp(id));$('pauseBtn').style.display=$('emoBtn').style.display=id==='game'?'grid':'none';if(id!=='game'){emoPanel(false);document.body.classList.remove('training','tutor');}
-  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='chests')renderChests();if(id==='modes')renderModes();if(id==='maps')renderMaps();if(id==='build')bdShow();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
-  if(id==='friends'){$('fName').value=P.name;$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
+  if(id==='home')renderHome();if(id==='brawlers'){renderBrawlers();const c=$('bgrid').querySelector('.sel');if(c)c.scrollIntoView({block:'nearest'});}if(id==='chests')renderChests();if(id==='modes')renderModes();if(id==='maps')renderMaps();if(id==='build')bdShow();if(id==='stats')renderStats();if(L)sayAt();if(id==='lobby'&&L){FR.ask();if(L.late)hostCatchUp();if(L.old)setTimeout(oldFriend,600);}
+  if(id==='friends'){$('fName').value=P.name;renderFriends(true);FR.ask(true);$('fStatus').textContent=window.top!==window.self&&!/[?&]local=1/.test(location.search)?'Hinweis: In der Vorschau bei Claude ist der Multiplayer gesperrt. Nutze die installierte App oder die Web-App.':'';}
   if(MENU_SCREENS.includes(id))Music.play('menu');if(id!=='game')Music.duck(false);
   checkRotate();guard();
 }
@@ -116,7 +117,7 @@ function modeIcon(cv,mode,mix,rule){
 }
 let showT=0,menuT=0,resultAnim=null;
 /* Animierte Figur für Menüs: atmet, blinzelt, schaut sich um und hüpft ab und zu.
-   win = jubelt (springt), sad = lässt den Kopf hängen, ring = goldener Ring am Boden (Startbildschirm)
+   win = jubelt (springt), sad = lässt den Kopf hängen, ring = goldener Ring am Boden (Startbildschirm), left = schaut nach links (Team Rot in der Lobby)
    Die Zeichenfläche ist per CSS (.fig) 1,55-mal so groß wie ihr Platz im Menü, damit Hüte und Waffen auch beim Springen nicht abgeschnitten werden.
    Maße in Figuren-Einheiten: Fläche 121 breit, Boden bei 73 % der Höhe. */
 function animPortrait(cv,type,t,o={}){
@@ -129,7 +130,7 @@ function animPortrait(cv,type,t,o={}){
   g.translate(W/2,W*.73);g.scale(s,s);if(!o.locked)schatten(1-jump*.35);
   if(o.ring){g.strokeStyle='#ffd23f88';g.lineWidth=.9;g.beginPath();g.ellipse(0,0,22.4,6.3,0,0,7);g.stroke();}
   g.save();g.scale(1+sq*.12,1-sq*.12);g.translate(0,-15-jump*18);
-  const neu=AC.koerper(type,o.skin),ang=neu?Math.PI/2-(o.sad?.2:.34)+Math.sin(t*(o.sad?.8:.7))*(o.sad?.14:.42):o.sad?1+Math.sin(t*.8)*.14:.25+Math.sin(t*.7)*.75;
+  const neu=AC.koerper(type,o.skin);let ang=neu?Math.PI/2-(o.sad?.2:.34)+Math.sin(t*(o.sad?.8:.7))*(o.sad?.14:.42):o.sad?1+Math.sin(t*.8)*.14:.25+Math.sin(t*.7)*.75;if(o.left)ang=Math.PI-ang;
   if(neu)g.scale(.92,.92),g.translate(0,1.3);   // die neuen Körper sind höher als die runden Figuren
   AC.drawBrawler(g,type,ang,0,{t,skin:o.skin,mv:0,atk:!neu&&jump>.25&&!o.sad?1:0,cheer:neu?o.win?Math.min(1,t*3):jump:0,sad:o.sad,noBlink:o.locked});
   g.restore();if(o.locked){dunkler(g);g.globalCompositeOperation='destination-over';schatten(1);g.setTransform(1,0,0,1,0,0);glow();g.globalCompositeOperation='source-over';}   // Schatten und Schein liegen darunter und bleiben, wie sie sind
@@ -138,19 +139,22 @@ function drawShowcase(dt){   // dt = echte Zeit bis zu 0,25 s: Menüs laufen auf
   showT+=dt;menuT+=dt;if(demoOn()){demoTick(Math.min(.05,dt));return;}   // hinter einem Fenster mit Vorschau steht alles still
   if(screen==='home'){const cv=$('show');if(cv)animPortrait(cv,P.sel,showT,{ring:1,skin:mySkin(P.sel),win:menuT<nyCheer});if(SEASON==='xmas')drawSky(dt);}
   else if(screen==='brawlers'&&detailSel){const cv=$('bdetail').querySelector('canvas');if(cv){animPortrait(cv,detailSel,menuT,{locked:!isUnlocked(detailSel)&&!skinView,skin:shownSkin(detailSel),win:menuT<cheerEnd});if(menuT<cheerEnd)drawSparks(cv,1-(cheerEnd-menuT)/CHEER);}}
-  else if(screen==='maps'||screen==='lobby')mapStep();
+  else if(screen==='maps')mapStep();
+  else if(screen==='lobby'){mapStep();lobbyStep(dt);}
   else if(screen==='build')bdTick(dt);
   else if(screen==='result'&&resultAnim){animPortrait($('rCv'),resultAnim.type,menuT,resultAnim);if(resultAnim.win)winSky(dt);}
   if(isOn('gift'))drawGift($('giftCv'),menuT-giftT);
   if(op&&isOn('open')&&!(op.done&&isOn('hero')))drawOpen(dt);   // hinter dem Fenster „Neuer Brawler“ steht das Bild still, das spart auf schwachen Handys viel
   if(heroNow&&isOn('hero')){const c=$('heCv'),t=menuT-heroT;animPortrait(c,heroNow,t,{win:1,ring:1});if(!calm)drawSparks(c,(t%1.6)/1.6);}
   if(isOn('move')&&$('move').dataset.v==='done')animPortrait($('moCv'),P.sel,menuT-moT,{win:1,ring:1,skin:mySkin(P.sel)});
+  drawInvited();
+  if(mate&&isOn('mate'))animPortrait($('maCv'),mate.b,menuT-mate.t,{ring:1,skin:mate.s});
   if(ruFig&&isOn('rankUp')){const c=$('ruCv'),t=menuT-ruT;animPortrait(c,ruFig.type,t,{skin:ruFig.skin,win:1});if(!calm)drawSparks(c,(t%1.6)/1.6);}
 }
 
 /* ================= Startbildschirm ================= */
 function renderHome(){
-  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderTasks();chestBtn();eventBtn();
+  $('pName').textContent=P.name;$('pTro').textContent=P.trophies;$('pCoins').textContent=num(P.coins);renderTasks();chestBtn();eventBtn();friendTag();
   {const k=giftKind(),b=$('giftBtn');b.hidden=!k;b.classList.toggle('party',k==='party');b.classList.toggle('ur',k==='ur');b.setAttribute('aria-label',(k==='ur'?'Geschenk für die ersten Spieler':k==='party'?'Silvestergeschenk':'Weihnachtsgeschenk')+' öffnen');}newsBar();
   const up=AC.owned(P).some(k=>AC.levelInfo(P,k).can);$('upTag').hidden=!up;$('skinTag').hidden=up||!!P.seen.skins;
   $('bName').replaceChildren(BR[P.sel].name,lvCv(AC.levelOf(P,P.sel),28));$('bRole').textContent=BR[P.sel].role+(P.bt[P.sel]?' · '+plural(P.bt[P.sel],'Trophäe','Trophäen'):'');
@@ -941,7 +945,7 @@ function openSettings(){
   $('sName').value=P.name;
   document.querySelectorAll('#settings .seg').forEach(seg=>{const key=seg.dataset.key;
     seg.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(P.settings[key])===b.dataset.v);
-      b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();openSettings();};});});
+      b.onclick=()=>{P.settings[key]=+b.dataset.v;applySettings();save();if(key==='fr'){friendRun();friendNews();}openSettings();};});});
   $('gfxRow').hidden=gfx.no;seekUpdate(30000);verInfo();$('setMove').hidden=!!(S||L);
   $('settings').classList.add('on');
 }
@@ -1001,11 +1005,12 @@ addEventListener('keydown',e=>{const act=e.key==='Enter'||e.key===' ',el=e.targe
   if(act&&!S&&el.classList&&(el.classList.contains('bc')||el.classList.contains('mc'))){e.preventDefault();el.click();}},true);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.code);
   if(e.code==='Space'&&S){e.preventDefault();doSuper(mouseAim());}
+  if(L&&screen==='lobby'&&!e.repeat&&!document.querySelector('.modal.on')){const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);if(n)doEmote(n[1]-1);else if(e.code==='KeyE')emoPanel(!emoOpen());}
   if(S&&screen==='game'&&!e.repeat){const n=/^(?:Digit|Numpad)([1-8])$/.exec(e.code);   // 1–8 = Emote sofort, E = Auswahl
     if(n)doEmote(n[1]-1);else if(e.code==='KeyQ')doTrick();else if(e.code==='KeyE'&&!S.paused)emoPanel(!emoOpen());else if(e.code==='KeyB'){if(isOn('swap'))closeSwap();else openSwap();}}
   if(e.code==='Escape'&&!e.repeat)goBack();});
 /* Eins zurück: Escape, Zurück-Taste und Zurück-Wischen am Handy. Meldet false, wenn es nicht weiter zurück geht (Startbildschirm) */
-const CLOSE={bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
+const CLOSE={invited:'idNo',mate:'maOk',invite:'ivOk',bdSet:'bdOk',mapWin:'mwBack',mapGet:'mgBack',rules:'ruFin',event:'evOk',hero:'heOk',open:'opDone',news:'newsOk',settings:'setClose',tasks:'taskClose',gift:'giftLater',rankUp:'ruOk',rankNew:'rnOk',moved:'mvOk',move:'moBack',setup:'suOk',done:'doneStay'};   // Fenster und der Knopf, der es schließt. Was über einem anderen Fenster liegen kann, steht vorn
 function goBack(){
   const on=id=>$(id).classList.contains('on'),tap=id=>{$(id).click();return true;};
   if(on('confirm'))return tap($('cNo').style.display==='none'?'cYes':'cNo');   // Frage: Nein bzw. OK
@@ -1013,7 +1018,7 @@ function goBack(){
   if(on('swap')){closeSwap();return true;}
   if(S){if(emoOpen())emoPanel(false);else if(on('pause'))$('resume').click();else openPause();return true;}   // im Spiel: Pause an und aus
   if(screen==='result')return tap('rNext');
-  if(screen==='lobby'){if(L&&L.net.isHost)leaveRoom();else confirmBox('Raum verlassen?').then(y=>{if(y)closeRoom();});return true;}
+  if(screen==='lobby'){if(emoOpen())emoPanel(false);else if(L&&L.net.isHost)leaveRoom();else confirmBox('Raum verlassen?').then(y=>{if(y)closeRoom();});return true;}
   if(screen==='home')return false;
   back();return true;
 }
@@ -1105,14 +1110,15 @@ function onTap(el,fn){el.addEventListener('touchstart',e=>{e.preventDefault();e.
 let emoT=0;const emoOpen=()=>$('emoPanel').classList.contains('on');
 function emoPanel(on){const p=$('emoPanel');if(on===emoOpen())return;p.classList.toggle('on',on);$('emoBtn').setAttribute('aria-expanded',on);
   if(!on){if(p.contains(document.activeElement))document.activeElement.blur();return;}
-  emoT=performance.now();document.body.classList.toggle('touch',touchMode);
+  emoT=performance.now();document.body.classList.toggle('touch',touchMode);p.classList.toggle('lob',!S);
   if(!p.children.length)AC.EMOTES.forEach((e,i)=>{const b=document.createElement('button'),c=document.createElement('canvas'),k=document.createElement('b');
     c.width=128;c.height=116;k.textContent=i+1;b.setAttribute('aria-label',e.name);b.title=e.name+' (Taste '+(i+1)+')';b.append(c,k);onTap(b,()=>doEmote(i));p.append(b);});}
-function drawEmoPanel(t){if(!emoOpen())return;if(performance.now()-emoT>7000||!S.me.alive||S.paused){emoPanel(false);return;}
-  [...$('emoPanel').children].forEach((b,i)=>{const g=b.firstChild.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,128,116);g.setTransform(2,0,0,2,64,58);AC.drawEmote(g,i,S.me.type,t,52,S.me.skin);});}
-function doEmote(i){emoPanel(false);if(!S||!S.me||!S.me.alive||S.paused||!AC.EMOTES[i])return;
+function drawEmoPanel(t){if(!emoOpen())return;if(performance.now()-emoT>7000||S&&(!S.me.alive||S.paused)){emoPanel(false);return;}const me=S?S.me:{type:P.sel,skin:mySkin(P.sel)};
+  [...$('emoPanel').children].forEach((b,i)=>{const g=b.firstChild.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,128,116);g.setTransform(2,0,0,2,64,58);AC.drawEmote(g,i,me.type,t,52,me.skin);});}
+function doEmote(i){emoPanel(false);if(!S&&L&&screen==='lobby'){lobbyEmote(i);return;}if(!S||!S.me||!S.me.alive||S.paused||!AC.EMOTES[i])return;
   const t=performance.now();if(t-(S.emoT||-1e9)<AC.EMOTE.cool*1000+60)return;S.emoT=t;S.emote(i);}
 onTap($('emoBtn'),()=>{if(S&&S.me.alive)emoPanel(!emoOpen());});
+document.addEventListener('pointerdown',e=>{if(!S&&emoOpen()&&!e.target.closest('#emoPanel,#lEmo'))emoPanel(false);});   // Lobby: daneben tippen schließt die Auswahl
 // Super noch nicht bereit: kurz zeigen, wie weit er geladen ist
 function noSuper(){const me=S&&S.me;if(!me||!me.alive||S.paused||S.view.over)return;Audio.play('empty',.5);fx.text(me.x,me.y-62-AC.hoch(me),'Super '+Math.floor(me.sup*100)+' %','#ffe9a0',false,'st'+me.id);}
 /* Trick (Taste Q, mittlere Maustaste oder der türkise Knopf): ein Tipp genügt. Geht er gerade nicht, steht über dem Kopf, warum */
@@ -1346,7 +1352,7 @@ function openPause(){if(!S)return;
   $('pauseInfo').textContent=S.kind==='offline'?'Das Spiel ist angehalten.'+(S.view.mode==='training'?'':S.view.boss?' König Groll kämpft auf Stufe '+S.view.lvl+'.':' Die Bots spielen auf Stufe '+S.view.lvl+', passend zu deinen Trophäen.'):'Im Mehrspielermodus läuft das Spiel weiter.';
   const ru=AC.RULES[S.view.rule];$('pauseRule').hidden=!ru;if(ru)$('pauseRule').innerHTML='<b>'+ru.name+':</b> '+ru.txt;
   const tr=S.view.mode==='training';$('pauseTut').hidden=!tr||!!S.tut;
-  $('quit').textContent=tr?'TRAINING BEENDEN':S.test?'ZURÜCK ZUM BAUEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
+  $('quit').textContent=tr?'TRAINING BEENDEN':S.test?'ZURÜCK ZUM BAUEN':S.kind==='offline'?'AUFGEBEN':S.kind==='host'&&!heir()?'RAUM SCHLIESSEN':'RAUM VERLASSEN';
   if(S.kind==='offline')S.paused=true;$('pause').classList.add('on');Music.duck(true);}
 $('resume').onclick=()=>{$('pause').classList.remove('on');if(S)S.paused=false;Music.duck(false);};
 $('pauseTut').onclick=()=>{$('pause').classList.remove('on');Music.duck(false);if(S)startTraining({k:S.me.type,skin:S.me.skin,tut:1});};
@@ -1361,7 +1367,7 @@ $('quit').onclick=async()=>{$('pause').classList.remove('on');if(!S)return;const
     P.st.run=0;   // Aufgeben beendet die Siegesserie
     if(d<0){const t0=P.trophies;applyTrophies(me.type,d);toast(P.trophies<t0?'Aufgegeben: '+(P.trophies-t0)+' Trophäen':'Aufgegeben');}
     S=null;releaseWake();show('home',false);navStack.length=0;}
-  else if(S.kind==='host'){if(await confirmBox('Raum schließen?\nDas Spiel endet dann für alle.'))closeRoom();else if(S===s0)openPause();}
+  else if(S.kind==='host'){const h=heir();if(await confirmBox(h?'Raum verlassen?\nDie Runde endet dann für alle. Als Gastgeber macht '+h.name+' weiter.':'Raum schließen?\nDas Spiel endet dann für alle.'))exitRoom();else if(S===s0)openPause();}
   else leaveRoom();};
 
 /* ================= Ergebnis ================= */
@@ -1388,7 +1394,7 @@ function showResult(res){
   // Schlüssel, Truhen und neue Brawler
   const evDay=S.evDay,isEv=AC.isEvent(res.mode,res.rule,evDay),evNew=AC.eventWin(P,res,me,evDay);evAgain=S.ev||null;mapAgain=S.own&&kind==='offline'?{map:S.map,mode:res.mode}:null;
   const got=AC.roundGifts(P,{res,me,friends,easy,all:day.all,rank,boss:rec,ev:evNew}),nc=got.chests.length;heroQ.push(...got.neu);save();
-  keepSafe();
+  keepSafe();if(friends)roundTogether(res,me);
   $('rDelta').innerHTML='<span style="color:'+(d>0?'#8dffa0':d<0?'#ff8a8a':'#fff')+'">'+(d>0?'+':'')+d+' '+CUP+'</span> · <span class="co">+'+coins+' '+COIN+'</span>'+(got.keys?' · <span class="ke">+'+got.keys+' '+KEYS+'</span>':'')+'<small><i>gesamt </i>'+P.trophies+' '+CUP+' · '+num(P.coins)+' '+COIN+' · '+(P.keys|0)+' / '+AC.KEYS.chest+' '+KEYS+(easy<1?' · leichte Bots: '+pct(easy):'')+'</small>';
   const rt=$('rTasks');rt.textContent='';rt.append(rankRow(me.type,rank));for(const t of day.list)if(t.moved)rt.append(taskRow(t));
   if(day.all){const a=document.createElement('span');a.className='task done fresh';a.innerHTML='<span>Alle drei Tagesaufgaben geschafft!</span><span class="tv">+'+AC.COINS.allTasks+' '+COIN+' und Truhe</span>';rt.append(a);}
@@ -1444,34 +1450,74 @@ function startBlock(){
   const M=MODES[L.mode];if(L.fill||M.coop)return'';if(L.players.length<2)return'Ohne Bots braucht ihr mindestens zwei Spieler.';
   return M.teams&&[0,1].some(t=>!L.players.some(p=>p.team===t))?'Ohne Bots braucht jedes Team mindestens einen von euch.':'';
 }
+/* ----- Lobby: die Bühne -----
+   Sechs feste Plätze (#plist): Blau gegen Rot, im Showdown und gegen den Boss alle nebeneinander. Jeder Platz behält sein Feld, neu gesetzt wird nur, was sich geändert hat.
+   lobbyStep bewegt die Figuren. Je Bild sind nur so viele an der Reihe, wie das Gerät in ein paar Millisekunden schafft */
+const seats=[],bubs=new Map(),CHEERS=2.2;let seatN=0,lobEmo=0;   // bubs: pid -> {i, t} = letzte Sprechblase · CHEERS so lange jubelt, wer gerade gekommen ist (zwei Sprünge)
+const CROWN='<svg class="kro" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5l4.6 3.6L12 4l4.4 7.1L21 7.5 19.2 18H4.8z" fill="#ffd23f" stroke="#120a33" stroke-width="2" stroke-linejoin="round"/></svg>';   // der Gastgeber
+function seatEl(i){
+  const el=elm('button','pl'),px=innerWidth>700&&innerHeight>500?420:300;el.type='button';   // px: so fein (und höchstens so groß) wird die Figur gezeichnet
+  el.innerHTML='<span class="fw"><canvas class="lf" width="'+px+'" height="'+px+'" aria-hidden="true"></canvas><b class="plus" aria-hidden="true">+</b></span><span class="n"></span><span class="s"></span><span class="pe"></span><span class="pw"></span><span class="lb" aria-hidden="true" hidden><canvas width="136" height="112"></canvas></span>';
+  const q=c=>el.querySelector(c),s={el,cv:q('.lf'),n:q('.n'),s:q('.s'),pe:q('.pe'),pw:q('.pw'),lb:q('.lb'),p:null,sig:'',t:i*1.7,cheer:0,dirty:true};
+  el.onclick=()=>{const p=s.p;if(!L||!L.myPid)return;if(!p)openInvite();else if(p.pid===L.myPid)$('lBrawler').click();else openMate({pid:p.pid});};
+  if(i<3)$('plist').insertBefore(el,$('lVs'));else $('plist').append(el);return seats[i]=s;
+}
+/* p = Spieler auf diesem Platz oder null · o: t Team (0 blau, 1 rot, 2 keins), bot = hier spielt sonst ein Bot, won = Siege anzeigen, best = meiste Siege */
+function setSeat(i,p,o){
+  const s=seats[i]||seatEl(i),me=!!p&&p.pid===L.myPid,sig=JSON.stringify([p,o,me,L.eq]),neu=!s.p||!p||s.p.pid!==p.pid;s.p=p;if(sig===s.sig)return;
+  s.sig=sig;s.dirty=true;s.el.className='pl'+(p?'':' empty')+(o.t===1?' t1':o.t?' sd':'')+(me?' me':'');s.pe.textContent=s.pw.textContent='';if(neu)s.lb.hidden=true;
+  if(!p){s.n.textContent='Freier Platz';s.s.textContent=o.bot?'Bot spielt mit':'';s.el.setAttribute('aria-label','Freier Platz'+(o.bot?', hier spielt ein Bot mit':'')+'. Freunde einladen');return;}
+  const lv=AC.validLevel(p.lv),rk=AC.validRank(p.rk),w=p.w|0,busy=p.at&&!me?p.at==='b'?'wählt gerade':'beim Ergebnis':'',b=BR[p.brawler]||BR.funke;
+  s.n.replaceChildren(elm('i','',p.name));if(!L.eq)s.n.append(lvCv(lv,20));s.s.textContent=busy||b.name;s.s.classList.toggle('busy',!!busy);
+  if(p.host)s.pe.innerHTML=CROWN;if(rk)s.pe.append(rankCv(rk,26));if(o.won){const e=trophy();e.append(String(w));e.classList.toggle('top',w===o.best);s.pw.append(e);}
+  s.el.setAttribute('aria-label',[p.name+(me?' (du)':''),o.t===0?'Team Blau':o.t===1?'Team Rot':'',p.host?'Gastgeber':'',b.name,L.eq?'':'Level '+lv,rk?AC.RANKS[rk].name:'',o.won?plural(w,'Sieg','Siege')+' in diesem Raum':'',busy].filter(Boolean).join(', ')+(me?'. Brawler wechseln':'. Mehr anzeigen'));
+}
 function renderLobby(){
   if(!L)return;const host=L.net.isHost,m=L.mode;
   $('lCode').textContent=L.code;$('lModeName').textContent=MODES[m].name;const lr=AC.ruleFits(m)?L.rule:'';modeIcon($('lModeIcon'),m,L.mix,lr);
   $('lStart').style.display=host?'':'none';$('lTeam').style.display=MODES[m].teams&&!MODES[m].coop?'':'none';$('lMix').hidden=!(host&&MODES[m].teams&&!MODES[m].coop&&L.players.length>2);
-  const list=$('plist');list.textContent='';list.classList.toggle('teams',!!MODES[m].teams&&!MODES[m].coop);
   const ps=L.players.slice(),coop=MODES[m].coop,teams=MODES[m].teams&&!coop;   // coop (Bosskampf): ein Team mit bis zu sechs Freunden, Bots füllen nur auf drei auf
   const fill=L.fill!==0,th=host?P.world:L.th,cnt=t=>ps.filter(p=>p.team===t).length,played=roomPlayed(),best=Math.max(1,...ps.map(p=>p.w|0));
   $('lModeShort').textContent=[L.mix?AC.MIX.name:'',lr?ruleName(lr):'',teams&&!fill?cnt(0)+' gegen '+cnt(1):MODES[m].short,(coop?'Stufe ':fill?'Bots Stufe ':'ohne Bots')+(coop||fill?host?botLvl(m):L.lvl||'?':''),L.eq?'alle gleich stark':'',...roomMap()?[]:[th?worldName(th):'',coop||(host?P.special:L.sp!==0)?'':'ohne Extras']].filter(Boolean).join(' · ');lobbyMap(host);$('lChg').hidden=!host;$('lMode').disabled=!host;
-  const ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,team:0,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push({empty:1,team:t});return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill({empty:1})];
-  for(let i=0;i<6;i++){const p=ordered[i].empty?null:ordered[i],d=document.createElement('div');
-    if(p){d.className='pl '+(teams?(p.team===1?'t1':''):coop?'':'sd');const c=document.createElement('canvas');c.width=132;c.height=132;c.className='pic';d.append(c);portrait(c,p.brawler,.6,false,AC.validSkin(p.brawler,p.skin));
-      const t=document.createElement('div');const n=document.createElement('div');n.className='n';n.textContent=p.name;if(!L.eq)n.append(lvCv(AC.validLevel(p.lv),22));const s=document.createElement('div');s.className='s';
-      const pr=AC.validRank(p.rk);s.textContent=[p.pid===L.myPid?'Du':'',teams?(p.team===0?'Blau':'Rot'):'',p.host?'Gastgeber':'',BR[p.brawler].name,pr?AC.RANKS[pr].name:''].filter(Boolean).join(' · ');if(p.at&&p.pid!==L.myPid){s.textContent=p.at==='b'?'wählt Brawler\u00a0…':'noch beim Ergebnis\u00a0…';s.classList.add('busy');}
-      t.append(n,s);d.append(t);const e=elm('span','pe');if(pr)e.append(rankCv(pr,30));if(played){const w=trophy();w.append(String(p.w|0));if((p.w|0)===best)w.classList.add('top');w.setAttribute('role','img');w.setAttribute('aria-label',(p.w|0)+((p.w|0)===1?' Sieg':' Siege')+' in diesem Raum');e.append(w);}d.append(e);}
-    else{d.className='pl empty'+(teams?(ordered[i].team===1?' t1':''):coop?'':' sd');d.textContent=ordered[i].free||!fill?'Freier Platz':'Freier Platz (Bot)';}
-    list.append(d);}
-  const humans=L.players.length,why=host?startBlock():'';$('lStart').disabled=!!why;
-  $('lStatus').textContent=why||(host?(humans<2?'Warte auf Freunde. Du kannst auch gleich mit Bots starten.':humans+' Spieler im Raum. '+(coop?'Je mehr ihr seid, desto stärker wird der Boss.':fill?'Freie Plätze bekommen Bots.':'Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
+  const free=t=>({empty:1,team:t}),ordered=coop?[...ps,...Array.from({length:Math.max(0,6-ps.length)},(_,i)=>({empty:1,free:ps.length+i>2}))]:teams?[0,1].flatMap(t=>{const a=ps.filter(p=>p.team===t);while(a.length<3)a.push(free(t));return a;}):[...ps,...Array(Math.max(0,6-ps.length)).fill(free(2))];
+  $('plist').className='plist'+(coop?' boss':teams?' teams':'');
+  const da=L.da;L.da=new Set(ps.map(p=>p.pid));let neu=0;
+  for(let i=0;i<6;i++){const o=ordered[i],p=o.empty?null:o;setSeat(i,p,{t:teams?(p?p.team===1?1:0:o.team):coop?0:2,bot:!p&&fill&&!o.free,won:!!p&&played,best});
+    if(p&&(da?!da.has(p.pid):p.pid===L.myPid)){seats[i].cheer=CHEERS;seats[i].t=0;if(da)neu++;}}   // wer dazukommt, jubelt kurz
+  if(neu&&screen==='lobby')Audio.play('emote',.9);
+  const humans=L.players.length,why=host?startBlock():'';$('lStart').disabled=!!why;$('inviteBtn').classList.toggle('lone',humans<2);
+  $('lStatus').textContent=why||(host?(humans<2?'Lade Freunde ein, oder fang mit Bots an.':coop?'Je mehr ihr seid, desto stärker wird der Boss.':humans+' Spieler im Raum.'+(humans>5?'':fill?' Freie Plätze bekommen Bots.':' Es spielen nur echte Spieler.')):L.run?'Die Runde läuft gerade noch. Beim nächsten Spiel bist du dabei.':'Warte, bis der Gastgeber startet …');
+  if(isOn('invite'))renderInvite();if(mate&&isOn('mate'))renderMate();
 }
+let grollT=0,grollN=0;
+function drawBoss(){const c=$('lBoss'),g=c.getContext('2d'),w=c.width;grollN++;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(w/210,0,0,w/210,w/2,w*.6);AC.drawBrawler(g,'groll',Math.PI/2+Math.sin(grollT*.6)*.3,0,{t:grollT});}
+function lobbyStep(dt){
+  if(!L||!L.myPid||!seats.length)return;drawEmoPanel(menuT);const t0=performance.now(),show=[];
+  seats.forEach((s,i)=>{
+    const b=s.p&&bubs.get(s.p.pid),age=b?(t0-b.t)/1000:99,on=age<AC.EMOTE.show;if(s.lb.hidden===on)s.lb.hidden=!on;
+    if(on){const g=s.lb.firstChild.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,136,112);g.setTransform(2,0,0,2,68,56);AC.drawEmote(g,b.i,s.p.brawler,age+1,60,AC.validSkin(s.p.brawler,s.p.skin));}
+    s.wait=(s.wait||0)+dt;s.cheer=Math.max(0,s.cheer-dt);if(s.p&&(!AC.lowFx||s.dirty||s.cheer>0))show.push(s);});
+  grollT+=dt;if(MODES[L.mode].coop&&(!AC.lowFx||!grollN))show.push(null);
+  for(let k=0;k<show.length&&(!k||performance.now()-t0<5);k++){const s=show[seatN++%show.length];if(!s){drawBoss();continue;}   // einfache Grafik: Die Figuren stehen still, solange nichts passiert
+    s.t+=s.wait;s.wait=0;s.dirty=false;animPortrait(s.cv,s.p.brawler,s.t,{skin:AC.validSkin(s.p.brawler,s.p.skin),win:s.cheer>0,ring:s.p.pid===L.myPid,left:s.el.classList.contains('t1')});}
+}
+/* Sprechblasen in der Lobby: der Knopf neben BRAWLER oder die Tasten 1 bis 8 */
+function lobbyEmote(i){const t=performance.now();if(!L||!L.myPid||!AC.EMOTES[i]||t-lobEmo<AC.EMOTE.cool*1000)return;lobEmo=t;lobbySay(L.myPid,i);if(!L.net.isHost)L.net.send('host',{t:'le',i});}
+/* Jemand im Raum sagt etwas. Der Gastgeber reicht es an alle weiter */
+function lobbySay(pid,i){
+  const t=performance.now(),o=bubs.get(pid);if(!L||!AC.EMOTES[i]||!L.players.some(p=>p.pid===pid)||L.net.isHost&&o&&t-o.t<AC.EMOTE.cool*800)return;
+  if(L.net.isHost)L.net.broadcast({t:'le',p:pid,i});bubs.set(pid,{i,t});if(screen==='lobby')Audio.play('emote',.9);
+}
+$('lEmo').onclick=()=>{if(L&&L.myPid)emoPanel(!emoOpen());};
 /* Zeile „Karte“: Der Gastgeber sucht hier eine aus, die anderen sehen sie sich an und können sie behalten */
 function lobbyMap(host){
   const b=$('lMap'),o=roomMap(),c=$('lMapCv');b.hidden=!(o||host&&AC.mapFits(L.mode));if(b.hidden)return;
-  $('lMapName').textContent=o?o.n:'Zufallskarte';$('lMapSub').textContent=o?'Karte · '+worldName(AC.mapFrom(o.c).w):'Jede Runde eine andere';$('lMapGo').textContent=host?'ÄNDERN':'ANSEHEN';b.setAttribute('aria-label',(o?'Karte '+o.n:'Zufallskarte')+(host?', ändern':', ansehen'));
+  $('lMapName').textContent=o?o.n:'Zufallskarte';$('lMapSub').textContent=o?'Karte · '+worldName(AC.mapFrom(o.c).w):'Jede Runde eine andere';$('lMapGo').textContent=host?'ÄNDERN':'ANSEHEN';$('lMapGo').classList.toggle('see',!host);b.setAttribute('aria-label',(o?'Karte '+o.n:'Zufallskarte')+(host?', ändern':', ansehen'));
   if(o)mapThumb(c,o.c);else{c.width=c.height=80;dice(c.getContext('2d'),40,40,25,-.2);}
 }
 $('lMap').onclick=()=>{if(!L)return;const o=roomMap();if(L.net.isHost)openMaps(true);else if(o)openMap(o,ownMap(o.c)?'own':fixMap(o.c)?'fix':'got');};
 function broadcastLobby(){if(!L||!L.net.isHost)return;hostNote();
-  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,mp:L.map,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim
+  const msg={t:'lobby',n:AC.NET,code:L.code,mode:L.mode,players:L.players.map(({tok,erbt,...p})=>p),v:AC.VERSION,lvl:botLvl(L.mode),eq:L.eq?1:0,th:P.world,sp:P.special?1:0,fill:L.fill,mx:L.mix?1:0,rl:L.rule,mp:L.map,run:S?1:0};   // tok (Wiedererkennung) bleibt geheim. fi ist die Freundes-Kennung, erbt: Dessen Fassung kann den Raum übernehmen
   for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,Object.assign({you:p.pid},msg));if(!S)renderLobby();}
 function autoTeam(){const c=[0,0];for(const p of L.players)c[p.team===1?1:0]++;return c[0]<=c[1]?0:1;}
 /* Teams nur in Modi mit zwei Teams prüfen. In Showdown und Bosskampf bleiben sie gemerkt, damit danach wieder dieselben zusammenspielen */
@@ -1479,25 +1525,27 @@ function reteam(){if(!MODES[L.mode].teams||MODES[L.mode].coop)return;const c=[0,
   if(!L.fill&&L.players.length>1&&(!c[0]||!c[1]))L.players.forEach((p,i)=>p.team=i%2);}   // ohne Bots darf kein Team leer sein
 
 let creating=false;
-/* again={code,mode,mix,rule,map,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück */
+/* again={code,mode,mix,rule,map,fill,eq,tally}: Das Handy hat die Seite des Gastgebers neu geladen. Er öffnet denselben Raum mit demselben Code wieder, die Gäste kommen von selbst zurück.
+   Mit heir:1 (und seat = wer in welchem Team war) hat ihn der alte Gastgeber gerade übergeben (handOver) */
 async function createRoom(again){
-  if(creating||L)return;creating=true;joining=null;P.name=cleanName($('fName').value);save();
+  if(creating||L)return;creating=true;joining=null;if(screen==='friends')P.name=cleanName($('fName').value);save();
   const st=t=>{$('fStatus').textContent=t;};let net=null,code=null,err='Kein freier Code gefunden. Versuch es nochmal.';
   st(again?'Dein Raum '+again.code+' wird wieder geöffnet …':'Raum wird erstellt …');
   for(let i=0;i<(again?8:4)&&!code;i++){
     net=AC.makeNet();if(!net){err='Dieses Gerät unterstützt keine Direktverbindung.';break;}
     try{code=await net.host(again?again.code:AC.newCode());}
-    catch(e){net.close();if(e.message==='taken'){if(again)await sleep(1500);continue;}err=friendlyErr(e);if(!again)break;await sleep(1500);}   // die alte Anmeldung des Raums kann noch ein paar Sekunden bestehen
+    catch(e){net.close();if(e.message==='taken'){if(again)await sleep(again.heir?800:1500);continue;}err=friendlyErr(e);if(!again)break;await sleep(1500);}   // die alte Anmeldung des Raums kann noch ein paar Sekunden bestehen
   }
   creating=false;if(!code){st(err);roomNote(null);return;}
   const tally=again&&again.tally||{},t0=tally.host||{w:0,n:0};
   const from=again||roomEv||P;roomEv=null;
-  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),team:0,host:true}],myPid:'host'};
+  L={net,code,mode:from.mode,mix:from.mix?1:0,rule:okRule(from.rule),map:okMap(from.map),fill:again&&again.fill===0?0:1,eq:again&&again.eq?1:0,tally,seat:again&&again.seat||{},ban:new Set(again&&again.ban||[]),players:[{w:t0.w,n:t0.n,pid:'host',name:P.name,...myCard(P.sel),fi:myFid(),team:again&&again.seat&&again.seat['t'+TOK]===1?1:0,host:true}],myPid:'host'};
   net.onMsg=hostMsg;net.onJoin=()=>{};net.onLeave=hostLeave;net.onError=e=>toast(friendlyErr(e));hostNote();
   navStack.length=0;navStack.push('home');show('lobby',false);renderLobby();requestWake();
-  if(again)toast('Dein Raum ist wieder offen.');
+  if(again)toast(again.heir?'Du bist jetzt der Gastgeber.':'Dein Raum ist wieder offen.');
 }
-const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally:L.tally,host:1,t:Date.now()});};
+const seatMap=()=>{const m={...L.seat};for(const p of L.players)m['t'+(p.host?TOK:p.tok)]=p.team;return m;};   // wer in welchem Team ist (auch wer kurz weg ist)
+const hostNote=()=>{if(L&&L.net.isHost)roomNote({code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally:L.tally,seat:seatMap(),ban:[...L.ban],host:1,t:Date.now()});};
 function friendlyErr(e){const m=String(e&&e.message||e);if(/browser-incompatible|webrtc/i.test(m))return'Dein Browser unterstützt keine Direktverbindung.';
   if(/network|server/i.test(m))return'Keine Verbindung zum Vermittlungsserver. Bist du online?';return m;}
 /* Kennung dieses Geräts für die laufende Sitzung: Damit erkennt der Gastgeber jemanden wieder, der kurz rausgeflogen ist */
@@ -1510,7 +1558,8 @@ function guestNet(){
 /* Was die anderen im Raum über meinen Brawler wissen: Skin, Rang (rk), Level (lv) und die Bot-Stufe, die zu mir passt (al). readCard prüft dasselbe aus einer Nachricht */
 const myCard=k=>({brawler:k,skin:mySkin(k),rk:AC.rankOf(P,k),lv:AC.levelOf(P,k),al:AC.autoLevel(P,k)});
 const readCard=m=>{const k=AC.BRAWLER_KEYS.includes(m.brawler)?m.brawler:'funke';return{brawler:k,skin:AC.validSkin(k,m.skin),rk:AC.validRank(m.rk),lv:AC.validLevel(m.lv),al:clamp(m.al|0,1,AC.BOT_AUTO.max)};};
-const sayHello=net=>net.send('host',{t:'hello',n:AC.NET,tok:TOK,name:P.name,...myCard(P.sel),v:AC.VERSION});
+const myFid=()=>P.settings.fr?P.fid:undefined;   // Freundes-Kennung: Damit stehen wir danach gegenseitig in der Freundesliste
+const sayHello=net=>net.send('host',{t:'hello',n:AC.NET,tok:TOK,name:P.name,...myCard(P.sel),fi:myFid(),v:AC.VERSION});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let joining=null;   // laufender Versuch {code}. Ein anderer Bildschirm oder ein neuer Versuch bricht ihn ab
 /* link: über einen Einladungslink gekommen. Verschickt der Gastgeber gerade noch Einladungen, schläft das Spiel auf seinem Handy: dann 2 Minuten lang weiter anklopfen */
@@ -1535,13 +1584,13 @@ async function joinRoom(link){
 /* Gast: Verbindung weg (Funkloch, WLAN-Wechsel, Handy gesperrt). Ein paar Mal versuchen, wieder in denselben Raum zu kommen */
 async function reconnect(){
   if(!L||L.net.isHost||L.retry)return;const me=L;me.retry=true;const old=me.net;old.onMsg=old.onLeave=()=>{};try{old.close();}catch(e){}
-  toast('Verbindung verloren. Ich verbinde neu …',4000);
-  if(!S)$('lStatus').textContent='Verbindung weg. Ich verbinde neu …';
-  const end=performance.now()+45000;let gone=0;   // gone: Der Raum ist wirklich nicht mehr da
-  while(L===me&&gone<8&&performance.now()<end){
+  const neu=me.heir;if(!neu)toast('Verbindung verloren. Ich verbinde neu …',4000);
+  if(!S)$('lStatus').textContent=neu?neu+' öffnet den Raum neu. Einen Moment …':'Verbindung weg. Ich verbinde neu …';
+  const end=performance.now()+45000;let gone=0;if(neu)await sleep(1200);   // gone: Der Raum ist wirklich nicht mehr da
+  while(L===me&&gone<(neu?20:8)&&performance.now()<end){
     const net=guestNet();
     try{await net.join(me.code,7000);if(L!==me){net.close();return;}
-      me.net=net;me.retry=false;if(S&&S.kind==='client')S.view.lastAt=performance.now();sayHello(net);return;}
+      me.net=net;me.retry=false;me.heir='';if(S&&S.kind==='client')S.view.lastAt=performance.now();sayHello(net);return;}
     catch(e){net.close();if(/nicht gefunden/.test(e&&e.message))gone++;await sleep(1300);}
   }
   if(L===me){toast('Verbindung zum Gastgeber verloren.',3500);closeRoom();}
@@ -1563,11 +1612,146 @@ $('lLeave').onclick=()=>leaveRoom();
 $('lStart').onclick=()=>hostStart();
 function lobbyPick(k){if(!L)return;if(L.net.isHost){Object.assign(L.players[0],myCard(k));broadcastLobby();}else L.net.send('host',{t:'pick',...myCard(k)});}
 async function leaveRoom(){
-  if(!L)return;if(L.net.isHost&&!(await confirmBox('Raum schließen? Alle Spieler fliegen raus.')))return;
-  closeRoom();
+  if(!L)return;const h=heir();if(L.net.isHost&&!(await confirmBox(h?'Raum verlassen?\nAls Gastgeber macht dann '+h.name+' weiter.':L.players.length>1?'Raum schließen? Alle Spieler fliegen raus.':'Raum schließen?\nDer Code '+L.code+' gilt dann nicht mehr.')))return;
+  exitRoom();
 }
-function closeRoom(){if(!L)return;try{if(L.net.isHost)L.net.broadcast({t:'closed'});else L.net.send('host',{t:'bye'});}catch(e){}const n=L.net;L=null;roomNote(null);setTimeout(()=>n.close(),150);
+/* still: ohne den Gästen „geschlossen“ zu sagen, weil ein anderer den Raum übernimmt */
+function closeRoom(still){if(!L)return;if(!still)try{if(L.net.isHost)L.net.broadcast({t:'closed'});else L.net.send('host',{t:'bye'});}catch(e){}const n=L.net;L=null;roomNote(null);setTimeout(()=>n.close(),still?500:150);emoPanel(false);for(const id of['invite','mate','setup'])$(id).classList.remove('on');
   if(S&&S.kind!=='offline')S=null;releaseWake();$('pause').classList.remove('on');navStack.length=0;show('home',false);}
+
+/* ================= Freunde (friends.js) =================
+   Wer mit einem im Raum war, steht danach in der Freundesliste (P.fr). FR weiß, wer gerade da ist, und bringt Einladungen hin und her. Ausschalten: settings.fr */
+const OUT='Der Gastgeber hat dich aus dem Raum genommen.';
+let inv=null,invT=0,invLate=null,mate=null;   // inv = Einladung, die gerade im Fenster steht {id, n, b, s, c Code, m Modus, z Spieler, t} · invLate = wartet, bis die Runde vorbei ist · mate = wessen Karte offen ist
+const inRoom=()=>!!(L&&L.myPid&&!L.retry),training=()=>!!S&&S.view.mode==='training';
+const FR=new AC.Friends({P:()=>P,ring:invited,back:friendBack,news:friendNews,
+  me(){if(document.hidden)return null;const r=inRoom();return{s:S&&!training()?'g':r?'r':'m',...r?{c:L.code,m:L.mode,z:L.players.length,h:L.net.isHost}:{}};}});
+const friendRun=()=>FR.run(!!P.settings.fr&&!localTest,TOK);
+setInterval(()=>{if(document.hidden)return;FR.tick(screen==='friends'||isOn('invite'));if(invLate){if(performance.now()-invLate.t>AC.FRIENDS.inv*1000)invLate=null;else if(quiet())openInvited(invLate);}},1000);
+
+/* ----- Die Liste ----- */
+const agoText=t=>{const d=AC.dayOf()-AC.dayOf(new Date(t*6e4));return d<=0?'heute':d===1?'gestern':d<14?'vor '+d+' Tagen':d<60?'vor '+Math.round(d/7)+' Wochen':'vor '+Math.round(d/30)+' Monaten';};
+const hereNow=f=>!!L&&L.players.some(p=>p.fi===f.id),canJoin=a=>!!a&&!!a.c&&a.z<6&&!(L&&L.code===a.c);
+function friendSay(f){
+  const a=FR.state(f.id),s=FR.sent.get(f.id);if(hereNow(f))return'ist hier im Raum';
+  if(s&&L)return{y:'hat deine Einladung bekommen …',g:'spielt noch eine Runde, sieht es danach',n:'kann gerade nicht',x:'ist gerade nicht erreichbar'}[s.k]||'Einladung ist unterwegs …';
+  return!a?'zuletzt zusammen '+agoText(f.t):a.s==='g'?'spielt gerade':a.c?MODES[a.m].name+' · '+a.z+' von 6':a.s==='r'?'ist in einem Raum':'ist gerade da';
+}
+/* Freunde in einen Kasten schreiben. Jede Zeile bleibt bestehen, nur Text und Knopf ändern sich. Wer da ist, steht oben, aber nach den ersten zwei Sekunden rutscht niemand mehr unter dem Finger weg. room = im Fenster „Einladen“ */
+function friendList(box,room){
+  const rows=box._r=box._r||new Map(),fest=performance.now()-(box._t||0)>2000,l=P.fr.slice().sort((a,b)=>!!FR.state(b.id)-!!FR.state(a.id)||b.t-a.t);
+  for(const[id,r]of rows)if(!l.some(f=>f.id===id)){r.el.remove();rows.delete(id);}
+  const neu=l.filter(f=>!rows.has(f.id));for(const f of neu)rows.set(f.id,friendRow(room));
+  if(!fest){if(l.some((f,i)=>box.children[i]!==rows.get(f.id).el))box.append(...l.map(f=>rows.get(f.id).el));}else if(neu.length)box.prepend(...neu.map(f=>rows.get(f.id).el));
+  for(const f of l){const r=rows.get(f.id),a=FR.state(f.id),pic=f.b+f.s,join=!room&&canJoin(a),s=FR.sent.get(f.id);r.f=f;if(r.pic!==pic){r.pic=pic;portrait(r.c,f.b,.6,false,f.s);}
+    r.n.textContent=f.n;r.s.textContent=friendSay(f);r.el.classList.toggle('da',!!a||hereNow(f));r.go.hidden=!a||hereNow(f);r.go.textContent=join?'BEITRETEN':'EINLADEN';r.go.classList.toggle('blue',join);r.go.classList.toggle('green',!join);r.go.disabled=!join&&!!s&&(!s.k||s.k==='y')&&!!L||!!room&&!!L&&L.players.length>5;}
+}
+function friendRow(room){
+  const el=elm('div','frd'),b=elm('button','fb'),c=elm('canvas','pic'),t=elm('span','ft'),n=elm('b'),s=elm('small'),go=elm('button','btn sm'),r={el,c,n,s,go,f:null,pic:''};
+  c.width=c.height=112;c.setAttribute('aria-hidden','true');b.type=go.type='button';t.append(n,s);b.append(c,t);el.append(b,go);b.onclick=()=>openMate({id:r.f.id});go.onclick=()=>friendGo(r.f,room);return r;
+}
+/* Der Knopf neben einem Freund: in seinen Raum gehen oder ihn einladen. Gibt es noch keinen eigenen Raum, macht das Spiel gleich einen auf */
+async function friendGo(f,room){
+  const a=FR.state(f.id);if(!a)return;if(!room&&canJoin(a)){enterRoom(a.c);return;}
+  if(!L){if(screen!=='friends')show('friends');await createRoom();}
+  if(!L)return;if(L.players.length>5)toast('Der Raum ist voll.');else if(FR.invite(f.id)&&!isOn('invite'))toast('Die Einladung an '+f.n+' ist unterwegs.');friendNews();
+}
+/* Unter der Liste steht, was los ist, wenn man niemanden einladen kann */
+const friendHint=room=>!P.settings.fr?'Du hast ausgestellt, dass Freunde dich sehen. Deshalb siehst du sie hier auch nicht.':!P.fr.length?'Wer einmal mit dir in einem Raum war, steht beim nächsten Mal hier. Dann reicht ein Tipp zum Einladen.':
+  !FR.on&&!localTest&&performance.now()>9000?'Wer gerade da ist, lässt sich im Moment nicht abfragen.'+(room?' Schick einfach den Link.':''):room&&L&&L.players.length>5?'Der Raum ist voll.':!FR.count?'Gerade ist niemand da.'+(room?' Mit dem Link erreichst du trotzdem alle.':''):'';
+function renderFriends(auf){
+  if(auf)$('frList')._t=performance.now();const n=FR.count,h=friendHint();friendList($('frList'));document.querySelector('.fcol').classList.toggle('hat',!!P.fr.length);
+  $('frN').textContent=n?n+' online':P.fr.length?String(P.fr.length):'';$('frN').classList.toggle('da',!!n);$('frSay').textContent=h;$('frSay').hidden=!h;$('frOn').hidden=!!P.settings.fr;
+}
+$('frOn').onclick=()=>{P.settings.fr=1;save();friendRun();renderFriends(true);};
+function friendTag(){const n=FR.count;$('frTag').hidden=!n;$('frTag').textContent=n+' online';}
+/* Es hat sich etwas geändert. f = dieser Freund ist gerade gekommen: In den Menüs sagt es eine kurze Meldung, höchstens alle zehn Minuten und nicht für alle, die beim Start schon da waren */
+const came=new Map();
+function friendNews(f){
+  if(screen==='home')friendTag();if(screen==='friends')renderFriends();if(isOn('invite'))renderInvite();if(mate&&isOn('mate'))renderMate();if(!f)return;
+  const t=performance.now(),o=came.get(f.id);came.set(f.id,t);if(t<15000||o!==undefined&&t-o<6e5||S||L||mo||!['home','brawlers','modes','stats','chests','maps'].includes(screen)||document.querySelector('.modal.on'))return;
+  toast(f.n+' ist gerade online.',3500,()=>show('friends'));
+}
+/* Alle im Raum kennen sich danach */
+function meetRoom(){
+  if(!L||!L.myPid||!P.settings.fr)return;const neu=[];let neues=false;
+  for(const p of L.players){if(p.pid===L.myPid)continue;const r=AC.meet(P,{id:p.fi,n:p.name,b:p.brawler,s:p.skin});if(r)neues=true;if(r==='neu')neu.push(p.name);}
+  if(!neues)return;save();friendRun();friendNews();if(!neu.length||P.seen.fr)return;P.seen.fr=1;save();
+  const n=neu.length>1?neu.slice(0,-1).join(', ')+' und '+neu[neu.length-1]:neu[0];setTimeout(()=>{if(!S)toast(n+(neu.length>1?' stehen':' steht')+' jetzt in deiner Freundesliste. Nächstes Mal reicht ein Tipp zum Einladen.',6000);},1800);
+}
+/* Eine Runde im Raum ist vorbei: mitzählen, wer mit wem gespielt und als Team gewonnen hat */
+function roundTogether(res,me){
+  if(!L)return;const won=MODES[res.mode].teams&&AC.wonRound(res,me),l=[];for(const p of L.players){const u=p.fi&&p.pid!==L.myPid&&res.units.find(u=>u.pid===p.pid);if(u)l.push({id:p.fi,win:won&&u.team===me.team});}
+  if(l.length){AC.together(P,l);save();}
+}
+
+/* ----- Einladen ----- */
+function openInvite(){
+  if(!L||!L.myPid)return;emoPanel(false);const c=$('ivQr'),q=AC.qr(inviteLink(L.code));$('ivQrB').hidden=!q;
+  if(q){const n=q.length+8,k=Math.max(4,Math.floor(300/n)),g=c.getContext('2d');c.width=c.height=n*k;g.fillStyle='#fff';g.fillRect(0,0,n*k,n*k);g.fillStyle='#120a33';q.forEach((r,y)=>r.forEach((v,x)=>{if(v)g.fillRect((x+4)*k,(y+4)*k,k,k);}));}   // heller Rand von vier Feldern, den brauchen die Kameras
+  $('ivCode').textContent=L.code;$('ivList')._t=performance.now();renderInvite();$('invite').classList.add('on');$('ivList').scrollTop=0;FR.ask(true);
+}
+function renderInvite(){if(!L)return;const h=friendHint(true);friendList($('ivList'),true);$('ivSay').textContent=h;$('ivSay').hidden=!h;}
+$('inviteBtn').onclick=openInvite;$('ivOk').onclick=()=>$('invite').classList.remove('on');
+$('ivLink').onclick=()=>{if(L)shareOrCopy('Arena Clash','Komm in meinen Arena-Clash-Raum! Code: '+L.code+' – einfach den Link öffnen:',inviteLink(L.code));};
+/* Antwort auf eine eigene Einladung: y ist angekommen, g spielt noch, n lehnt ab, x nicht erreichbar. Im Fenster „Einladen“ steht sie neben dem Namen */
+function friendBack(f,k){if(isOn('invite')||!f.n)return;const t={g:' spielt gerade noch und sieht deine Einladung danach.',n:' kann gerade nicht.',x:' ist gerade nicht erreichbar.'}[k];if(t)toast(f.n+t,4000);}
+
+/* ----- Eingeladen werden ----- */
+/* Kann das Fenster aufgehen, ohne zu stören? Nicht mitten in einer Runde, beim Ergebnis, beim Bauen, über einem anderen Fenster oder während man schon mit anderen in einem Raum ist */
+const quiet=()=>(S?training():!['result','build'].includes(screen))&&!document.querySelector('.modal.on')&&!(L&&L.players.length>1)&&!creating;
+function invited(f,a){
+  const o={id:f.id,n:f.n,b:f.b,s:f.s,c:a.c,m:a.m,z:a.z,t:performance.now()},spielt=!!S&&!training();if(L&&L.code===o.c)return'y';
+  if(isOn('invited')&&inv.id===o.id){openInvited(o);return'y';}if(quiet()){openInvited(o);return'y';}
+  invLate=o;Audio.play('emote',1);AC.vibrate(40);toast(o.n+' lädt dich in einen Raum ein. '+(spielt?'Nach der Runde kannst du beitreten.':'Hier tippen.'),5000,spielt?null:()=>openInvited(o));return spielt?'g':'y';
+}
+function openInvited(o){
+  invLate=null;if(performance.now()-o.t>AC.FRIENDS.inv*1000){toast('Diese Einladung ist abgelaufen.');return;}
+  inv=o;invT=performance.now()/1000;if(S&&S.kind==='offline')S.paused=true;$('idTtl').textContent=o.n+' lädt dich ein!';$('idTxt').textContent=MODES[o.m].name+' · '+(o.z>1?o.z+' sind schon im Raum':'Raum '+o.c);
+  if(!isOn('invited')){Audio.play('zone',1);AC.vibrate([60,60,60]);}$('invited').classList.add('on');
+}
+const drawInvited=()=>{if(inv&&isOn('invited'))animPortrait($('idCv'),inv.b,performance.now()/1000-invT,{win:1,ring:1,skin:inv.s});};
+const invitedOff=()=>{$('invited').classList.remove('on');if(S&&S.kind==='offline')S.paused=false;const o=inv;inv=null;return o;};
+$('idGo').onclick=()=>{const o=invitedOff();if(o)enterRoom(o.c);};$('idNo').onclick=()=>{const o=invitedOff();if(o)FR.say(o.id,'n');};
+
+/* ----- Spielerkarte: auf einen Mitspieler in der Lobby oder einen Freund in der Liste tippen ----- */
+function openMate(o){mate={...o,t:menuT,f:null};renderMate();if(mate)$('mate').classList.add('on');}
+const mateOff=()=>{mate=null;$('mate').classList.remove('on');};
+function renderMate(){
+  const m=mate,p=m.pid&&L?L.players.find(x=>x.pid===m.pid):null;if(m.pid&&!p){mateOff();return;}   // hat den Raum gerade verlassen
+  const id=m.id=p?p.fi:m.id,f=id&&P.fr.find(x=>x.id===id);if(f)m.f={...f};const o=f||m.f,a=f&&!p?FR.state(id):null,host=!!p&&L.net.isHost,M=L&&MODES[L.mode],join=canJoin(a);
+  m.n=p?p.name:o.n;m.b=p?p.brawler:o.b;m.s=p?AC.validSkin(p.brawler,p.skin):o.s;$('maName').textContent=m.n;
+  $('maSub').replaceChildren(BR[m.b].name,...p?[...L.eq?[]:[lvCv(AC.validLevel(p.lv),26)],...AC.validRank(p.rk)?[rankCv(AC.validRank(p.rk),30),AC.RANKS[AC.validRank(p.rk)].name]:[]]:[]);
+  $('maTxt').textContent=!id?'':!f?m.n+' steht nicht in deiner Freundesliste.':(f.r?plural(f.r,'Runde','Runden')+' zusammen gespielt'+(f.w?', '+f.w+' davon als Team gewonnen':'')+'.':'Ihr habt noch keine Runde zusammen gespielt.')+(p?'':a?a.s==='g'?' Spielt gerade.':a.c?' Ist gerade im Raum: '+MODES[a.m].name+', '+a.z+' von 6.':' Ist gerade da.':' Zuletzt zusammen '+agoText(f.t)+'.');
+  $('maGo').hidden=!a;$('maGo').textContent=join?'BEITRETEN':'EINLADEN';$('maTeam').hidden=!(host&&M.teams&&!M.coop);$('maOut').hidden=!host;$('maFr').hidden=!id||!P.settings.fr&&!f;$('maFr').textContent=f?'AUS DER LISTE NEHMEN':'IN DIE FREUNDESLISTE';
+}
+$('maOk').onclick=mateOff;$('maGo').onclick=()=>{const f=mate&&P.fr.find(x=>x.id===mate.id);mateOff();if(f)friendGo(f);};
+$('maTeam').onclick=()=>{const p=mate&&L&&L.players.find(x=>x.pid===mate.pid);if(!p)return;const o=1-p.team;if(L.players.filter(x=>x.team===o).length<3){p.team=o;mateOff();broadcastLobby();}else toast('Das andere Team ist voll.');};
+/* Aus der Liste nehmen: Er sieht dann nicht mehr, ob man da ist, und kommt auch nicht von selbst zurück in die Liste. Mit demselben Knopf geht es rückgängig */
+$('maFr').onclick=()=>{const m=mate;if(!m||!m.id)return;if(P.fr.some(f=>f.id===m.id))AC.unfriend(P,m.id);else{AC.refriend(P,m.id);if(m.f)P.fr=AC.cleanFriends([m.f,...P.fr],P.fid);else AC.meet(P,{id:m.id,n:m.n,b:m.b,s:m.s});}save();friendRun();friendNews();renderMate();FR.ask(true);};
+$('maOut').onclick=async()=>{
+  const pid=mate&&mate.pid,p=L&&L.players.find(x=>x.pid===pid);if(!p)return;mateOff();
+  if(!(await confirmBox(p.name+' aus dem Raum nehmen?\nDieser Raum bleibt dann für '+p.name+' zu.'))||!L||!L.players.includes(p))return;
+  L.ban.add(p.tok);if(p.fi)L.ban.add(p.fi);L.net.send(pid,{t:'closed',msg:OUT});hostLeave(pid);setTimeout(()=>L&&L.net.kick(pid),300);
+};
+
+/* ----- Der Gastgeber geht, der Raum bleibt -----
+   Sind noch Freunde darin, übernimmt einer den Raum: Er öffnet ihn mit demselben Code neu, mit allen Einstellungen und Siegen. Die anderen verbinden sich von selbst dorthin.
+   Fassungen vor 5.2 verstehen die Nachricht nicht. Sie merken nur, dass die Leitung weg ist, und finden den Raum danach trotzdem wieder */
+const heir=()=>L&&L.net.isHost?L.players.find(p=>p.erbt&&p.pid!=='host'):undefined;
+function exitRoom(){
+  const h=heir();if(!h){closeRoom();return;}
+  const tally={},seat=seatMap();for(const[k,v]of Object.entries(L.tally))tally[k==='t'+h.tok?'host':k==='host'?'t'+TOK:k]=v;
+  for(const p of L.players)if(p.pid!=='host')L.net.send(p.pid,p===h?{t:'heir',r:{code:L.code,mode:L.mode,mix:L.mix,rule:L.rule,map:L.map,fill:L.fill,eq:L.eq,tally,seat,ban:[...L.ban]}}:{t:'heir',w:h.name});
+  closeRoom(true);
+}
+function heirNow(m){
+  if(!L||L.net.isHost||L.retry)return;const old=(L.players.find(p=>p.host)||{}).name||'Der Gastgeber';
+  if(S&&S.kind==='client'){$('pause').classList.remove('on');$('settings').classList.remove('on');if(S.result)showResult(S.result);else{S=null;navStack.length=0;navStack.push('home');show('lobby',false);}}   // mitten in der Runde: Sie ist vorbei. Stand das Ergebnis schon fest, zählt es noch
+  if(!m.r||typeof m.r!=='object'){L.heir=cleanName(m.w);toast(old+' ist gegangen. '+L.heir+' macht als Gastgeber weiter.',4000);reconnect();return;}
+  const r=m.r,n=L.net;if(r.code!==L.code||!MODES[r.mode]){reconnect();return;}n.onMsg=n.onLeave=()=>{};L=null;setTimeout(()=>n.close(),100);
+  navStack.length=0;navStack.push('home');show('friends',false);toast(old+' ist gegangen. Du machst als Gastgeber weiter.',4000);createRoom({...r,heir:1});
+}
 
 /* ----- Host ----- */
 const OLD_VER='Ihr habt verschiedene Spielversionen. Schließt beide das Spiel und öffnet es neu.';
@@ -1605,15 +1789,17 @@ function hostMsg(pid,m){
         if(m.n>AC.NET)hostCatchUp();else if(alt&&!L.asked){L.asked=1;L.old={n:cleanName(m.name),v};if(S)toast(L.old.n+' hat noch eine alte Version und kann nicht beitreten.',5000);else oldFriend();}
         return;}
       const tok=String(m.tok||'').slice(0,24),old=tok&&L.players.find(x=>x.tok===tok);
+      const fi=AC.isFriendId(m.fi)?m.fi:undefined;if(tok&&L.ban.has(tok)||fi&&L.ban.has(fi)){L.net.send(pid,{t:'closed',msg:OUT});setTimeout(()=>L&&L.net.kick(pid),300);return;}
       if(old){hostLeave(old.pid,true);L.net.kick(old.pid);}   // dasselbe Gerät mit neuer Verbindung: die alte, hängende wegräumen
       if(L.players.length>=6){no('Der Raum ist voll.');return;}
-      const q={pid,tok,name:cleanName(m.name),...readCard(m),team:autoTeam()},won=tok&&L.tally['t'+tok];if(won)Object.assign(q,won);L.players.push(q);
+      const st=L.seat['t'+tok],q={pid,tok,name:cleanName(m.name),...readCard(m),fi,erbt:AC.Update.newer(m.v,'5.1.99'),team:st!==undefined&&L.players.filter(x=>x.team===st).length<3?st:autoTeam()},won=tok&&L.tally['t'+tok];if(won)Object.assign(q,won);L.players.push(q);
       const back=!!(S&&S.kind==='host'&&tok&&S.view.units.some(u=>u.tok===tok));
       toast(q.name+(back||old?' ist wieder da':' ist beigetreten'));
       if(S&&S.kind==='host'&&!S.view.over)seatGuest(q);
-      broadcastLobby();return;}
-    case 'pick':if(p&&!S){Object.assign(p,readCard(m));broadcastLobby();}return;
+      broadcastLobby();meetRoom();return;}
+    case 'pick':if(p&&!S){Object.assign(p,readCard(m));broadcastLobby();meetRoom();}return;
     case 'team':if(p&&!S&&MODES[L.mode].teams&&!MODES[L.mode].coop){const o=1-p.team;if(L.players.filter(x=>x.team===o).length<3){p.team=o;broadcastLobby();}}return;
+    case 'le':if(p&&!S)lobbySay(pid,m.i|0);return;
     case 'at':if(p){p.at=m.a==='b'||m.a==='r'?m.a:'';broadcastLobby();}return;
     case 'p':L.net.fast(pid,{t:'P',c:m.c});return;
     case 'bye':hostLeave(pid);return;
@@ -1625,7 +1811,7 @@ function hostMsg(pid,m){
   else if(m.t==='e')w.emote(u,m.i|0);
 }
 function hostLeave(pid,silent){
-  if(!L)return;const p=L.players.find(x=>x.pid===pid);if(!p)return;
+  if(!L)return;const p=L.players.find(x=>x.pid===pid);if(!p)return;L.seat['t'+p.tok]=p.team;   // kommt er wieder, dann in sein Team
   L.players=L.players.filter(x=>x!==p);if(!silent)toast(p.name+' hat den Raum verlassen');
   if(S&&S.kind==='host'&&S.uOf[pid]){const u=S.uOf[pid];delete S.uOf[pid];
     u.isBot=true;u.remote=u.away=false;u.tok=p.tok;u.name=p.name+' (Bot)';u.ai.tgt=u.ai.goal=null;u.ai.think=0;tellWho(u);}
@@ -1684,10 +1870,11 @@ function bgRun(on){
 }
 let hidAt=0;
 document.addEventListener('visibilitychange',()=>{const hid=document.hidden,now=Date.now();if(S&&S.kind==='host')S.me.away=hid;bgRun(!!(S&&S.kind==='host'&&hid));
+  if(hid)FR.bye();else{if(FR.wire)FR.wire.wake(hidAt?now-hidAt:0);FR.ask(true);}   // Freunde sehen, wer gerade wirklich da ist
   if(hid){hidAt=now;hostNote();if(L&&!L.net.isHost&&L.myPid)roomNote({code:L.code,t:now});}
   else if(mo&&mo.role==='send'&&mo.net)mo.net.wake(hidAt?now-hidAt:0);
   else if(L){L.net.wake(hidAt?now-hidAt:0);if(!S)requestWake();}});   // nach dem Verschicken der Einladung wieder da: beim Vermittlungsserver neu melden, Bildschirm anlassen
-addEventListener('online',()=>{if(L)L.net.wake(0);});
+addEventListener('online',()=>{if(L)L.net.wake(0);if(FR.wire)FR.wire.wake(0);});addEventListener('pagehide',()=>FR.bye());
 
 /* ================= Spielstand umziehen =================
    Neues Handy, oder vom Browser in die App: Das Gerät mit dem Spielstand zeigt einen Code, das andere holt ihn damit ab (Direktverbindung wie bei einem Raum).
@@ -1799,7 +1986,7 @@ async function moTell(m){
 }
 /* Mit einem Link gekommen (arenaclash://raum/0ABCD), auch mitten in einer Runde */
 function moHere(code){
-  if(mo&&mo.code===code)return;if(L)closeRoom();document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
+  if(mo&&mo.code===code)return;if(L)exitRoom();document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
   navStack.length=0;show('home',false);moOpen('recv');moGet(code,true);
 }
 $('setMove').onclick=()=>{$('settings').classList.remove('on');moOpen();};$('moSend').onclick=()=>{Audio.play('click');moSend();};$('moRecv').onclick=()=>{Audio.play('click');moOpen('recv');};$('moYes').onclick=moTake;
@@ -1817,11 +2004,13 @@ function clientMsg(_,m){
       L.code=m.code;L.mode=m.mode;L.players=m.players;L.myPid=m.you;L.lvl=m.lvl;L.th=AC.THEME_KEYS.includes(m.th)?m.th:'';L.sp=m.sp===0?0:1;L.fill=m.fill===0?0:1;L.eq=m.eq?1:0;L.mix=m.mx?1:0;L.rule=okRule(m.rl);L.map=okMap(m.mp);L.run=!!m.run;roomNote({code:L.code,t:Date.now()});
       if(S&&S.kind==='client'&&!m.run&&!S.endAt){S=null;$('pause').classList.remove('on');$('settings').classList.remove('on');toast('Diese Runde ist vorbei.',3000);navStack.length=0;navStack.push('home');show('lobby',false);}
       if(screen==='friends'){navStack.length=0;navStack.push('home');show('lobby',false);requestWake();if(offerApp){offerApp=0;const c=L.code;toast('Hast du die App? Hier tippen und dort mitspielen.',9000,()=>openApp(c));}}
-      if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();
+      if(screen==='lobby')renderLobby();if(screen==='result')renderRoomScore();meetRoom();
       return;
     case 'reject':{const n=L.net,c=L.code;roomNote(null);L=null;releaseWake();setTimeout(()=>n.close(),200);if(S&&S.kind==='client'){S=null;navStack.length=0;show('home',false);}
       if(m.n&&m.n!==AC.NET)otherVersion(m.n,c);else{toast(m.msg,4000);$('fStatus').textContent=m.msg;}return;}
-    case 'closed':toast('Der Gastgeber hat den Raum geschlossen.',3500);closeRoom();return;
+    case 'closed':toast(m.msg?String(m.msg).slice(0,90):'Der Gastgeber hat den Raum geschlossen.',m.msg?5000:3500);closeRoom();return;
+    case 'heir':heirNow(m);return;
+    case 'le':if(m.p!==L.myPid&&!S)lobbySay(m.p,m.i|0);return;
     case 'P':if(S&&S.kind==='client'){const a=S.pings=S.pings||[];a.push(performance.now()-m.c);if(a.length>9)a.shift();S.rtt=a.slice().sort((x,y)=>x-y)[a.length>>1];S.view.rtt=S.rtt;}return;
     case 'who':if(S&&S.kind==='client'){const u=S.view.unitById(m.id);if(u&&u!==S.me){u.name=String(m.name);u.isBot=!!m.isBot;u.rk=AC.validRank(m.rk);}}return;
     case 'start':clientStart(m);return;
@@ -1839,7 +2028,7 @@ function withWhom(v,me){
 function clientStart(m){
   if(S&&S.kind==='client'&&S.result)showResult(S.result);   // der Gastgeber startet schon neu, bevor hier das Ergebnis zu sehen war: Münzen und Punkte trotzdem gutschreiben
   const v=new AC.ClientView(m),me=v.me;
-  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet'])$(id).classList.remove('on');clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
+  for(const id of['settings','pause','rankUp','rankNew','tasks','gift','setup','open','hero','moved','move','event','rules','mapWin','mapGet','bdSet','invite','invited','mate'])$(id).classList.remove('on');emoPanel(false);clearTimeout(rankT);rankNews=rankThen=ruFig=op=heroNow=heroThen=null;
   const send=(t,n,a,x,y)=>L.net.send('host',{t,n,a,x:Math.round(x),y:Math.round(y),px:Math.round(me.x),py:Math.round(me.y),d:v.delay});
   beginGame(v,me,'client',{q:0,map:okMap({c:m.mc,n:m.mn}),
     fire(a,x,y){const carry=v.ballCarrierId()===me.id;if(!me.alive||v.busy(me)||(!carry&&me.ammo<1))return;
@@ -1899,7 +2088,7 @@ function perfWatch(ft){
 }
 function loop(t){
   const ft=Math.max(0,(t-last)/1000),dt=Math.min(.05,ft);last=frameT=t;clock+=dt;perfWatch(ft);
-  if(S){stepGame(dt);if(S)drawGame(clock);if(S&&isOn('done'))animPortrait($('doneCv'),S.me.type,clock,{win:1,skin:S.me.skin});}
+  if(S){stepGame(dt);if(S)drawGame(clock);if(S&&isOn('done'))animPortrait($('doneCv'),S.me.type,clock,{win:1,skin:S.me.skin});drawInvited();}
   else{if(renderer.gl)renderer.gl.cv.style.display='none';const g=renderer.g;g.setTransform(1,0,0,1,0,0);g.fillStyle='#120a33';g.fillRect(0,0,cv.width,cv.height);drawShowcase(Math.min(.25,ft));}
   newYearTick(dt);requestAnimationFrame(loop);
 }
@@ -1917,7 +2106,6 @@ async function shareOrCopy(title,text,url){
   if(navigator.share){try{await navigator.share({title,text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
   if(await copyText(text+' '+url))toast('Link kopiert! Schick ihn deinen Freunden (z. B. per WhatsApp).',3500);else toast(url,7000);
 }
-$('inviteBtn').onclick=()=>{if(L)shareOrCopy('Arena Clash','Komm in meinen Arena-Clash-Raum! Code: '+L.code+' – einfach den Link öffnen:',inviteLink(L.code));};
 const shareGame=()=>shareOrCopy('Arena Clash','Spiel mit mir Arena Clash! Kostenlos im Browser oder als App auf dem Handy:',APP_URL);
 $('shareBtn').onclick=shareGame;$('setShare').onclick=shareGame;
 // App installieren: Android/PC über die Browser-Abfrage, iPhone mit kurzer Anleitung
@@ -1969,7 +2157,7 @@ document.fonts&&document.fonts.ready.then(()=>{if(screen==='home')renderHome();}
 /* Einladung annehmen, auch mitten in einer Runde gegen Bots (die App läuft oft schon, wenn man auf einen Link tippt) */
 function enterRoom(code){
   if(code[0]==='0'){moHere(code);return;}   // Spielstand holen
-  if(L&&L.code===code)return;if(L)closeRoom();
+  if(L&&L.code===code)return;if(L)exitRoom();
   document.querySelectorAll('.modal.on').forEach(e=>e.classList.remove('on'));if(S){S=null;releaseWake();}
   navStack.length=0;navStack.push('home');show('friends',false);$('joinCode').value=code;$('fStatus').textContent='Verbinde mit Raum '+code+' …';setTimeout(()=>{if(!L)joinRoom(true);},400);
 }
@@ -1991,12 +2179,13 @@ function openApp(code){closeRoom();setTimeout(()=>window.open('intent://raum/'+c
 if(/[?&]app=fehlt/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}
   confirmBox('Auf diesem Handy fehlt die App noch, oder sie ist zu alt. Willst du sie jetzt laden?\nInstallier sie und starte sie einmal. Danach machst du hier weiter: Einstellungen, SPIELSTAND UMZIEHEN.',false,true).then(y=>{if(y)location.href=APK_URL;});}
 if(window.Capacitor){window.acBack=goBack;acLink();}
+friendRun();
 {const l=AC.claimBrawlers(P);if(l.length){heroQ.push(...l);save();}}   // wer die Bedingung schon vor diesem Start erfüllt hat, zum Beispiel nach dem Update
 setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);
 requestAnimationFrame(loop);
 
 /* Test-Zugriff */
-window.__ac={renderer,gfx,openSettings,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
+window.__ac={renderer,gfx,openSettings,FR,get bd(){return bd;},get S(){return S;},get L(){return L;},get P(){return P;},get cam(){return cam;},get ui(){return ui;},startOffline,startTraining,show,set lvl(l){testLvl=l;},portrait:animPortrait,get demo(){return demo;},demoStep(n){for(let i=0;i<n&&demo;i++)demoTick(1/60);},
   step(n,dt=1/60){for(let i=0;i<n&&S;i++){stepGame(dt);}if(S)drawGame(clock);},
   setP(o){Object.assign(P,o);save();}};
 })();

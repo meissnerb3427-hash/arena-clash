@@ -1,0 +1,126 @@
+// Freunde: Wer zusammen in einem Raum war, steht danach in der Liste, sieht, wer da ist, und lädt mit einem Tipp ein. Dazu die Lobby mit den Figuren, Sprechblasen, die Karte eines Mitspielers,
+// Rauswerfen und die Raumübergabe, wenn der Gastgeber geht. Echte WebRTC-Verbindungen zwischen getrennten Browsern, nur der Vermittler von PeerJS ist nachgebaut.
+// Aufruf: npm run freunde
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright'); const start = require('./serve.cjs');
+import { peers, aus, wire, direkt, ARGS } from './vermittler.mjs';
+const PORT = 9600 + Math.floor(Math.random() * 50), URL0 = `http://localhost:${PORT}/index.html?season=none`;
+const srv = await start(PORT), browser = await chromium.launch({ args: ARGS });
+let fail = 0; const t0 = Date.now(), ok = (c, m, x) => { console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : ' → ' + JSON.stringify(x)) + ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`); if (!c) fail++; return c; };
+const errs = [];
+const PROFIL = { ur: 1, mode: 'bounty', seen: { ur: 1, tut: 1, skins: 1, stats: 1 }, st: {}, own: { flora: 1, volt: 1, mira: 1, rex: 1 }, settings: { sound: 0, music: 0 } };
+async function page(name, o = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 760, height: 430 }, ...o.ctx }); await wire(ctx); await direkt(ctx);
+  await ctx.addInitScript(P => { if (!localStorage.getItem('arenaclash2_profile')) localStorage.setItem('arenaclash2_profile', JSON.stringify(P)); }, { ...PROFIL, name, sel: o.b || 'funke', ...o.P });
+  const p = await ctx.newPage(); p._n = name;
+  p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load|WebSocket/.test(m.text())) errs.push(name + ': ' + m.text()); });
+  await p.goto(URL0); await p.waitForFunction(() => window.__ac);
+  return p;
+}
+const wait = (p, f, a, ms = 12000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+const create = async p => { await p.click('#toFriends'); await p.fill('#fName', p._n); await p.click('#createRoom'); await wait(p, () => window.__ac.L && window.__ac.L.code); return p.innerText('#lCode'); };
+const join = async (p, code) => { await p.click('#toFriends'); await p.fill('#fName', p._n); await p.fill('#joinCode', code); await p.click('#joinRoom'); };
+const names = p => p.evaluate(() => __ac.L ? __ac.L.players.map(x => x.name).sort().join() : ''), scr = p => p.evaluate(() => (document.querySelector('.scr.on') || {}).id || (__ac.S ? 'Runde' : ''));
+const inRoom = (p, n, ms) => wait(p, n => window.__ac.L && window.__ac.L.myPid && !window.__ac.L.retry && window.__ac.L.players.length === n && document.querySelector('.scr.on') && document.querySelector('.scr.on').id === 'lobby', n, ms);
+const list = p => p.evaluate(() => __ac.P.fr.map(f => f.n + ':' + f.b).sort().join()), row = (p, n, box = '#frList') => p.locator(box + ' .frd', { hasText: n }), text = (p, n, box) => row(p, n, box).locator('small').innerText();
+const says = (p, t, ms) => wait(p, t => [...document.querySelectorAll('#toast')].some(e => e.textContent.includes(t)), t, ms), frage = async p => { await p.waitForSelector('#confirm.on'); const t = await p.innerText('#confirm'); return t; };
+const yes = p => p.click('#cYes');
+
+/* ---------- Anna, Ben und Cem ---------- */
+async function clique() {
+  const [A, B, C] = await Promise.all([page('Anna', { b: 'mira' }), page('Ben', { b: 'rex' }), page('Cem', { b: 'flora' })]);
+  ok(await A.evaluate(() => { __ac.show('friends'); const t = document.getElementById('frSay').textContent; __ac.show('home', false); return /Raum war/.test(t) && !__ac.FR.wire; }), 'Ohne Freunde: Die Seite erklärt, wie jemand in die Liste kommt, und das Spiel meldet sich nirgends an');
+  const code = await create(A); await join(B, code); await inRoom(B, 2); await join(C, code);   // Ben ist zuerst da: Er übernimmt später den Raum
+  ok((await Promise.all([A, B, C].map(p => inRoom(p, 3)))).every(Boolean), 'Drei Geräte in einem Raum');
+  ok(await wait(A, () => window.__ac.P.fr.length === 2) && await list(A) === 'Ben:rex,Cem:flora' && await wait(B, () => window.__ac.P.fr.length === 2) && await list(B) === 'Anna:mira,Cem:flora' && await wait(C, () => window.__ac.P.fr.length === 2), 'Danach stehen alle bei allen in der Freundesliste', [await list(A), await list(B)]);
+  ok(!(await B.evaluate(() => JSON.stringify(__ac.L.players).match(/tok|erbt/))), 'Geheimes bleibt beim Gastgeber'); ok(await says(A, 'Freundesliste'), 'Beim ersten Mal erklärt es eine Meldung');
+  // Die Bühne
+  const st = await B.evaluate(() => [...document.querySelectorAll('#plist .pl')].map(e => e.className.replace('pl', '').trim() + '|' + e.querySelector('.n').textContent.replace(/\d+$/, '') + '|' + e.querySelector('.s').textContent));
+  ok(st.length === 6 && st.filter(s => /^(t1 )?me\|Ben\|Rostbert$/.test(s)).length === 1 && st.filter(s => /^(t1)?\|(Anna\|Hexlinde|Cem\|Florabell)$/.test(s)).length === 2 && st.filter(s => /empty.*Freier Platz/.test(s)).length === 3, 'Bühne: sechs Plätze, jede Figur mit Name und Brawler', st);
+  const ink = p => p.evaluate(() => [...document.querySelectorAll('#plist .pl:not(.empty) .lf')].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { n++; h = (h * 31 + d[i - 1] + d[i - 2] * 7 + i) % 1e9; } return { n, h }; }));
+  await B.waitForTimeout(300); const i1 = await ink(B); await B.waitForTimeout(500); const i2 = await ink(B); ok(i1.length === 3 && i1.every(v => v.n > 3000) && i2.every((v, i) => v.h !== i1[i].h), 'Alle drei Figuren sind gezeichnet und bewegen sich', [i1, i2]);
+  // Sprechblasen: Knopf, Taste, bei allen zu sehen, nicht als Dauerfeuer
+  const bub = p => p.evaluate(() => [...document.querySelectorAll('#plist .pl')].filter(e => !e.querySelector('.lb').hidden).map(e => e.querySelector('.n').textContent.replace(/\d+$/, '')).join());
+  await B.click('#lEmo'); ok(await B.evaluate(() => { const p = document.getElementById('emoPanel'), r = p.getBoundingClientRect(); return p.classList.contains('on') && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), 'Der Knopf mit der Sprechblase öffnet die Tafel'); await B.click('#emoPanel button:nth-child(2)');
+  ok((await Promise.all([A, B, C].map(p => wait(p, () => [...document.querySelectorAll('#plist .pl')].some(e => !e.querySelector('.lb').hidden && /Ben/.test(e.textContent)))))).every(Boolean) && await bub(A) === 'Ben', 'Bens Sprechblase steht bei allen dreien über Ben', [await bub(A), await bub(B), await bub(C)]);
+  await A.evaluate(() => { window.__e = 0; const o = AC.Audio.play; AC.Audio.play = function (n) { if (n === 'emote') window.__e++; return o.apply(this, arguments); }; }); for (let i = 0; i < 12; i++) await C.keyboard.press('Digit' + (1 + i % 8)); await A.waitForTimeout(900);
+  ok(await A.evaluate(() => window.__e) === 1, 'Zwölfmal schnell gedrückt: nur eine Sprechblase', await A.evaluate(() => window.__e)); await A.waitForTimeout(2300); ok(await bub(A) === '', 'Nach zwei Sekunden ist sie wieder weg');
+  // Karte eines Mitspielers
+  await C.locator('#plist .pl', { hasText: 'Ben' }).click(); await C.waitForSelector('#mate.on'); let t = await C.innerText('#mate'); ok(/Ben/.test(t) && /Rostbert/.test(t) && /noch keine Runde/.test(t) && !/RAUSWERFEN|ANDERE TEAM/.test(t), 'Gast tippt auf Ben: Karte ohne Knöpfe des Gastgebers', t); await C.keyboard.press('Escape'); ok(!(await C.locator('#mate.on').count()) && await scr(C) === 'lobby', 'Escape schließt nur die Karte');
+  await A.locator('#plist .pl', { hasText: 'Ben' }).click(); const t1 = await A.evaluate(() => __ac.L.players.find(p => p.name === 'Ben').team); await A.click('#maTeam'); ok(await A.evaluate(() => __ac.L.players.find(p => p.name === 'Ben').team) === 1 - t1 && await wait(B, t => window.__ac.L.players.find(p => p.name === 'Ben').team === t, 1 - t1), 'Gastgeberin schickt Ben ins andere Team');
+  await A.locator('#plist .pl.empty').first().click(); await A.waitForSelector('#invite.on'); ok(await A.evaluate(c => document.getElementById('ivCode').textContent === c, code), 'Tippen auf einen freien Platz öffnet „Freunde einladen“');
+  // QR-Code: das Bild zeigt genau AC.qr mit dem Link zu diesem Raum
+  ok(await A.evaluate(c => { const cv = document.getElementById('ivQr'), g = cv.getContext('2d'), m = ['https://meissnerb3427-hash.github.io/arena-clash/', location.origin + location.pathname, location.origin + '/'].map(u => AC.qr(u + '?raum=' + c)).find(m => m && cv.width % (m.length + 8) === 0 && m.every((r, y) => r.every((v, x) => { const k = cv.width / (m.length + 8), d = g.getImageData((x + 4.5) * k | 0, (y + 4.5) * k | 0, 1, 1).data; return d[0] < 90 === !!v; }))); return !!m && g.getImageData(3, 3, 1, 1).data[0] === 255; }, code), 'QR-Code mit dem Link zu diesem Raum, mit hellem Rand');
+  await A.keyboard.press('Escape');
+  // Eine Runde zusammen, Ergebnis zählt in der Liste
+  await A.evaluate(() => { const L = __ac.L; L.players.forEach(p => p.team = p.name === 'Cem' ? 1 : 0); __ac.lvl = 1; }); await A.click('#lStart'); await wait(B, () => window.__ac.S && window.__ac.S.kind === 'client' && window.__ac.S.view.snapN > 5);
+  await A.evaluate(() => { const w = __ac.S.view; w.score[0] = 100; w.timeLeft = .05; }); ok((await Promise.all([A, B, C].map(p => wait(p, () => document.getElementById('result').classList.contains('on'), null, 20000)))).every(Boolean), 'Eine Runde zusammen gespielt');
+  const n = await A.evaluate(() => __ac.P.fr.map(f => f.n + f.r + f.w).sort().join()); ok(n === 'Ben11,Cem10', 'Anna: mit Ben im Team gewonnen, gegen Cem nur gespielt', n); ok(await C.evaluate(() => __ac.P.fr.map(f => f.r + '' + f.w).join()) === '10,10', 'Cem hat verloren: zwei Runden, kein Sieg');
+  await Promise.all([A, B, C].map(p => p.click('#rNext'))); ok((await Promise.all([A, B, C].map(p => inRoom(p, 3)))).every(Boolean) && /Anna \(du\), .*1 Sieg in diesem Raum/.test(await A.locator('#plist .pl.me').getAttribute('aria-label')), 'Danach stehen alle wieder auf der Bühne, die Siege daneben', await A.locator('#plist .pl.me').getAttribute('aria-label'));
+  return { A, B, C, code };
+}
+console.log('--- Raum, Bühne, Sprechblasen'); const { A, B, C, code } = await clique().catch(e => { ok(false, 'Abbruch: ' + e.message.split('\n')[0]); return {}; });
+if (process.env.NUR === '1' || !A) { await ende(); }
+
+async function uebergabe() {
+  console.log('--- Der Gastgeber geht');
+  await A.evaluate(() => { __ac.L.mode = 'zone'; __ac.L.fill = 0; }); const vorher = await A.evaluate(() => __ac.L.players.map(p => p.name + p.team + (p.w | 0)).sort().join()), z = await A.evaluate(() => __ac.L.tally);
+  await A.click('#lLeave'); const t = await frage(A); ok(/Ben|Cem/.test(t) && /Gastgeber/.test(t), 'Anna geht: Die Frage sagt, wer weitermacht', t); await yes(A); ok(await scr(A) !== 'lobby' && await A.evaluate(() => !__ac.L), 'Anna ist draußen');
+  ok(await inRoom(B, 2, 20000) && await inRoom(C, 2, 20000), 'Ben und Cem sind nach kurzer Zeit wieder zusammen', [await scr(B), await scr(C), await names(B), await names(C)]);
+  const h = await B.evaluate(() => ({ host: __ac.L.net.isHost, code: __ac.L.code, mode: __ac.L.mode, fill: __ac.L.fill, pl: __ac.L.players.map(p => p.name + p.team + (p.w | 0)).sort().join() })), h2 = await C.evaluate(() => ({ host: __ac.L.net.isHost, code: __ac.L.code, mode: __ac.L.mode, pl: __ac.L.players.map(p => p.name + p.team + (p.w | 0)).sort().join() }));
+  ok(h.host && !h2.host && h.code === code && h2.code === code && h.mode === 'zone' && h2.mode === 'zone' && h.fill === 0, 'Derselbe Code, Ben ist Gastgeber, alle Einstellungen sind geblieben', [h, h2]); ok(h.pl === vorher.split(',').filter(s => !/Anna/.test(s)).join() && h2.pl === h.pl, 'Teams und Siege auch', [vorher, h.pl, h2.pl, z]);
+  // Anna sieht beide online, kommt mit einem Tipp zurück und bekommt ihren Sieg wieder
+  await A.evaluate(() => __ac.show('friends', false)); ok(await wait(A, () => window.__ac.FR.count === 2, null, 15000), 'Anna sieht in der Liste: Beide sind da', await A.innerText('#frList')); ok(await wait(A, () => [...document.querySelectorAll('#frList .frd')].some(e => /Ben/.test(e.textContent) && /Zonenkampf · 2 von 6/.test(e.textContent) && /BEITRETEN/.test(e.textContent)), null, 14000), 'Bei Ben steht sein Raum, der Knopf heißt BEITRETEN', await A.innerText('#frList'));
+  ok(/ist in einem Raum/.test(await text(A, 'Cem')) && await row(A, 'Cem').locator('.btn').innerText() === 'EINLADEN', 'Cem ist nur Gast: Sein Raum bleibt geheim', await text(A, 'Cem')); await row(A, 'Ben').locator('.btn').click();
+  ok(await inRoom(A, 3) && await B.evaluate(() => __ac.L.players.find(p => p.name === 'Anna').w) === 1 && !(await A.evaluate(() => __ac.L.net.isHost)), 'Ein Tipp, und Anna ist als Gast zurück, mit ihrem Sieg', await B.evaluate(() => __ac.L.tally));
+  // Mitten in der Runde
+  await B.evaluate(() => { __ac.L.fill = 1; }); await B.click('#lStart'); await Promise.all([A, C].map(p => wait(p, () => window.__ac.S && window.__ac.S.kind === 'client' && window.__ac.S.view.snapN > 5))); await B.click('#pauseBtn'); await B.click('#quit'); const t2 = await frage(B); ok(/weiter/.test(t2), 'Ben gibt mitten in der Runde auf', t2); await yes(B);
+  ok(await inRoom(A, 2, 20000) && await inRoom(C, 2, 20000), 'Anna und Cem stehen danach wieder zusammen in der Lobby', [await scr(A), await scr(C)]); ok(await A.evaluate(c => __ac.L.code === c, code) && (await A.evaluate(() => __ac.L.net.isHost)) !== (await C.evaluate(() => __ac.L.net.isHost)), 'Mit demselben Code und genau einem Gastgeber');
+}
+
+async function einladen() {
+  console.log('--- Einladen');
+  const H = await A.evaluate(() => __ac.L.net.isHost) ? A : C, G = H === A ? C : A;   // H ist jetzt Gastgeber
+  await B.evaluate(() => __ac.show('home', false)); ok(await wait(B, () => !document.getElementById('frTag').hidden && document.getElementById('frTag').textContent === '2 online', null, 15000), 'Startbildschirm: „2 online“ am Knopf MIT FREUNDEN', await B.innerText('#toFriends'));
+  await H.click('#inviteBtn'); await wait(H, () => window.__ac.FR.count === 2, null, 15000); ok(/hier im Raum/.test(await text(H, G._n, '#ivList')) && !(await row(H, G._n, '#ivList').locator('.btn').isVisible()), 'Wer schon im Raum ist, hat keinen Knopf'); await row(H, 'Ben', '#ivList').locator('.btn').click();
+  ok(await wait(B, () => document.getElementById('invited').classList.contains('on')), 'Ein Tipp auf EINLADEN: Bei Ben geht das Fenster auf'); const t = await B.innerText('#invited'); ok(t.includes(H._n + ' lädt dich ein!') && /Zonenkampf · 2 sind schon im Raum/.test(t), 'Darin steht, wer einlädt und was gespielt wird', t); ok(await wait(H, () => /hat deine Einladung bekommen/.test(document.getElementById('ivList').textContent)), 'Der Gastgeber sieht: Sie ist angekommen');
+  await B.click('#idNo'); ok(await wait(H, () => /kann gerade nicht/.test(document.getElementById('ivList').textContent)), 'SPÄTER: Der Gastgeber sieht „kann gerade nicht“', await text(H, 'Ben', '#ivList')); ok(await row(H, 'Ben', '#ivList').locator('.btn').isEnabled(), 'Er darf noch einmal fragen');
+  // Mitten in einer Runde: kein Fenster, danach schon
+  await B.evaluate(() => { __ac.startOffline({ mode: 'bounty' }); }); await H.waitForTimeout(4200); await row(H, 'Ben', '#ivList').locator('.btn').click(); ok(await says(B, 'Nach der Runde kannst du beitreten') && !(await B.locator('#invited.on').count()), 'Ben spielt gerade: nur eine kurze Meldung, nichts verdeckt das Spiel'); ok(await wait(H, () => /spielt noch eine Runde/.test(document.getElementById('ivList').textContent)), 'Der Gastgeber sieht: Ben spielt noch');
+  await B.evaluate(() => document.getElementById('pauseBtn').click()); await B.click('#quit'); if (await B.locator('#confirm.on').count()) await yes(B); ok(await wait(B, () => document.getElementById('invited').classList.contains('on')), 'Nach der Runde geht die Einladung von selbst auf', await scr(B)); await B.keyboard.press('Enter'); ok(await inRoom(B, 3), 'Enter tritt bei: Ben ist im Raum');
+  await H.keyboard.press('Escape');
+  // Gast lädt ein, Einladung auf dem Trainingsplatz
+  const D = await page('Dora'); const c0 = await H.innerText('#lCode'); await join(D, c0); await inRoom(D, 4); await D.click('#lLeave'); await wait(D, () => !window.__ac.L); await D.evaluate(() => __ac.startTraining()); ok(await wait(B, () => window.__ac.FR.state(window.__ac.P.fr.find(f => f.n === 'Dora').id), null, 60000).then(async r => r || (await B.evaluate(() => __ac.FR.ask(true)), await wait(B, () => window.__ac.FR.state(window.__ac.P.fr.find(f => f.n === 'Dora').id)))), 'Dora war kurz da und steht jetzt auch in der Liste');
+  await B.click('#inviteBtn'); await wait(B, () => [...document.querySelectorAll('#ivList .frd')].some(e => /Dora/.test(e.textContent) && !e.querySelector('.btn').hidden)); await row(B, 'Dora', '#ivList').locator('.btn').click(); ok(await wait(D, () => document.getElementById('invited').classList.contains('on') && window.__ac.S.paused), 'Auch ein Gast kann einladen. Auf dem Trainingsplatz geht das Fenster gleich auf, das Spiel hält an');
+  const z1 = await D.evaluate(() => { const c = document.getElementById('idCv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; }); ok(z1 > 3000, 'mit Bens Figur', z1); await D.click('#idGo'); ok(await inRoom(D, 4) && await D.evaluate(() => !__ac.S), 'BEITRETEN führt vom Trainingsplatz in den Raum'); await B.keyboard.press('Escape');
+
+  console.log('--- Rauswerfen, aus der Liste nehmen, ausschalten');
+  await H.locator('#plist .pl', { hasText: 'Dora' }).click(); await H.click('#maOut'); const f = await frage(H); ok(/Dora/.test(f), 'Rauswerfen fragt nach', f); await yes(H); ok(await says(D, 'aus dem Raum genommen') && await wait(D, () => !window.__ac.L), 'Dora sieht, was passiert ist', [await scr(D), await D.innerText('#toast')]); ok(await inRoom(H, 3), 'Sie ist nicht mehr im Raum');
+  await D.evaluate(() => { document.getElementById('toast').textContent = ''; }); await join(D, c0); ok(await says(D, 'aus dem Raum genommen', 9000) && await wait(D, () => !window.__ac.L) && await H.evaluate(() => __ac.L.players.length) === 3, 'Mit dem Code kommt sie auch nicht wieder hinein');
+  // Anna nimmt Ben aus ihrer Liste: Er sieht sie dann nicht mehr. Mit demselben Knopf kommt er zurück
+  const idA = await A.evaluate(() => __ac.P.fid), idB = await B.evaluate(() => __ac.P.fid); await A.locator('#plist .pl', { hasText: 'Ben' }).click(); await A.click('#maFr'); ok(await A.evaluate(id => !__ac.P.fr.some(f => f.id === id) && __ac.P.fx.includes(id), idB) && /nicht in deiner Freundesliste/.test(await A.innerText('#maTxt')), 'Aus der Liste nehmen');
+  await A.evaluate(() => __ac.L.net.isHost ? __ac.L.players.forEach(() => 0) : 0); await B.evaluate(id => { __ac.FR.at.delete(id); __ac.FR.ask(true); }, idA); await B.waitForTimeout(700); ok(await B.evaluate(id => !__ac.FR.state(id), idA), 'Ben bekommt von Anna keine Antwort mehr: Für ihn ist sie nicht da');
+  await A.click('#maFr'); ok(await A.evaluate(id => { const f = __ac.P.fr.find(f => f.id === id); return f && f.r >= 1 && !__ac.P.fx.includes(id); }, idB), 'Rückgängig: Ben ist wieder da, die gemeinsamen Runden auch', await A.evaluate(() => __ac.P.fr)); await A.click('#maOk');
+  await B.evaluate(id => __ac.FR.ask(true), idA); ok(await wait(B, id => !!window.__ac.FR.state(id), idA), 'und Ben sieht sie wieder');
+  // Ausschalten in den Einstellungen
+  await A.evaluate(() => __ac.openSettings()); await A.locator('#settings .seg[data-key="fr"] button[data-v="0"]').click(); ok(await wait(B, id => !window.__ac.FR.state(id), idA, 5000) && await A.evaluate(() => !__ac.FR.wire), 'Einstellung „Freunde sehen, ob ich da bin“ aus: Anna meldet sich ab');
+  await A.locator('#settings .seg[data-key="fr"] button[data-v="1"]').click(); await wait(A, () => window.__ac.FR.on, null, 8000); await B.evaluate(() => __ac.FR.ask(true)); ok(await wait(B, id => !!window.__ac.FR.state(id), idA), 'An: Sie ist wieder zu sehen'); await A.keyboard.press('Escape');
+  // Handy in der Tasche: nicht da, danach wieder
+  await D.evaluate(() => __ac.show('home', false)); const idD = await D.evaluate(() => __ac.P.fid); await B.evaluate(() => __ac.FR.ask(true)); ok(await wait(B, id => !!window.__ac.FR.state(id), idD), 'Dora ist da'); await D.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); ok(await wait(B, id => !window.__ac.FR.state(id), idD, 5000), 'Dora steckt das Handy weg: gleich nicht mehr da');
+  await B.evaluate(() => __ac.FR.ask(true)); await B.waitForTimeout(500); ok(await B.evaluate(id => !__ac.FR.state(id), idD), 'Auch auf Nachfrage nicht'); await D.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); }); ok(await wait(B, id => !!window.__ac.FR.state(id), idD, 5000), 'Handy wieder in der Hand: wieder da');
+  await D.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide'))); ok(await wait(B, id => !window.__ac.FR.state(id), idD, 5000), 'Spiel verlassen: nicht mehr da');   // Beim echten Schließen verschluckt der nachgebaute Vermittler die letzte Nachricht
+  await B.evaluate(() => __ac.FR.ask(true)); const da = await wait(B, id => !!window.__ac.FR.state(id), idD, 5000); await D.context().close(); await B.evaluate(() => __ac.FR.ask(true)); ok(da && await wait(B, id => !window.__ac.FR.state(id), idD, 5000), 'Abgestürzt oder hart beendet: Spätestens die nächste Frage merkt es');
+  // Vermittler nicht zu erreichen: Das Spiel läuft weiter, die Seite sagt, was los ist, und meldet sich später von selbst wieder an
+  aus.alles = true; for (const [id, ws] of [...peers]) if (/-f-/.test(id)) { peers.delete(id); ws.close(); }
+  ok(await wait(B, () => !window.__ac.FR.on && window.__ac.FR.count === 0), 'Vermittler weg: niemand wird mehr als online angezeigt'); await B.click('#inviteBtn'); ok(await wait(B, () => /lässt sich im Moment nicht abfragen.*Link/.test(document.getElementById('ivSay').textContent)), 'Die Seite sagt es und rät zum Link', await B.innerText('#ivSay')); ok(await B.evaluate(() => __ac.L.players.length) === 3, 'Der Raum bleibt davon unberührt');
+  aus.alles = false; ok(await wait(B, () => window.__ac.FR.on, null, 15000), 'Vermittler wieder da: Das Spiel meldet sich von selbst neu an');
+}
+const stop = e => ok(false, 'Abbruch: ' + e.message.split('\n').slice(0, 3).join(' '));
+if (process.env.NUR !== '2') await uebergabe().then(einladen).catch(stop); else await uebergabe().catch(stop);
+await ende();
+
+async function ende() {
+  ok(errs.length === 0, 'Keine Fehlermeldungen' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));
+  console.log(fail ? fail + ' Fehler' : 'Freunde ok'); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);
+}
