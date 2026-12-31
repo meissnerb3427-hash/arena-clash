@@ -26,8 +26,8 @@ case "$WAS" in
   projekt) ;;
   pruefen)
     xcodebuild build -project "$P" -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$Z/dd" -quiet CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
-    xcodegen generate --quiet --spec tests/iphone/project.yml --project "$Z"   # der Finger: tippt und wischt im Simulator
-    xcodebuild build-for-testing -project "$Z/Finger.xcodeproj" -scheme Finger -destination 'generic/platform=iOS Simulator' -derivedDataPath "$Z/dd-finger" -quiet COMPILER_INDEX_STORE_ENABLE=NO
+    mkdir -p "$Z/finger" && cp tests/iphone/project.yml tests/iphone/Finger.swift "$Z/finger/" && (cd "$Z/finger" && xcodegen generate --quiet)   # der Finger: tippt und wischt im Simulator
+    xcodebuild build-for-testing -project "$Z/finger/Finger.xcodeproj" -scheme Finger -destination 'generic/platform=iOS Simulator' -derivedDataPath "$Z/dd-finger" -quiet COMPILER_INDEX_STORE_ENABLE=NO
     ls -d "$Z"/dd/Build/Products/Release-iphonesimulator/App.app "$Z"/dd-finger/Build/Products/*/*.app ;;
   store)
     : "${APPLE_TEAM:?Team-ID fehlt}" "${APPLE_KEY_ID:?Schlüssel-ID fehlt}" "${APPLE_ISSUER:?Aussteller-ID fehlt}" "${APPLE_KEY_DATEI:?Pfad zur .p8-Datei fehlt}"

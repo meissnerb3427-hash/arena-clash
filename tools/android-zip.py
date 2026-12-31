@@ -18,7 +18,18 @@ FOLDERS = ['app/www/', 'app/android/app/src/main/assets/public/']   # dieselben 
 MAIN = 'app/android/app/src/main/'
 APP = {'MainActivity.java': [MAIN + 'java/de/meiss/arenaclash/'], 'SpielPlugin.java': [MAIN + 'java/de/meiss/arenaclash/'], 'AndroidManifest.xml': [MAIN], 'styles.xml': [MAIN + 'res/values/'],
        'capacitor.config.json': ['app/', MAIN + 'assets/']}        # tools/android/: hier ändern, nicht in der ZIP
+RES = os.path.join(ROOT, 'tools', 'android', 'res')                  # App-Symbole aus tools/symbole.mjs
+SYMBOLE = {MAIN + 'res/' + os.path.relpath(os.path.join(o, f), RES).replace(os.sep, '/'): os.path.join(o, f) for o, _, fs in sorted(os.walk(RES)) for f in sorted(fs)}
 KEEP = {'cordova.js', 'cordova_plugins.js'}                         # gehört zu Capacitor
+
+
+
+def dazu(z, name, body):
+    zi = zipfile.ZipInfo(name, date_time=time.localtime()[:6])
+    zi.compress_type = zipfile.ZIP_DEFLATED
+    zi.external_attr = 0o644 << 16
+    z.writestr(zi, body)
+
 
 version_code = lambda v: sum(int(x) * k for x, k in zip(v.split('.'), (10000, 100, 1)))
 version = re.search(r"AC\.VERSION = '([^']+)'", open(os.path.join(ROOT, 'data.js'), encoding='utf-8').read()).group(1)
@@ -29,7 +40,7 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         folder = next((f for f in FOLDERS if n.startswith(f) and n != f), None)
         if folder and n[len(folder):] not in KEEP:
             continue                                                # alte Spieldateien weglassen, neue kommen unten dazu
-        if n in {folder + f for f, folders in APP.items() for folder in folders}:
+        if n in SYMBOLE or n in {folder + f for f, folders in APP.items() for folder in folders}:
             continue
         if re.search(r'/res/drawable[^/]*/(splash\.png)?$', n) and not n.endswith(('/drawable/', '/drawable-v24/')):
             continue                                                # weißes Startbild aus der Vorlage, siehe styles.xml
@@ -51,10 +62,10 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         with open(os.path.join(ROOT, f), 'rb') as h:
             body = h.read()
         for folder in ziele:
-            zi = zipfile.ZipInfo(folder + os.path.basename(f), date_time=time.localtime()[:6])
-            zi.compress_type = zipfile.ZIP_DEFLATED
-            zi.external_attr = 0o644 << 16
-            new.writestr(zi, body)
+            dazu(new, folder + os.path.basename(f), body)
+    for ziel, f in SYMBOLE.items():
+        with open(f, 'rb') as h:
+            dazu(new, ziel, h.read())
 os.replace(tmp, ZIP)
 with zipfile.ZipFile(ZIP) as z:
     assert z.testzip() is None

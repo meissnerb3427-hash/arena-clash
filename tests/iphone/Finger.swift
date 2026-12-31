@@ -3,7 +3,7 @@ import XCTest
 /// Liest Aufträge aus einer Datei auf dem Mac (FINGER_DATEI), führt sie im Simulator aus und schreibt das Ergebnis daneben. tests/iphone.mjs schreibt die Aufträge.
 /// Eine Zeile: Nummer Befehl Werte …   Punkte zählen ab der linken oberen Ecke der App, wie auf der Webseite.
 final class Finger: XCTestCase {
-    func testLauf() throws {
+    @MainActor func testLauf() throws {
         continueAfterFailure = true
         let datei = URL(fileURLWithPath: ProcessInfo.processInfo.environment["FINGER_DATEI"] ?? "/tmp/arena-finger")
         let app = XCUIApplication(bundleIdentifier: "de.meiss.arenaclash"), brett = XCUIApplication(bundleIdentifier: "com.apple.springboard")

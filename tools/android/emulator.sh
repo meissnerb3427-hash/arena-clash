@@ -30,7 +30,7 @@ case "$1" in
   start) starten;;
   pruefen)
     for n in 1 2 3; do
-      node tests/app.mjs ArenaClash.apk && exit 0
+      node tests/app.mjs "${APK:-ArenaClash.apk}" && exit 0
       if lebt || [ $n = 3 ]; then exit 1; fi
       echo "Das nachgestellte Handy ist abgestürzt. Versuch $((n + 1)) mit einem neuen, alles von vorn."; tail -20 emulator.txt
       pkill -f qemu-system; sleep 6; timeout 20 adb kill-server; rm -rf "$ANDROID_AVD_HOME"

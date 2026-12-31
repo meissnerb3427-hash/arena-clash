@@ -35,7 +35,7 @@ jobs:
           mkdir -p ~/.android
           REL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft and .name=="Signatur")][0].id // empty')
           if [ -n "$REL" ]; then
-            AID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets" --jq '.[0].id')
+            AID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets" --jq '[.[]|select(.name=="debug.keystore")][0].id')
             gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$AID" > ~/.android/debug.keystore
           else
             keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android \
@@ -50,6 +50,44 @@ jobs:
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ArenaClash.apk"
       - uses: actions/upload-artifact@v4
         with: { name: ArenaClash-apk, path: ArenaClash.apk }
+      - name: Schlüssel für Google Play (beim ersten Mal neu, danach immer derselbe)
+        run: |   # Er liegt wie die Signatur nur im privaten Entwurf. Google unterschreibt die App später selbst, damit weist sich nur aus, wer sie hochlädt
+          REL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.draft and .name=="Signatur")][0].id')
+          hol() { gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets" --jq "[.[]|select(.name==\"$1\")][0].id // empty"; }
+          leg() { gh api -X POST -H "Content-Type: application/octet-stream" --input "$1" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$REL/assets?name=$(basename "$1")" > /dev/null; }
+          umask 077; mkdir -p ~/play ~/.gradle; K=$(hol upload.keystore); W=$(hol upload-passwort.txt)
+          if [ -n "$K" ] && [ -n "$W" ]; then
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$K" > ~/play/upload.keystore
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$W" > ~/play/upload-passwort.txt; echo "::add-mask::$(cat ~/play/upload-passwort.txt)"
+          elif [ -z "$K$W" ]; then
+            openssl rand -hex 24 | tr -d '\n' > ~/play/upload-passwort.txt; echo "::add-mask::$(cat ~/play/upload-passwort.txt)"
+            keytool -genkeypair -keystore ~/play/upload.keystore -storepass:file ~/play/upload-passwort.txt -keypass:file ~/play/upload-passwort.txt -alias upload -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Arena Clash"
+            leg ~/play/upload-passwort.txt; leg ~/play/upload.keystore
+          else echo "Im Entwurf „Signatur“ fehlt upload.keystore oder upload-passwort.txt"; exit 1; fi
+          printf 'android.injected.signing.store.file=%s\nandroid.injected.signing.store.password=%s\nandroid.injected.signing.key.alias=upload\nandroid.injected.signing.key.password=%s\n' "$HOME/play/upload.keystore" "$(cat ~/play/upload-passwort.txt)" "$(cat ~/play/upload-passwort.txt)" >> ~/.gradle/gradle.properties
+      - name: Fassung für Google Play bauen (AAB), dazu dieselbe als APK zum Prüfen
+        working-directory: build/app/android
+        run: |   # Das Kennwort im Browsernamen sagt dem Spiel, dass es aus dem Laden kommt (AC.LADEN in data.js)
+          CFG=app/src/main/assets/capacitor.config.json
+          kennung() { python3 -c "import json,sys;p=sys.argv[1];j=json.load(open(p));j['appendUserAgent']='ArenaClashStore';j.setdefault('android',{})['webContentsDebuggingEnabled']=sys.argv[2]=='an';json.dump(j,open(p,'w'),indent=2)" "$CFG" "$1"; }
+          kennung an   # nur so kommt die Prüfung an die Seite in der App heran
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ArenaClash-Play.apk"
+          kennung aus
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ArenaClash.aab"
+          cd "$GITHUB_WORKSPACE"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs ArenaClash-Play.apk | grep -E "DN|SHA-256"
+          jarsigner -verify ArenaClash.aab | grep "jar verified"
+          unzip -p ArenaClash.aab base/assets/capacitor.config.json | python3 -c "import json,sys;j=json.load(sys.stdin);assert j['appendUserAgent']=='ArenaClashStore' and j['android']['webContentsDebuggingEnabled'] is False;print('AAB ok')"
+          ls -l ArenaClash.apk ArenaClash-Play.apk ArenaClash.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Google-Play
+          retention-days: 7
+          path: |
+            ArenaClash-Play.apk
+            ArenaClash.aab
 
   pruefen:
     needs: bauen
@@ -63,9 +101,11 @@ jobs:
         include:   # grafik: siehe emulator.sh
           - { android: '34', grafik: host }                     # alte WebView (Chrome 113), wie auf Handys ohne Updates
           - { android: '37.2', grafik: swiftshader_indirect }   # neuestes Android mit neuer WebView
-    name: pruefen (${{ matrix.android }})
+          - { android: '37.2', grafik: swiftshader_indirect, datei: ArenaClash-Play.apk }   # die Fassung für Google Play
+    name: pruefen (${{ matrix.android }}${{ matrix.datei && ', Google Play' || '' }})
     env:
       GRAFIK: ${{ matrix.grafik }}
+      APK: ${{ matrix.datei || 'ArenaClash.apk' }}
       ABBILD: system-images;android-${{ matrix.android }};google_apis;x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/geraete
     steps:
@@ -73,7 +113,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - uses: actions/download-artifact@v4
-        with: { name: ArenaClash-apk }
+        with: { name: "${{ matrix.datei && 'Google-Play' || 'ArenaClash-apk' }}" }
       - name: Werkzeuge
         run: |
           npm install --no-audit --no-fund & python3 -m pip install --quiet --break-system-packages pillow &
@@ -93,7 +133,7 @@ jobs:
         run: tail -60 emulator.txt; free -m; sudo dmesg | tail -25 || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'Bilder-Android-${{ matrix.android }}', path: test-output/app/, if-no-files-found: ignore }
+        with: { name: "Bilder-Android-${{ matrix.android }}${{ matrix.datei && '-Play' || '' }}", path: test-output/app/, if-no-files-found: ignore }
 
   veroeffentlichen:
     needs: pruefen
@@ -111,3 +151,15 @@ jobs:
         run: |
           gh release delete android --yes --cleanup-tag || true
           gh release create android ArenaClash.apk --target "$GITHUB_SHA" --latest --title "Arena Clash für Android" --notes "Zum Installieren: ArenaClash.apk auf dem Handy öffnen und „Aus dieser Quelle installieren“ erlauben. Gebaut aus ${GITHUB_SHA::7}."
+      - uses: actions/download-artifact@v4
+        with: { name: Google-Play }
+      - name: Fassung für Google Play in den privaten Entwurf „Für die Stores“ legen
+        run: |   # Entwürfe sehen nur Leute, denen das Repository gehört. Von dort lädt man die Datei von Hand in die Play Console
+          REL=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[]|select(.draft and .name=="Für die Stores")][0].id // empty')
+          if [ -z "$REL" ]; then
+            REL=$(gh api -X POST "repos/$GH_REPO/releases" -f tag_name=stores -f name="Für die Stores" -F draft=true \
+              -f body="Dateien zum Hochladen in Google Play und den App Store. Bitte als Entwurf lassen (nicht veröffentlichen). Freunde nehmen die APK aus dem Release „Arena Clash für Android“." --jq .id)
+          fi
+          ALT=$(gh api "repos/$GH_REPO/releases/$REL/assets" --jq '[.[]|select(.name=="ArenaClash.aab")][0].id // empty')
+          if [ -n "$ALT" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$ALT"; fi
+          gh api -X POST -H "Content-Type: application/octet-stream" --input ArenaClash.aab "https://uploads.github.com/repos/$GH_REPO/releases/$REL/assets?name=ArenaClash.aab" > /dev/null
