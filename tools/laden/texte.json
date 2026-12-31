@@ -1,0 +1,66 @@
+{
+  "hinweis": "Texte für Google Play und den App Store. tests/laden.mjs prüft die Längen, verbotene Wörter und ob die Zahlen noch zum Spiel passen.",
+  "play": {
+    "titel": "Arena Clash: Brawler-Arena",
+    "kurz": "22 verrückte Brawler, 6 Modi, eigene Karten. Allein oder mit Freunden."
+  },
+  "apple": {
+    "name": "Arena Clash: Brawler-Arena",
+    "untertitel": "Kämpfe mit deinen Freunden",
+    "stichworte": "brawler,kampf,freunde,mehrspieler,offline,bots,boss,action,karten,bauen,showdown,team,pvp,ritter",
+    "werbetext": "Neu dabei: 22 Brawler mit eigenen Körpern, eine Welt in 3D und eine Freundesliste, mit der ein Tipp zum Einladen reicht."
+  },
+  "beschreibung": [
+    "22 Brawler, eine Arena und jede Runde anders.",
+    "",
+    "Arena Clash ist ein schnelles Actionspiel mit Blick von oben: laufen, zielen, ausweichen, Super zünden. Eine Runde dauert zwei bis drei Minuten. Du spielst allein mit Bots oder mit bis zu fünf Freunden.",
+    "",
+    "SECHS MODI",
+    "• Showdown: Jeder gegen jeden, und das Gas kommt näher.",
+    "• Edelsteinjagd: Sammelt zehn Edelsteine und haltet sie fest.",
+    "• Kopfgeldjagd: Jeder besiegte Gegner bringt Sterne.",
+    "• Torjagd: Drei gegen drei, zwei Tore gewinnen.",
+    "• Zonenkampf: Haltet den Kreis, bis er weiterwandert.",
+    "• Bosskampf: Alle zusammen gegen König Groll.",
+    "",
+    "22 BRAWLER",
+    "Eine Hexe auf dem Besen, ein Ritter mit Schild, ein Zauberer mit Spielkarten, ein Maulwurf, ein Kiwi mit Bumerang: Jeder hat einen eigenen Angriff, einen Super und einen Trick. Vier hast du sofort. Die anderen schaltest du mit Trophäen, Aufgaben und Truhen frei.",
+    "",
+    "SECHS WELTEN, JEDE SPIELT SICH ANDERS",
+    "Sprungpilze schleudern dich über Mauern. Auf Glatteis rutschst du. Mondtore bringen dich auf die andere Seite der Karte. Und im Vulkan regnet es Feuer.",
+    "",
+    "MIT FREUNDEN",
+    "Raum öffnen, Link oder Code schicken, losspielen. Wer einmal mit dir in einem Raum war, steht danach in deiner Freundesliste. Ein Konto brauchst du nicht.",
+    "",
+    "BAU DEINE EIGENEN KARTEN",
+    "Mauern, Büsche, Wasser, Sprungpilze: Du baust ein Viertel, der Rest spiegelt sich von selbst. Danach schickst du die Karte deinen Freunden und spielst sie mit ihnen.",
+    "",
+    "JEDEN TAG ETWAS NEUES",
+    "Drei Tagesaufgaben und ein Event mit einer verrückten Regel, zum Beispiel mit Riesen, im Dunkeln oder mit Kugeln, die von den Wänden abprallen.",
+    "",
+    "FAIR",
+    "Keine Werbung. Keine Käufe. Truhen verdienst du nur durch Spielen, und die Chancen stehen daneben. Dein Spielstand bleibt auf deinem Gerät.",
+    "",
+    "Allein mit Bots spielst du auch ohne Internet. Für Runden mit Freunden brauchen alle eine Internetverbindung.",
+    "",
+    "Das Spiel ist auf Deutsch."
+  ],
+  "pruefer": [
+    "Arena Clash is a top-down action game. The interface is in German. No account or login is needed.",
+    "",
+    "Quick test: Tap SPIELEN (play). The first start opens a short tutorial. Left thumb moves, right thumb aims and shoots, the star button fires the super.",
+    "",
+    "Multiplayer: On device 1 tap MIT FREUNDEN, then RAUM ERSTELLEN. A room code appears. On device 2 tap MIT FREUNDEN, enter the code and tap BEITRETEN. Both devices need internet access. They connect directly to each other (WebRTC). A broker is only used to find the other device.",
+    "",
+    "There is no public matchmaking. Players only meet people who have their room code or invitation. There is no free text chat, only eight fixed speech bubbles. Nicknames are filtered. The host can remove a player from the room (tap the figure, then RAUSWERFEN), and friends can be removed from the list.",
+    "",
+    "There are no ads and no purchases. Chests are earned by playing only. Their odds are shown on the chest screen (tap the chest on the home screen).",
+    "",
+    "All code is bundled with the app. The app does not download code."
+  ],
+  "adressen": {
+    "datenschutz": "https://meissnerb3427-hash.github.io/arena-clash/datenschutz.html",
+    "hilfe": "https://github.com/meissnerb3427-hash/arena-clash/issues",
+    "webseite": "https://meissnerb3427-hash.github.io/arena-clash/"
+  }
+}

@@ -874,11 +874,11 @@ function bdUp(){
 function bdDrop(){const s=bd.st;if(!s)return;bd.st=null;if(performance.now()-s.t>450&&s.n>3){bdHist(s.from);bdSave();}else if(s.n){bd.m=s.from;bd.dirty=Math.max(bd.dirty,1);}}
 
 /* ----- Ausschnitt ----- */
-/* Passt die ganze Karte mit mindestens 16,5 Punkten je Feld hinein, ist sie ganz zu sehen, sonst ihre obere Hälfte. z = Vergrößerung, x und y = Bildmitte in Feldern */
+/* Passt die ganze Karte mit mindestens 16,5 Punkten je Feld hinein, ist sie ganz zu sehen, sonst ihre obere Hälfte (fehlt nur wenig, in voller Breite). z = Vergrößerung, x und y = Bildmitte in Feldern */
 function bdFit(){
   const b=bd,w=bdCv.clientWidth,h=bdCv.clientHeight;if(w<9||h<9)return false;const k=AC.lowFx?1:Math.min(2,window.devicePixelRatio||1),W=Math.round(w*k),H=Math.round(h*k);
   if(bdCv.width!==W||bdCv.height!==H||bdR.dpr!==k){bdCv.width=W;bdCv.height=H;bdR.dpr=k;b.dirty=2;}
-  const all=Math.min(w/21.4,h/33.4);b.all=all>=16.5;const s=(b.all?all:Math.min(h/17.7,w/11.6))*b.z,vw=w/s,vh=h/s,lim=(v,n,q)=>q>=n+.4?n/2:clamp(v,q/2-.4,n+.4-q/2);
+  const all=Math.min(w/21.4,h/33.4);b.all=all>=16.5;const hb=h/17.7,br=w/21.4,s=(b.all?all:br>hb*.84?Math.min(hb,br):Math.min(hb,w/11.6))*b.z,vw=w/s,vh=h/s,lim=(v,n,q)=>q>=n+.4?n/2:clamp(v,q/2-.4,n+.4-q/2);
   $('build').classList.toggle('halb',!b.all);b.x=lim(b.x,MAP.MW,vw);b.y=lim(b.y,MAP.MH,vh);b.cam.x=b.x*T;b.cam.y=b.y*T;b.cam.scale=s/T;return true;
 }
 const bdAt=(X,Y)=>{const r=bdCv.getBoundingClientRect(),s=bd.cam.scale*T;return[(X-r.left-r.width/2)/s+bd.x,(Y-r.top-r.height/2)/s+bd.y];},bdTile=(X,Y)=>bdAt(X,Y).map(Math.floor),bdIn=([x,y])=>x>0&&y>0&&x<MAP.MW-1&&y<MAP.MH-1;
@@ -1520,7 +1520,7 @@ $('lEmo').onclick=()=>{if(L&&L.myPid)emoPanel(!emoOpen());};
 /* Zeile „Karte“: Der Gastgeber sucht hier eine aus, die anderen sehen sie sich an und können sie behalten */
 function lobbyMap(host){
   const b=$('lMap'),o=roomMap(),c=$('lMapCv');b.hidden=!(o||host&&AC.mapFits(L.mode));if(b.hidden)return;
-  $('lMapName').textContent=o?o.n:'Zufallskarte';$('lMapSub').textContent=o?'Karte · '+worldName(AC.mapFrom(o.c).w):'Jede Runde eine andere';$('lMapGo').textContent=host?'ÄNDERN':'ANSEHEN';$('lMapGo').classList.toggle('see',!host);b.setAttribute('aria-label',(o?'Karte '+o.n:'Zufallskarte')+(host?', ändern':', ansehen'));
+  $('lMapName').textContent=o?o.n:'Zufallskarte';$('lMapSub').textContent=o?'Karte · '+worldName(AC.mapFrom(o.c).w):'Jede Runde neu';$('lMapGo').textContent=host?'ÄNDERN':'ANSEHEN';$('lMapGo').classList.toggle('see',!host);b.setAttribute('aria-label',(o?'Karte '+o.n:'Zufallskarte')+(host?', ändern':', ansehen'));
   if(o)mapThumb(c,o.c);else{c.width=c.height=80;dice(c.getContext('2d'),40,40,25,-.2);}
 }
 $('lMap').onclick=()=>{if(!L)return;const o=roomMap();if(L.net.isHost)openMaps(true);else if(o)openMap(o,ownMap(o.c)?'own':fixMap(o.c)?'fix':'got');};

@@ -20,6 +20,7 @@
     "net": "node tests/net.mjs",
     "umzug": "node tests/umzug.mjs",
     "laden": "node tests/laden.mjs",
+    "breiten": "node tests/breiten.mjs",
     "freunde": "node tests/freunde.cjs && node tests/freunde.mjs",
     "keys": "node tests/keyboard.mjs",
     "skins": "node tests/skins.mjs",
