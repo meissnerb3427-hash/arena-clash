@@ -25,14 +25,14 @@ export const pfeile = (pg, mode) => pg.evaluate(m => {
     for (const k of R.weg) { const n = anders(ohne, mit, k); if (n > 12) aus.bad.push(i + ': auf einer Anzeige ' + n + ' bei ' + k.map(Math.round)); }
     R.platz = alt; aus.frueher = Math.max(aus.frueher, anders(ohne, bild(), name)); delete R.platz; weiter(); });
   AC.figTakt = takt; delete v.visibleTo; S.paused = false; aus.ok = aus.n === aus.soll && aus.n > 7 && aus.min >= 23 && !aus.rand && !aus.bad.length && (m !== 'zone' || aus.frueher > 60); aus.min = Math.round(aus.min); return aus; }, mode);
-// bosskamera: Steht König Groll weit über oder unter der eigenen Figur, sind beide ganz zu sehen: seine Krone unter der Leiste oben, die eigene Figur über dem Tipp unten. Steht dort gerade ein Tipp, dürfen auf kleinen Handys die Spitzen der Krone verdeckt sein, das Gesicht nie.
+// bosskamera: Steht König Groll weit über oder unter der eigenen Figur, sind beide ganz zu sehen: seine Krone unter der Leiste oben, die eigene Figur über dem Tipp unten. 528: so weit sind sie am Anfang auseinander. Dann dürfen auf kleinen Handys die Spitzen der Krone verdeckt sein, das Gesicht nie.
 export const bosskamera = pg => pg.evaluate(() => {
   const aus = { bad: [] }, { renderer: R, cam: c, ui } = __ac; __ac.setP({ mode: 'boss', sel: 'nova', world: 'meadow', special: 0 }); __ac.lvl = 4; __ac.startOffline(); __ac.step(60 * 4); const S = __ac.S, v = S.view, B = v.boss, b = B.u, me = S.me, fx = __ac.fx;   // jede Runde hat ihr eigenes fx
-  for (const [n, dy] of [['oben', 330], ['unten', -330]]) for (const tipp of ['', 'Lock ihn gegen eine Mauer: Dann ist er betäubt!']) {
+  for (const [n, dy] of [['ganz oben', 528], ['oben', 330], ['unten', -330]]) for (const tipp of ['', 'Lock ihn gegen eine Mauer: Dann ist er betäubt!']) {
     const T = tipp ? { text: tipp, life: 3, max: 4 } : null; Object.defineProperty(fx, 'tip', { configurable: true, get: () => T, set() {} });
     for (let k = 0; k < 220; k++) { b.x = v.MW * 24; b.y = v.MH * 24 - dy / 2; me.x = b.x - 60; me.y = b.y + dy; me.hp = me.maxHp; me.alive = true; Object.assign(B, { st: 'rest', t: .3, dur: 9 }); ui.hint = false; if (T) T.life = 3; __ac.step(1); }
-    const H = innerHeight, y = q => (q - c.y) * c.scale + H / 2, leiste = R.oben[0][1], krone = y(b.y - 84), sohle = y(b.y + 40), ich = y(me.y + 14), ihm = y(me.y - 60), ende = H - (tipp ? 34 : 6), wo = `Boss ${n}${tipp ? ' mit Tipp' : ''}: `;
+    const H = innerHeight, y = q => (q - c.y) * c.scale + H / 2, leiste = R.oben[0][1], krone = y(b.y - 84), gesicht = y(b.y - 30), sohle = y(b.y + 40), ich = y(me.y + 14), ihm = y(me.y - 60), ende = H - (tipp ? ui.tipH + 6 : 6), wo = `Boss ${n}${tipp ? ' mit Tipp' : ''}: `;
     aus[n + (tipp ? '+' : '')] = [krone - leiste, H - sohle, ende - ich].map(Math.round);
-    if (krone < leiste - (tipp ? 14 : 4)) aus.bad.push(wo + 'Krone hinter der Leiste ' + Math.round(krone - leiste)); if (sohle > H) aus.bad.push(wo + 'Füße vom Boss unter dem Rand'); if (ich > ende) aus.bad.push(wo + 'eigene Figur zu tief ' + Math.round(ich - ende)); if (ihm < 0) aus.bad.push(wo + 'eigene Figur zu hoch');
+    if (gesicht < leiste) aus.bad.push(wo + 'Gesicht hinter der Leiste ' + Math.round(gesicht - leiste)); if (krone < leiste - (dy > 500 ? tipp ? 30 : 10 : 4)) aus.bad.push(wo + 'Krone hinter der Leiste ' + Math.round(krone - leiste)); if (sohle > H) aus.bad.push(wo + 'Füße vom Boss unter dem Rand'); if (ich > ende) aus.bad.push(wo + 'eigene Figur zu tief ' + Math.round(ich - ende)); if (ihm < 0) aus.bad.push(wo + 'eigene Figur zu hoch');
   }
   delete fx.tip; fx.tip = null; aus.ok = !aus.bad.length; return aus; });

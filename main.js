@@ -1228,7 +1228,7 @@ const small=()=>Math.min(W,H)<500;
 const endWait=r=>r.boss&&r.winTeam===0?2900:1600;   // den Zusammenbruch des Bosses darf man auskosten
 /* Freier Platz im Bild (in Bildpunkten): Hier soll die eigene Figur bleiben, damit sie am Kartenrand nicht unter der Anzeige oben, den Daumen oder dem Super-Knopf verschwindet */
 function freeBox(){
-  const s=cam.scale,t=inset.t+60+66*s,u=34*s+(S.tipH||0);   // 66: so hoch reichen Name und Leben über die Figur. tipH: Steht unten ein Tipp, bleibt sie darüber
+  const s=cam.scale,t=inset.t+60+66*s,u=34*s+(S.tipH||0);   // 66: so hoch reichen Name und Leben über die Figur. tipH: Steht unten ein Tipp, bleibt sie darüber, auch über zwei Zeilen
   if(!touchMode)return{l:130,r:W-150,t,b:H-u-20};
   return W>H?{l:inset.l+(W-inset.l-inset.r)*.25,r:W-inset.r-(W-inset.l-inset.r)*.27,t,b:H-inset.b-u-8}:{l:W*.17,r:W*.83,t,b:H-inset.b-195};
 }
@@ -1277,7 +1277,7 @@ function stepGame(dt){
   if(v.mode==='gems'&&v.countdown&&!S.cdShown){S.cdShown=true;const mine=v.countdown.team===me.team;ui.banner={text:mine?'Haltet durch!':'Achtung!',color:mine?'#5bd0ff':'#ff6b6b',life:1.5};}
   if(!v.countdown)S.cdShown=false;
   // Kamera blickt etwas in Zielrichtung voraus (Maus: Richtung Mauszeiger; Handy: nur bei längerem Zielen)
-  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0;S.tipH=(S.tipH||0)+((ui.hint||fx.tip?28:0)-(S.tipH||0))*Math.min(1,dt*5);
+  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0;S.tipH=(S.tipH||0)+((ui.hint||fx.tip?ui.tipH||28:0)-(S.tipH||0))*Math.min(1,dt*5);
   if(t===me&&me.alive&&!S.paused){
     if(!touchMode&&mouse.seen){lx=clamp((mouse.x-W/2)/cam.scale*.22,-170,170);ly=clamp((mouse.y-H/2)/cam.scale*.22,-120,120);}
     else if(sticks.aim&&performance.now()-sticks.aim.t0>250){const a=stickAim(sticks.aim,1);if(a.l>20){const r=Math.min(BR[me.type].range,650)*.28;lx=Math.cos(a.a)*r;ly=Math.sin(a.a)*r;}}}
@@ -1287,8 +1287,8 @@ function stepGame(dt){
     const mx=Math.max(0,touchMode?W*.2/cam.scale:W/2/cam.scale-190),up=Math.max(0,hh-(66+inset.t)/cam.scale-78),dn=Math.max(0,hh-(wake||small()?105:140)),f=wake?.8:.45;
     lx=clamp(lx*.5+(S.bx-me.x)*f,-mx,mx);ly=clamp(ly*.5+(S.by-me.y)*f,-dn,up);
     if(!wake)ly=Math.max(44-hh,Math.min(ly,S.by-me.y-84-(64+inset.t)/cam.scale+hh));   // steht er weiter oben, rückt sie nach, bis seine Krone unter der Leiste zu sehen ist. Die eigene Figur bleibt trotzdem im Bild (freeBox)
-    // Höhe der Kamera: Beim Aufwachen passt er unter der Leiste ganz ins Bild, danach geht sie näher heran. Ist er weit weg, geht sie langsam wieder etwas höher
-    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(Math.max(dy*1.05+250,(dy+128)/(1-(72+inset.t+inset.b)/H)),540,720);
+    // Höhe der Kamera: Beim Aufwachen passt er unter der Leiste ganz ins Bild, danach geht sie näher heran. Ist er weit weg, geht sie wieder höher, und zwar so hoch, dass beide zwischen die Leiste oben und den Tipp unten passen
+    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(Math.max(Math.min(dy*1.05+250,720),(dy+128)/(1-(72+inset.t+inset.b+S.tipH)/H)*Math.min(1,W/H)),540,860);
     S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705?2.4:1.2));}
   if(S.tut)ly=ly*.4-ui.tutH/2/cam.scale;   // Einführung: der Kasten oben verdeckt sonst die Puppen
   if(fx.gateJump){if(t===me){cam.x+=fx.gateJump[0];cam.y+=fx.gateJump[1];}fx.gateJump=null;}   // Mondtor: Die Kamera springt mit, statt über die ganze Karte zu sausen
@@ -1322,8 +1322,8 @@ function drawGame(time){
   renderer.draw(v,S.me,fx,cam,currentAim(),time);
   renderer.drawHUD(v,S.me,fx,ui);drawEmoPanel(time);
   for(const[u,x,y]of soft){u.x=x;u.y=y;}
-  if(ui.hint&&!(fx.ballHint>0)){const msg=touchMode?'Linker Daumen: laufen · Rechter Daumen: zielen und loslassen · Stern: Super · Türkiser Knopf: Trick':'WASD: laufen · Maus: zielen · Klick: schießen · Leertaste: Super · Q: Trick · 1–8: Emotes';
-    const life=Math.max(0,6-v.time);if(life<=0)ui.hint=false;else{renderer.g.globalAlpha=Math.min(1,life);renderer.hudFit(msg,W/2,H-inset.b-(touchMode?24:30),touchMode?15:18,'#fff',4,ui.textW);renderer.g.globalAlpha=1;}}
+  if(ui.hint&&!(fx.ballHint>0)){const msg=touchMode?'Links: laufen · Rechts: zielen und loslassen · Stern: Super · Türkiser Knopf: Trick':'WASD: laufen · Maus: zielen · Klick: schießen · Leertaste: Super · Q: Trick · 1–8: Emotes';
+    const life=Math.max(0,6-v.time),y=H-inset.b-(touchMode?24:30);if(life<=0)ui.hint=false;else{renderer.g.globalAlpha=Math.min(1,life);ui.tipH=28+y-renderer.hudFit(msg,W/2,y,touchMode?15:18,'#fff',4,ui.textW);renderer.g.globalAlpha=1;}}
 }
 
 /* ----- Offline ----- */

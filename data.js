@@ -3,7 +3,7 @@
 'use strict';
 const AC = (typeof window!=='undefined'?window:globalThis).AC = {};
 AC.NET = 7;   // Version der Netz-Nachrichten: erhöhen, wenn sich snap() oder die Nachrichten ändern (Gast und Gastgeber müssen gleich sein)
-AC.VERSION = '5.4.0';
+AC.VERSION = '5.4.1';
 AC.T = 48;
 /* Woher kommt die App? '' = Webseite oder unsere eigene APK, 'play' = Google Play, 'ios' = App Store. Die Store-Fassungen tragen dafür ein Kennwort im Browsernamen (tools/ios/capacitor.config.json, android.yml). Im Browser ansehen: ?laden=ios
    Die Läden verlangen: keine fremden App-Dateien anbieten, auf dem iPhone keine neue Fassung am Laden vorbei holen und nichts zeigen, was nach Drogen aussieht. Deshalb heißt Junkie dort Zottel und lutscht statt des Joints einen Lolli */

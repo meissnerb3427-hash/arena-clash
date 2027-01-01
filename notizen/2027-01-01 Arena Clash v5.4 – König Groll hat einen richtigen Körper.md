@@ -24,14 +24,15 @@ Das Morgen-Update vom 1. Januar. Seit 5.1 haben alle 22 Brawler eigene Körper, 
 | Ein Tipp unten lag manchmal auf der eigenen Figur. | nicht geprüft, wohl schon lange | beim Prüfen der Kamera |
 
 ## Gemessen
-Wie lange Grolls Gesicht hinter seiner Leiste steckte, je Bildschirm über drei ganze Runden:
+Wie lange Grolls Gesicht hinter seiner Leiste steckte, je Bildschirm über vier Runden mit denselben Startwerten:
 
-| Bildschirm | vorher | jetzt |
-|---|---|---|
-| kleines Handy quer (568 × 320) | 23,0 % | 6,4 % |
-| Handy quer (750 × 342) | 23,1 % | 2,4 % |
-| kleiner PC (1000 × 560) | 6,0 % | 0 % |
-| PC (1280 × 720) | 5,7 % | 0 % |
+| Bildschirm | 5.3.3 | 5.4.0 | 5.4.1 |
+|---|---|---|---|
+| kleines Handy quer (568 × 320) | 20,8 % | 6,7 % | 3,1 % |
+| Handy quer (750 × 342) | 15,8 % | 5,5 % | 3,8 % |
+| kleiner PC (1000 × 560) | 5,7 % | 2,5 % | 0,5 % |
+
+Der Rest sind Momente, in denen er sehr weit weg ist, dann ist er auch nicht gefährlich.
 
 - Der neue Boss kostet beim Malen mehr: im Testbrowser 4,2 statt 1,2 Tausendstelsekunden je Bild. Es gibt ihn nur einmal, und er wird höchstens 30-mal je Sekunde neu gemalt. In zwei ganzen Runden blieb das Spiel bei 50 bis 52 Bildern je Sekunde.
 - Der Ur-Look ist unverändert, auch das Huhn dazu: Bild für Bild gleich wie in Version 5.0 (Prüfsumme).
@@ -42,10 +43,19 @@ Wie lange Grolls Gesicht hinter seiner Leiste steckte, je Bildschirm über drei 
 - **Eine Prüfung muss auch durchfallen können.** Die neue Kamera-Prüfung habe ich mit der alten Kamera gegengerechnet: Dort fällt sie auf allen Handys im Querformat durch. Beim ersten Versuch prüfte sie aus Versehen an der falschen Stelle vorbei.
 - **Maße messen statt schätzen.** Die Fäuste des Bosses ragen weiter hinaus, als ich dachte. Gemessen an den echten Bildpunkten passte es dann.
 
+- **Nach dem Veröffentlichen die echte Seite öffnen und spielen.** So fiel auf, was die Prüfungen nicht gesehen hatten (siehe Nachtrag).
+
+## Nachtrag 5.4.1
+- Ganz am Anfang der Runde, wenn Groll noch am weitesten weg ist, stand er auf Handys im Querformat doch wieder hinter der Leiste. Die Prüfung hatte nur mittlere Abstände nachgestellt. Die Kamera geht jetzt höher, wenn er weit weg ist, und die Prüfung misst auch den Anfang.
+- Tipps mit zwei Zeilen verdeckten auf kleinen Handys die eigene Figur. Die Kamera kennt jetzt die echte Höhe des Textes.
+- Die Hilfe zur Steuerung in der allerersten Runde ist kürzer und passt auf den meisten Handys in eine Zeile.
+- Eine Prüfung schlug dabei einmal falschen Alarm: Sie verglich zwei Bilder, und dazwischen bewegte sich die Karte selbst. Jetzt steht für den Vergleich die Uhr still, seitdem ist die Abweichung überall genau null.
+
 ## iPhone: Einladungslink
-Im letzten Lauf auf dem nachgestellten iPhone kam ein Einladungslink einmal nicht an, obwohl die App lief. Der Rechner dort war stark überlastet, in zwei Läufen davor ging es. Ganz sicher ist die Ursache nicht. Deshalb zwei Dinge:
-- Das Spiel fragt jetzt beim Zurückkommen selbst noch einmal nach dem Code.
-- Die Prüfung schreibt mit, welchen Weg der Link nimmt. Geht er noch einmal verloren, sieht man, wo.
+Am 31. Dezember kam ein Einladungslink auf dem nachgestellten iPhone einmal nicht an, obwohl die App lief. Seit heute schreibt die Prüfung mit, welchen Weg der Link nimmt, und das erklärt es ziemlich sicher:
+- iOS übergab den Link auf dem überlasteten Rechner erst nach 25,6 Sekunden an die App. Danach war er nach 0,1 Sekunden im Spiel. Die Prüfung wartete nur 30 Sekunden. Jetzt wartet sie zwei Minuten.
+- Zur Sicherheit fragt das Spiel beim Zurückkommen zusätzlich selbst nach dem Code.
+- Mit 5.4.0 waren die Teile Start, Teilen und 3D-Grafik auf dem nachgestellten iPhone grün.
 
 ## Offen
 - Auf echten Handys und echten Grafikkarten habe ich das nicht ausprobiert, nur auf nachgestellten.

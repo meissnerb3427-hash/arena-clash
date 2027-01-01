@@ -2072,7 +2072,7 @@ class Renderer{
       else if(v.teams)this.hudText('Zurück in '+Math.ceil(Math.max(0,me.respawnIn??0))+' s',W/2,H*.4,small?30:38,'#fff');
       else this.hudText(ui.spectating?'Du schaust zu · Platz #'+(me.rank||'?'):'BESIEGT!',W/2,H/2-20,ui.spectating?28:56,ui.spectating?'#fff':'#ff5d5d');
     }
-    if(fx.tip&&!ui.hint&&!(fx.ballHint>0)){g.globalAlpha=clamp(Math.min(fx.tip.life,(fx.tip.max-fx.tip.life)*4),0,1);this.hudFit(fx.tip.text,W/2,H-(ui.insetB||0)-(ui.touch?24:30),ui.touch?16:20,'#ffe14d',4,ui.textW);g.globalAlpha=1;}
+    if(fx.tip&&!ui.hint&&!(fx.ballHint>0)){const y=H-(ui.insetB||0)-(ui.touch?24:30);g.globalAlpha=clamp(Math.min(fx.tip.life,(fx.tip.max-fx.tip.life)*4),0,1);ui.tipH=28+y-this.hudFit(fx.tip.text,W/2,y,ui.touch?16:20,'#ffe14d',4,ui.textW);g.globalAlpha=1;}
     // Banner nicht über den Edelstein-Countdown legen (der zeigt dann dasselbe an)
     if(ui.banner&&!(v.countdown&&bTop<(small?136:146)+6)){g.globalAlpha=clamp(ui.banner.life,0,1);const ru=ui.banner.rule,dx=ru&&flat?bs*.72:0;this.hudText(ui.banner.text,W/2+dx,bY,bs,ui.banner.color);if(ru){const a=Math.min(1,(ui.banner.max-ui.banner.life)*5);AC.drawRule(g,ru,flat?W/2+dx-g.measureText(ui.banner.text).width/2-bs*.86:W/2,flat?bY:bY-bs*1.52,bs*(flat?.6:.72)*(a<1?.5+a*.6:1),now());}
       if(ui.banner.sub)this.hudText(ui.banner.sub,W/2,bY+bs*.82,bs*.47,'#fff');g.globalAlpha=1;}
