@@ -31,9 +31,9 @@ with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('App Store/Texte.txt', apple)
     z.write(os.path.join(HIER, 'symbol-512.png'), 'Google Play/Symbol 512x512.png')
     z.write(os.path.join(AUS, 'bilder', 'play-kopfbild.jpg'), 'Google Play/Kopfbild 1024x500.jpg')
-    for art, ordner in (('play', 'Google Play/Bilder'), ('iphone', 'App Store/iPhone'), ('ipad', 'App Store/iPad')):
-        bilder = sorted(glob.glob(os.path.join(AUS, 'bilder', art + '-[0-9]-*.jpg')))
-        assert len(bilder) == 7, f'{art}: {len(bilder)} statt 7 Bilder. Erst node tools/laden/bilder.mjs ausführen.'
+    for art, ordner, zahl in (('play', 'Google Play/Bilder', 7), ('falt', 'Google Play/Bilder für Falt-Handys', 3), ('iphone', 'App Store/iPhone', 7), ('ipad', 'App Store/iPad', 7)):
+        bilder = sorted(glob.glob(os.path.join(AUS, 'bilder', art + '-[0-9]*-*.jpg')))
+        assert len(bilder) == zahl, f'{art}: {len(bilder)} statt {zahl} Bilder. Erst node tools/laden/bilder.mjs ausführen.'
         for b in bilder:
             z.write(b, ordner + '/' + os.path.basename(b)[len(art) + 1:], zipfile.ZIP_STORED)
 print(f'ArenaClash-Stores.zip: {len(zipfile.ZipFile(ziel).namelist())} Dateien, {os.path.getsize(ziel) / 1048576:.1f} MB')

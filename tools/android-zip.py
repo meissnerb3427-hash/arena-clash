@@ -20,6 +20,8 @@ APP = {'MainActivity.java': [MAIN + 'java/de/meiss/arenaclash/'], 'SpielPlugin.j
        'capacitor.config.json': ['app/', MAIN + 'assets/']}        # tools/android/: hier ändern, nicht in der ZIP
 RES = os.path.join(ROOT, 'tools', 'android', 'res')                  # App-Symbole aus tools/symbole.mjs
 SYMBOLE = {MAIN + 'res/' + os.path.relpath(os.path.join(o, f), RES).replace(os.sep, '/'): os.path.join(o, f) for o, _, fs in sorted(os.walk(RES)) for f in sorted(fs)}
+ZIEL = 36                                                            # Android-Stufe, für die die App gemacht ist (targetSdk). Erst ab 37 sperrt Android 17 ihr das eigene WLAN, dann fänden sich zwei Freunde zu Hause nicht mehr.
+                                                                     # Google Play verlangt 36, ab August 2027 dann 37: Bis dahin muss die App die Erlaubnis ACCESS_LOCAL_NETWORK haben und danach fragen
 KEEP = {'cordova.js', 'cordova_plugins.js'}                         # gehört zu Capacitor
 PLAY = '''## Für den Play Store
 Die Datei für Google Play (`ArenaClash.aab`, schon signiert) baut GitHub bei jeder Veröffentlichung. Sie liegt im Repository unter *Releases* im Entwurf „Für die Stores“, den nur die Besitzer des Repositorys sehen. Daneben liegt `ArenaClash-Stores.zip` mit Bildern, Texten und einer Schritt-für-Schritt-Anleitung.
@@ -53,6 +55,10 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         if n == 'app/android/app/build.gradle':                     # steht am Handy unter „App-Info“, und Android erkennt daran, was neuer ist
             text, k = re.subn(r'versionCode \d+\n(\s*)versionName "[^"]*"', rf'versionCode {version_code(version)}\n\1versionName "{version}"', data.decode('utf-8'), count=1)
             assert k == 1, 'Versionsnummer in build.gradle nicht gefunden'
+            data = text.encode('utf-8')
+        if n == 'app/android/variables.gradle':
+            text, k = re.subn(r'targetSdkVersion = \d+', f'targetSdkVersion = {ZIEL}', data.decode('utf-8'), count=1)
+            assert k == 1, 'targetSdkVersion in variables.gradle nicht gefunden'
             data = text.encode('utf-8')
         if n == 'app/ANLEITUNG-ANDROID.md':
             text, k = re.subn(r'Spielstand in dieser ZIP: Version [^\n]*', f'Spielstand in dieser ZIP: Version {version}.', data.decode('utf-8'), count=1)

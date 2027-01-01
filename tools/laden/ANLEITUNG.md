@@ -1,6 +1,6 @@
 # Arena Clash in die Stores bringen
 
-Stand: 31. Dezember 2026. Menüs bei Google und Apple heißen ab und zu anders. Dann hilft die Suche oben auf der Seite.
+Stand: 2. Januar 2027. Menüs bei Google und Apple heißen ab und zu anders. Dann hilft die Suche oben auf der Seite.
 
 ## Kurz gesagt
 
@@ -22,14 +22,35 @@ Lass den Entwurf ein Entwurf. Den zweiten Entwurf **„Signatur“** nie lösche
 
 ## Google Play
 
+### Das solltest du bereitlegen
+- ein Google-Konto, am besten ein neues nur für das Spiel: Die E-Mail-Adresse für Nutzer steht später öffentlich im Store
+- eine Karte zum Bezahlen: Visa, Mastercard oder American Express. **Prepaid-Karten nimmt Google nicht**
+- Personalausweis, Reisepass oder Führerschein
+- einen Nachweis der Adresse, höchstens 90 Tage alt: zum Beispiel Kontoauszug, Strom- oder Internetrechnung
+- ein Android-Handy und eine Telefonnummer
+
+Macht es ein Elternteil, gehören Name, Karte und Ausweis alle zu dieser Person.
+
 ### 1. Konto eröffnen
-1. [play.google.com/console](https://play.google.com/console) öffnen, Kontotyp **Privat** wählen, 25 US-Dollar bezahlen.
-2. Name, Adresse und Ausweis bestätigen. Die Prüfung dauert ein paar Tage.
-3. Mit der App **Google Play Console** auf einem echten Android-Handy zeigen, dass du eins hast.
+1. [play.google.com/console](https://play.google.com/console) öffnen und anmelden, Kontotyp **Privat** wählen.
+2. **Entwicklername** ausdenken, er steht im Store unter dem Spiel. Er muss nicht dein richtiger Name sein. Den richtigen Namen und das Land zeigt Google trotzdem an.
+3. Beim **Zahlungsprofil** Name und Adresse genau so eintragen, wie sie im Ausweis und auf dem Nachweis stehen. Sonst lehnt Google sie ab, und die Gebühr gibt es nicht zurück.
+4. E-Mail-Adressen und Telefonnummer mit dem Code bestätigen, 25 US-Dollar bezahlen.
+5. Ausweis und Adressnachweis hochladen. Die Prüfung dauert ein paar Tage.
+6. Die App **Google Play Console** auf dem Android-Handy installieren und damit zeigen, dass du ein echtes Gerät hast.
 
-Im Store stehen später öffentlich: Name, Land und die E-Mail-Adresse für Nutzer. Leg dafür am besten eine eigene E-Mail-Adresse an.
+Irgendwann fragt Google nach dem **Gewerbetreibendenstatus**. Jedes Konto muss das beantworten, sonst kann Google Updates sperren. Für ein kostenloses Hobby-Spiel ohne Werbung und Käufe passt normalerweise „nicht gewerblich“. Entscheiden musst du das selbst, ich darf keine Rechtsberatung geben. Du kannst es später ändern.
 
-### 2. App anlegen
+### 2. Testpersonen sammeln, am besten sofort
+Google schaltet das Spiel erst frei, wenn **mindestens 12 Leute 14 Tage am Stück** als Tester angemeldet waren. Das dauert am längsten, also fang gleich damit an. Nimm lieber 15, falls jemand aussteigt. Jeder braucht ein Android-Handy und ein Google-Konto. Nimm echte Freunde und Familie, keine bezahlten Testdienste.
+
+Diese Nachricht kannst du verschicken:
+
+> Hey! Ich bringe mein Spiel Arena Clash in den Play Store. Bevor Google es freischaltet, müssen mindestens 12 Leute es 14 Tage lang testen. Machst du mit? Es kostet nichts.
+>
+> Du brauchst nur ein Android-Handy. Schick mir bitte die E-Mail-Adresse, mit der du im Play Store angemeldet bist. Ich trage sie ein und schicke dir dann einen Link: antippen, „Tester werden“, Spiel installieren. Bitte 14 Tage lang nicht löschen und immer mal wieder eine Runde spielen. Wenn dich etwas stört, schreib es mir.
+
+### 3. App anlegen
 **App erstellen**, dann:
 
 | Feld | Eintrag |
@@ -39,22 +60,37 @@ Im Store stehen später öffentlich: Name, Land und die E-Mail-Adresse für Nutz
 | App oder Spiel | Spiel |
 | Preis | Kostenlos |
 
-### 3. Fragen beantworten
+Fragt Google nach dem Paketnamen: `de.meiss.arenaclash`. Dass es die App schon außerhalb von Google Play gibt, stört nicht.
+
+### 4. Fragen beantworten
 Unter **App-Inhalte**. Die Antworten stehen unten bei „Antworten für Google Play“.
 
-### 4. Seite im Store füllen
-Unter **Store-Eintrag**: Texte aus `Google Play/Texte.txt`, Bilder aus dem Ordner `Google Play`.
+### 5. Seite im Store füllen
+Unter **Store-Eintrag**: Texte aus `Google Play/Texte.txt`, Bilder aus dem Ordner `Google Play`. Die sieben Bilder passen für Handy und Tablet. Die drei für Falt-Handys verlangt Google ab April 2027, du kannst sie gleich mit hochladen.
 
-### 5. Test mit 12 Leuten
-1. **Testen und veröffentlichen › Tests › Geschlossener Test**: neuen Test anlegen, Länder auswählen, die E-Mail-Adressen der Testpersonen eintragen (die von ihrem Google-Konto).
-2. Neue Version erstellen, `ArenaClash.aab` hochladen, zur Prüfung schicken.
-3. Nach der Freigabe den Link an alle schicken. Jeder tippt auf **Tester werden** und installiert das Spiel aus dem Play Store.
-4. Mindestens 12 Leute müssen 14 Tage am Stück dabei sein. Wer aussteigt, zählt nicht mehr. Nimm lieber 15.
+### 6. Erst selbst ausprobieren
+1. **Testen und veröffentlichen › Tests › Interner Test**: eine E-Mail-Liste mit deiner eigenen Adresse anlegen, neue Version erstellen, `ArenaClash.aab` hochladen.
+2. Den Link öffnen, **Tester werden**, das Spiel aus dem Play Store installieren und ein paar Runden spielen, auch mit einem Freund zusammen.
 
-Nimm echte Freunde und Familie, keine bezahlten Testdienste.
+Das dauert meist nur ein paar Stunden. So merkst du Fehler, bevor die 14 Tage laufen.
 
-### 6. Freischalten lassen
-Im **Dashboard** den **Produktionszugriff beantragen**. Google fragt, wie der Test lief und was du verbessert hast: Schreib ehrlich auf, was die Leute gesagt haben. Die Antwort kommt meist in einer Woche. Danach unter **Produktion** dieselbe Datei veröffentlichen.
+### 7. Test mit 12 Leuten
+1. **Testen und veröffentlichen › Tests › Geschlossener Test**: Länder auswählen, im Reiter **Tester** die E-Mail-Adressen deiner Testpersonen eintragen (mit Komma getrennt) und deine E-Mail-Adresse für Rückmeldungen.
+2. Dieselbe Version aus dem internen Test übernehmen und zur Prüfung schicken.
+3. Nach der Freigabe den Link an alle schicken. Über die Suche im Play Store findet man das Spiel noch nicht. Installieren müssen es alle über diesen Link, nicht mit der Datei, die du sonst verschickst.
+4. Schreib mit Datum auf, was die Leute sagen. Das will Google am Ende wissen. Sag es auch mir, dann bessere ich nach.
+
+Wer aussteigt und später wiederkommt, fängt mit den 14 Tagen von vorn an. Und Google achtet darauf, ob die Leute wirklich spielen: Das Event des Tages ist ein guter Grund, jeden Tag kurz hineinzusehen.
+
+### 8. Freischalten lassen
+Im **Dashboard** den **Produktionszugriff beantragen**. Google fragt nach dem Test, nach der App und was du verbessert hast. Zum Test schreibst du ehrlich auf, wie es war: Wie leicht hast du Leute gefunden, was haben sie ausprobiert, was haben sie gesagt, was wurde danach geändert. Zur App passt zum Beispiel:
+
+| Frage | Antwort |
+|---|---|
+| Für wen ist das Spiel? | Für Jugendliche ab 13 und Erwachsene, die kurze Actionspiele mögen und gern mit Freunden spielen |
+| Was ist das Besondere? | 22 eigene Figuren mit je drei Fähigkeiten, sechs Modi, ein Baukasten für eigene Karten und Räume für Freunde ganz ohne Konto. Keine Werbung, keine Käufe |
+
+Die Antwort kommt meist in einer Woche. Danach unter **Produktion** dieselbe Datei veröffentlichen.
 
 ### Freunde, die das Spiel schon haben
 Die App aus dem Play Store hat einen anderen Schlüssel als die Datei, die du bisher verschickt hast. Beide zusammen gehen nicht. So bleibt der Spielstand erhalten:
@@ -138,6 +174,7 @@ Kinder unter 13 bitte nicht ankreuzen: Dann gelten die strengen Familien-Regeln,
 | Können Nutzer miteinander umgehen oder Inhalte teilen? | Ja: Spielername, acht feste Sprechblasen, eigene Karten per Link. Kein freier Chat |
 | Teilt die App den Standort? | Nein |
 | Käufe in der App | Nein |
+| Tägliche Belohnungen, Druck weiterzuspielen | Es gibt drei Tagesaufgaben und ein Event. Wer einen Tag auslässt, verliert nichts |
 
 **Datensicherheit:**
 
@@ -181,9 +218,9 @@ Apple lehnt Spiele ab, die zum Rauchen oder zu Drogen ermuntern, und Google hat 
 
 ## Ab 2027: auch für die App, die du selbst verschickst
 
-Google will 2027 weltweit nur noch Apps von angemeldeten Entwicklern ohne Umwege installieren lassen. Das betrifft auch die APK, die du deinen Freunden schickst. Mit dem Konto bei Google Play kannst du das gleich mit erledigen und die App dort eintragen. Wer nicht in den Play Store will, bekommt auch ein kostenloses Konto, dann aber nur für höchstens 50 Geräte.
+Google will 2027 weltweit nur noch Apps von angemeldeten Entwicklern ohne Umwege installieren lassen. In Brasilien, Indonesien, Singapur und Thailand gilt das schon, für Deutschland gibt es noch kein Datum. Das betrifft auch die APK, die du deinen Freunden schickst. Mit dem Konto bei Google Play kannst du das gleich mit erledigen und die App dort eintragen. Wer nicht in den Play Store will, bekommt auch ein kostenloses Konto, dann aber nur für höchstens 50 Geräte.
 
 ## Quellen
 
-- Google: [Konto und Alter](https://support.google.com/googleplay/android-developer/answer/6112435?hl=de), [12 Testpersonen, 14 Tage](https://support.google.com/googleplay/android-developer/answer/14151465?hl=de), [Was öffentlich zu sehen ist](https://support.google.com/googleplay/android-developer/answer/13634081?hl=de), [Datensicherheit](https://support.google.com/googleplay/android-developer/answer/10787469?hl=de), [Zielgruppe](https://support.google.com/googleplay/android-developer/answer/9867159?hl=de), [Anmeldung von Entwicklern ab 2027](https://developer.android.com/developer-verification)
+- Google: [Konto, Alter und Karten](https://support.google.com/googleplay/android-developer/answer/6112435?hl=de), [Angaben für das Konto](https://support.google.com/googleplay/android-developer/answer/13628312?hl=de), [Ausweis und Adressnachweis in Deutschland](https://support.google.com/googleplay/android-developer/answer/15633622?hl=de&co=GENIE.CountryCode%3DDE), [Gewerblich oder nicht](https://support.google.com/googleplay/android-developer/answer/17594752?hl=de), [12 Testpersonen, 14 Tage, Produktionszugriff](https://support.google.com/googleplay/android-developer/answer/14151465?hl=de), [Tests einrichten](https://support.google.com/googleplay/android-developer/answer/9845334?hl=de), [Bilder für Falt-Handys](https://developer.android.com/google/play/requirements/screenshots-android-cli), [Was öffentlich zu sehen ist](https://support.google.com/googleplay/android-developer/answer/13634081?hl=de), [Datensicherheit](https://support.google.com/googleplay/android-developer/answer/10787469?hl=de), [Zielgruppe](https://support.google.com/googleplay/android-developer/answer/9867159?hl=de), [Anmeldung von Entwicklern ab 2027](https://developer.android.com/developer-verification)
 - Apple: [Anmelden](https://developer.apple.com/programs/enroll/), [Regeln für die Prüfung](https://developer.apple.com/app-store/review/guidelines/), [App anlegen](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/), [Schlüssel](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/), [Altersfreigabe](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), [Händler oder nicht](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/), [App-Datenschutz](https://developer.apple.com/app-store/app-privacy-details/), [Einreichen](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/)

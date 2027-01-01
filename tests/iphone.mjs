@@ -60,9 +60,9 @@ const gewonnen = () => tu(() => { document.querySelectorAll('.modal.on').forEach
 
 /* Ist etwas mit diesem Namen da? Auf dem überlasteten Mac dauert das Aufgehen manchmal lange, deshalb höchstens ms lang immer wieder nachsehen */
 const da = async (n, ms = 75000) => { const t0 = Date.now(); while (await finger('gibt ' + n) !== 'ja') if (Date.now() > t0 + ms) return false; const s = Math.round((Date.now() - t0) / 1000); if (s > 8) sag(`     ${n} war erst nach ${s} s da`); return true; };
-/* Teilen-Menü zumachen: neben das Fenster tippen, den Knopf drücken oder es nach unten wischen, wie es gerade klappt. Mit dem Menü darüber ist der kleine Mac überlastet und braucht für eine Berührung oft viele Sekunden, deshalb nach jedem Versuch länger nachsehen. Bleibt es offen, geht danach nichts mehr */
+/* Teilen-Menü zumachen: rechts neben das Fenster tippen (links liegt das Kameraloch), den Knopf drücken oder es nach unten wischen, wie es gerade klappt. Mit dem Menü darüber ist der kleine Mac überlastet und braucht für eine Berührung oft viele Sekunden, deshalb nach jedem Versuch länger nachsehen. Bleibt es offen, geht danach nichts mehr */
 const zuMenue = async () => {
-  const t0 = Date.now(), wege = ['tippen 30 200', 'knopf Schließen', 'tippen 850 200', 'ziehen 437 24 437 390 0'];
+  const t0 = Date.now(), wege = ['tippen 850 200', 'schirm 850 200', 'knopf Schließen', 'ziehen 437 24 437 390 0'];
   for (let i = 0; Date.now() < t0 + 170000; i++) { const weg = wege[i % wege.length]; await finger(weg); for (let j = 0; j < 4; j++) { await sleep(2000); if (await finger('gibt ActivityListView') === 'nein') { ok(true, `Das Teilen-Menü geht wieder zu (${weg}, nach ${Math.round((Date.now() - t0) / 1000)} s)`); return; } } }
   ok(false, 'Das Teilen-Menü geht nicht zu'); console.log(await finger('baum'));
 };

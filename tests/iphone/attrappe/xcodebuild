@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), { chro
   for (;;) {
     let z = ''; try { z = fs.readFileSync(FD, 'utf8'); } catch (e) {} const n = parseInt(z); if (!(n > letzte)) { await new Promise(r => setTimeout(r, 50)); continue; } letzte = n; const t = z.trim().split(' '), w = t.slice(2).map(Number); let a = 'ok';
     try {
-      if (t[1] === 'starten') await auf(); else if (t[1] === 'tippen') await pg.touchscreen.tap(w[0], w[1]);
+      if (t[1] === 'starten') await auf(); else if (t[1] === 'tippen' || t[1] === 'schirm') { if (teilen) teilen = t[1] !== 'schirm'; else await pg.touchscreen.tap(w[0], w[1]); }   // Das Teilen-Menü geht hier nur über „schirm“ zu, als läge die App falsch
       else if (t[1] === 'druecken') { const c = await ctx.newCDPSession(pg); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: w[0], y: w[1], id: 1 }] }); await pg.waitForTimeout(w[2] * 1000); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
       else if (t[1] === 'ziehen') { const c = await ctx.newCDPSession(pg), p = (x, y) => [{ x, y, id: 1 }]; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p(w[0], w[1]) }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: p(w[2], w[3]) }); await pg.waitForTimeout(w[4] * 1000); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
       else if (t[1] === 'drehen') await pg.setViewportSize({ width: gross[t[2]][0], height: gross[t[2]][1] });

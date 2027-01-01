@@ -2,6 +2,8 @@ import XCTest
 
 /// Liest Aufträge aus einer Datei auf dem Mac (FINGER_DATEI), führt sie im Simulator aus und schreibt das Ergebnis daneben. tests/iphone.mjs schreibt die Aufträge.
 /// Eine Zeile: Nummer Befehl Werte …   Punkte zählen ab der linken oberen Ecke der App, wie auf der Webseite.
+/// Mit „schirm“ zählen sie ab der Ecke des Bildschirms: Auf dem überlasteten Mac meldet Apples Werkzeug die Lage der App manchmal gedreht und auf ein Drittel verkleinert
+/// (gemessen am 1. Januar 2027 mit offenem Teilen-Menü). Dann landet jedes Tippen daneben, die Lage des Bildschirms stimmt trotzdem.
 final class Finger: XCTestCase {
     @MainActor func testLauf() throws {
         continueAfterFailure = true
@@ -16,11 +18,12 @@ final class Finger: XCTestCase {
             }
             letzte = nr
             let teile = zeile.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: " ").map(String.init), w = teile.dropFirst(2).map { Double($0) ?? 0 }
-            func punkt(_ i: Int) -> XCUICoordinate { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w[i], dy: w[i + 1])) }
+            func punkt(_ i: Int, _ wo: XCUIApplication? = nil) -> XCUICoordinate { (wo ?? app).coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: w[i], dy: w[i + 1])) }
             var antwort = "ok"
             switch teile[1] {
             case "starten": app.launch()
             case "tippen": punkt(0).tap()
+            case "schirm": punkt(0, brett).tap()
             case "druecken": punkt(0).press(forDuration: w[2])
             case "ziehen": punkt(0).press(forDuration: 0.05, thenDragTo: punkt(2), withVelocity: .fast, thenHoldForDuration: w[4])
             case "drehen": XCUIDevice.shared.orientation = teile[2] == "hoch" ? .portrait : .landscapeLeft; Thread.sleep(forTimeInterval: 1.5)
@@ -34,7 +37,7 @@ final class Finger: XCTestCase {
             case "gibt":      // Ist etwas mit diesem Namen zu sehen? (Teilen-Menü)
                 let name = teile.dropFirst(2).joined(separator: " ")
                 antwort = app.descendants(matching: .any)[name].firstMatch.waitForExistence(timeout: 5) ? "ja" : "nein"
-            case "baum": antwort = String(app.debugDescription.prefix(6000)) + "\n=====\n" + String(brett.debugDescription.prefix(3000))
+            case "baum": antwort = "App \(app.frame), Bildschirm \(brett.frame)\n" + String(app.debugDescription.prefix(6000)) + "\n=====\n" + String(brett.debugDescription.prefix(3000))
             case "ende": try "\(nr) ok".write(to: datei.appendingPathExtension("ok"), atomically: true, encoding: .utf8); return
             default: antwort = "unbekannt"
             }

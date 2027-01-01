@@ -1,10 +1,10 @@
 {
- "v": "5.4.1",
+ "v": "5.4.2",
  "apk": "3.11.0",
  "files": {
-  "index.html": "d34d9b444d2e8267c6380802dac199f48a33c1c2096354c3b8f2ee3c462bb565",
+  "index.html": "c3548a1dfbec94cdb611fe627cc258cd4c04ea234325adddf35aab0a20769269",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
-  "data.js": "cf11833cf021c429f6f320e978349e31fbf70002e5b04683d5bbd23fbf822573",
+  "data.js": "d221b8b2cb8ad5e4a91984ec9fba9f005559352dbfaa2dd27e2b5958865a240f",
   "rewards.js": "02e525c9976104bdf8b08fdc2925486e02f3371e4935545ec9ae1d0a2132f8a9",
   "progress.js": "a34c1dab7fb05088eaa9e29fbcacfd5398fffd29dd21bde6f504db0e76f6dca4",
   "world.js": "73d67a79e07c2c8ed8d784967f8fd746b436206c4c9dad20b3bb3db7957378fc",

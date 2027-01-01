@@ -1,10 +1,12 @@
 // Macht die Bilder für Google Play und den App Store aus dem echten Spiel (Store-Fassung, 3D-Grafik), jedes in den Punktgrößen, die die Läden verlangen.
-// Aufruf: node tools/laden/bilder.mjs [iphone ipad play grafik] [nur=kampf,boss]   Ergebnis in test-output/laden/bilder/, danach packt tools/laden/packen.py alles in eine ZIP
+// Aufruf: node tools/laden/bilder.mjs [iphone ipad play falt grafik] [nur=kampf,boss]   Ergebnis in test-output/laden/bilder/, danach packt tools/laden/packen.py alles in eine ZIP
 import { createRequire } from 'module'; import fs from 'fs';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), start = require('../../tests/serve.cjs');
 const arg = process.argv.slice(2), nur = (arg.find(a => a.startsWith('nur=')) || '').slice(4).split(',').filter(Boolean), OUT = new URL('../../test-output/laden/bilder/', import.meta.url).pathname; fs.mkdirSync(OUT, { recursive: true });
 /* b × h Punkte auf der Seite, d Bildpunkte je Punkt. Das fertige Bild ist b·d × h·d groß: iPhone 6,9 Zoll 2868×1320, iPad 13 Zoll 2752×2064, Play 1920×1080 */
-const FORM = { iphone: { b: 956, h: 440, d: 3, laden: 'ios' }, ipad: { b: 1376, h: 1032, d: 2, laden: 'ios' }, play: { b: 960, h: 540, d: 2, laden: 'play' } }, ART = arg.filter(a => FORM[a] || a === 'grafik'), los = ART.length ? ART : ['iphone', 'ipad', 'play', 'grafik'];
+const FORM = { iphone: { b: 956, h: 440, d: 3, laden: 'ios' }, ipad: { b: 1376, h: 1032, d: 2, laden: 'ios' }, play: { b: 960, h: 540, d: 2, laden: 'play' },
+  /* Falt-Handys: Google verlangt ab April 2027 für neue Spiele und Updates mindestens drei Bilder, je eins im Verhältnis 1:1, 4:3 und 10:16. Jedes Format zeigt hier nur eine Szene */
+  'falt-1x1': { b: 840, h: 840, d: 2, laden: 'play', nur: 'kampf' }, 'falt-4x3': { b: 1024, h: 768, d: 2, laden: 'play', nur: 'boss' }, 'falt-10x16': { b: 800, h: 1280, d: 2, laden: 'play', nur: 'freunde' } }, FALT = Object.keys(FORM).filter(k => k.startsWith('falt')), ART = arg.flatMap(a => a === 'falt' ? FALT : FORM[a] || a === 'grafik' ? [a] : []), los = ART.length ? ART : ['iphone', 'ipad', 'play', ...FALT, 'grafik'];
 const PROFIL = { name: 'Du', trophies: 860, top: 860, games: 90, sel: 'nova', mode: 'gems', world: 'meadow', special: 1, coins: 2480, keys: 6, chests: ['holz', 'silber', 'gold'], seen: { tut: 1, ur: 1, skins: 1, stats: 1, fr: 1, trick: 9, t_nova: 9, t_mira: 9, t_kasimir: 9 }, st: {}, bt: { nova: 240, mira: 310, flora: 120, kasimir: 90, funke: 60, frost: 40 }, ur: 1, settings: { flash: 1 } };
 
 /* Die Szenen: Überschrift und was zu sehen ist. Läuft in der Seite, A = Test-Zugriff */
@@ -59,7 +61,7 @@ async function rahmen(p, f, titel, roh, datei) {
   await q.screenshot({ path: datei, type: 'jpeg', quality: 93 }); await q.close();   // JPEG hat keine Durchsichtigkeit, die lehnen beide Läden ab
 }
 const t0 = Date.now(); for (const a of los.filter(a => FORM[a])) await (async a => {
-  const f = FORM[a]; for (const k of ALLE) { const n = Object.keys(SZENEN).indexOf(k) + 1, p = await seite(f); try { await szene(p, SZENEN[k][1], f); const roh = await p.screenshot(); if (process.env.ROH) fs.writeFileSync(OUT + `${a}-${n}-${k}-roh.png`, roh); await rahmen(p, f, SZENEN[k][0], roh, OUT + `${a}-${n}-${k}.jpg`); console.log(`${a}-${n}-${k}.jpg`, f.b * f.d + '×' + f.h * f.d, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } catch (e) { err.push(a + ' ' + k + ': ' + e.message.split('\n')[0]); } await p.context().close(); }
+  const f = FORM[a]; for (const k of ALLE) { if (f.nur && f.nur !== k) continue; const n = Object.keys(SZENEN).indexOf(k) + 1, p = await seite(f); try { await szene(p, SZENEN[k][1], f); const roh = await p.screenshot(); if (process.env.ROH) fs.writeFileSync(OUT + `${a}-${n}-${k}-roh.png`, roh); await rahmen(p, f, SZENEN[k][0], roh, OUT + `${a}-${n}-${k}.jpg`); console.log(`${a}-${n}-${k}.jpg`, f.b * f.d + '×' + f.h * f.d, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } catch (e) { err.push(a + ' ' + k + ': ' + e.message.split('\n')[0]); } await p.context().close(); }
 })(a);
 /* Kopfbild für Google Play, 1024×500: Titel in der Mitte, denn die Ränder schneidet Play manchmal ab */
 if (los.includes('grafik') && !nur.length) {
