@@ -58,6 +58,7 @@ Am 31. Dezember kam ein Einladungslink auf dem nachgestellten iPhone einmal nich
 - Mit 5.4.0 waren die Teile Start, Teilen und 3D-Grafik auf dem nachgestellten iPhone grün.
 
 ## Offen
+- **Als Nächstes:** Steht Groll ganz am rechten Kartenrand, liegt er auf kleinen Handys teilweise unter dem Super-Knopf (beim Spielen auf 568 × 320 gesehen). Die Kamera müsste dort auch zur Seite nachrücken.
 - Auf echten Handys und echten Grafikkarten habe ich das nicht ausprobiert, nur auf nachgestellten.
 - Ideen für später: ein zweiter Boss, Gamepad, Karten-Links direkt in der App öffnen.
 - Google Play und App Store warten auf die Konten, siehe [[2026-12-31 Arena Clash in die Stores – Google Play und App Store]].

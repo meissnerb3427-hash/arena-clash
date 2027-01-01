@@ -370,5 +370,6 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Der freie Umweg-Server (TURN) in `net.js` antwortete zuletzt nicht.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
+- Bosskampf auf kleinen Handys quer: Steht Groll am rechten Kartenrand, liegt er teilweise unter dem Super-Knopf. Nach oben und unten hält die Kamera ihn seit v5.4.1 frei, zur Seite noch nicht (sie bleibt am Kartenrand stehen, nur für die eigene Figur schaut sie mit `freeBox` darüber hinaus).
 - Ideen: zweiter Boss, Gamepad, Karten-Links direkt in der App öffnen.
 - Das Repository ist öffentlich: Nie Schlüssel oder Passwörter einchecken.
