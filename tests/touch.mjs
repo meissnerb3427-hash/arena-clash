@@ -1,6 +1,7 @@
 // Touch-Test: Laufen, Zielen, Schießen, Super, Trick und Emotes mit echten Fingern (hoch und quer), und die eigene Figur bleibt am Kartenrand frei zu sehen.
 // Aufruf: npm run touch
 import { createRequire } from 'module';
+import { pfeile, bosskamera } from './pfeile.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const start = require('./serve.cjs');
@@ -62,6 +63,8 @@ const run = async dev => {
       for (const k of ['moveHome', 'aimHome']) if (Math.hypot(x - u[k].x, y - u[k].y) < 28) no('unter dem Daumen'); }
     return bad; });
   ok('Figur am Kartenrand frei zu sehen', !eck.length, eck.join(' | '));
+  for (const m of ['showdown', 'zone', 'boss']) { const r = await pfeile(pg, m); ok('Pfeile am Rand: ' + m, r.ok, r.ok ? r.n + ' an sieben Stellen' : JSON.stringify(r)); }
+  const ka = await bosskamera(pg); ok('Boss weit weg: beide ganz im Bild', ka.ok, ka.bad.join(' | '));
   ok('Keine Fehler im Browser', !errs.length, errs.join(' | '));
   await ctx.close();
 };

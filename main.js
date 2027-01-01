@@ -126,7 +126,7 @@ function modeIcon(cv,mode,mix,rule){
   else if(mode==='zone'){g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.ellipse(0,13,23,10,0,0,7);g.stroke();g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-3,14);g.lineTo(-3,-24);g.stroke();
     g.fillStyle='#fff';g.beginPath();g.moveTo(-1,-26);g.lineTo(21,-18);g.lineTo(-1,-7);g.closePath();g.fill();}
   else if(mode==='training'){for(const[r,c]of[[24,'#fff'],[17.5,'#e8402f'],[11,'#fff'],[5,'#e8402f']]){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();}
-  else if(mode==='boss'){g.save();g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1});g.restore();}
+  else if(mode==='boss'){g.save();g.translate(0,5);g.scale(.43,.43);AC.drawBrawler(g,'groll',1.45,0,{t:1,mv:0});g.restore();}
   else if(mode==='mix')dice(g,0,0,17,-.22);
   else if(mode==='maps'){g.fillStyle='#fff';g.strokeStyle='#120a33';g.lineWidth=3;g.beginPath();g.roundRect(-21,-21,42,42,6);g.fill();g.stroke();for(const[a,b,c]of['102','023','310'].flatMap((r,y)=>[...r].map((v,x)=>[x,y,+v]))){if(!c)continue;g.fillStyle=['','#8d6bd8','#3fae4a','#46b4ff'][c];g.fillRect(-18+a*12.4,-18+b*12.4,11.2,11.2);}}
   else{g.save();g.scale(1.9,1.9);AC.drawBall(g,{x:0,y:1,vx:0,vy:0},0,true);g.restore();}
@@ -1228,9 +1228,9 @@ const small=()=>Math.min(W,H)<500;
 const endWait=r=>r.boss&&r.winTeam===0?2900:1600;   // den Zusammenbruch des Bosses darf man auskosten
 /* Freier Platz im Bild (in Bildpunkten): Hier soll die eigene Figur bleiben, damit sie am Kartenrand nicht unter der Anzeige oben, den Daumen oder dem Super-Knopf verschwindet */
 function freeBox(){
-  const s=cam.scale,t=inset.t+60+66*s;   // 66: so hoch reichen Name und Leben über die Figur
-  if(!touchMode)return{l:130,r:W-150,t,b:H-34*s-20};
-  return W>H?{l:inset.l+(W-inset.l-inset.r)*.25,r:W-inset.r-(W-inset.l-inset.r)*.27,t,b:H-inset.b-34*s-8}:{l:W*.17,r:W*.83,t,b:H-inset.b-195};
+  const s=cam.scale,t=inset.t+60+66*s,u=34*s+(S.tipH||0);   // 66: so hoch reichen Name und Leben über die Figur. tipH: Steht unten ein Tipp, bleibt sie darüber
+  if(!touchMode)return{l:130,r:W-150,t,b:H-u-20};
+  return W>H?{l:inset.l+(W-inset.l-inset.r)*.25,r:W-inset.r-(W-inset.l-inset.r)*.27,t,b:H-inset.b-u-8}:{l:W*.17,r:W*.83,t,b:H-inset.b-195};
 }
 function camTarget(){
   const v=S.view,me=S.me;
@@ -1277,7 +1277,7 @@ function stepGame(dt){
   if(v.mode==='gems'&&v.countdown&&!S.cdShown){S.cdShown=true;const mine=v.countdown.team===me.team;ui.banner={text:mine?'Haltet durch!':'Achtung!',color:mine?'#5bd0ff':'#ff6b6b',life:1.5};}
   if(!v.countdown)S.cdShown=false;
   // Kamera blickt etwas in Zielrichtung voraus (Maus: Richtung Mauszeiger; Handy: nur bei längerem Zielen)
-  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0;
+  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0;S.tipH=(S.tipH||0)+((ui.hint||fx.tip?28:0)-(S.tipH||0))*Math.min(1,dt*5);
   if(t===me&&me.alive&&!S.paused){
     if(!touchMode&&mouse.seen){lx=clamp((mouse.x-W/2)/cam.scale*.22,-170,170);ly=clamp((mouse.y-H/2)/cam.scale*.22,-120,120);}
     else if(sticks.aim&&performance.now()-sticks.aim.t0>250){const a=stickAim(sticks.aim,1);if(a.l>20){const r=Math.min(BR[me.type].range,650)*.28;lx=Math.cos(a.a)*r;ly=Math.sin(a.a)*r;}}}
@@ -1286,8 +1286,9 @@ function stepGame(dt){
     // Platz bis zum Bildrand: oben liegt die Leiste mit seinem Leben, am Handy liegen an den Seiten die Daumen
     const mx=Math.max(0,touchMode?W*.2/cam.scale:W/2/cam.scale-190),up=Math.max(0,hh-(66+inset.t)/cam.scale-78),dn=Math.max(0,hh-(wake||small()?105:140)),f=wake?.8:.45;
     lx=clamp(lx*.5+(S.bx-me.x)*f,-mx,mx);ly=clamp(ly*.5+(S.by-me.y)*f,-dn,up);
+    if(!wake)ly=Math.max(44-hh,Math.min(ly,S.by-me.y-84-(64+inset.t)/cam.scale+hh));   // steht er weiter oben, rückt sie nach, bis seine Krone unter der Leiste zu sehen ist. Die eigene Figur bleibt trotzdem im Bild (freeBox)
     // Höhe der Kamera: Beim Aufwachen passt er unter der Leiste ganz ins Bild, danach geht sie näher heran. Ist er weit weg, geht sie langsam wieder etwas höher
-    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(dy*1.05+250,540,700);
+    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(Math.max(dy*1.05+250,(dy+128)/(1-(72+inset.t+inset.b)/H)),540,720);
     S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705?2.4:1.2));}
   if(S.tut)ly=ly*.4-ui.tutH/2/cam.scale;   // Einführung: der Kasten oben verdeckt sonst die Puppen
   if(fx.gateJump){if(t===me){cam.x+=fx.gateJump[0];cam.y+=fx.gateJump[1];}fx.gateJump=null;}   // Mondtor: Die Kamera springt mit, statt über die ganze Karte zu sausen
@@ -1603,7 +1604,7 @@ function renderLobby(){
   if(isOn('invite'))renderInvite();if(mate&&isOn('mate'))renderMate();
 }
 let grollT=0,grollN=0;
-function drawBoss(){const c=$('lBoss'),g=c.getContext('2d'),w=c.width;grollN++;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(w/210,0,0,w/210,w/2,w*.6);AC.drawBrawler(g,'groll',Math.PI/2+Math.sin(grollT*.6)*.3,0,{t:grollT});}
+function drawBoss(){const c=$('lBoss'),g=c.getContext('2d'),w=c.width;grollN++;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,w);g.setTransform(w/210,0,0,w/210,w/2,w*.6);AC.drawBrawler(g,'groll',Math.PI/2+Math.sin(grollT*.6)*.3,0,{t:grollT,mv:0});}
 function lobbyStep(dt){
   if(!L||!L.myPid||!seats.length)return;drawEmoPanel(menuT);const t0=performance.now(),show=[];
   seats.forEach((s,i)=>{
@@ -2326,7 +2327,7 @@ function openApp(code){closeRoom();setTimeout(()=>window.open('intent://raum/'+c
   enterRoom(code);})();
 if(/[?&]app=fehlt/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}
   confirmBox('Auf diesem Handy fehlt die App noch, oder sie ist zu alt. Willst du sie jetzt laden?\nInstallier sie und starte sie einmal. Danach machst du hier weiter: Einstellungen, SPIELSTAND UMZIEHEN.',false,true).then(y=>{if(y)location.href=APK_URL;});}
-if(window.Capacitor){window.acBack=goBack;acLink();}
+if(window.Capacitor){window.acBack=goBack;acLink();const wach=()=>{if(!document.hidden)acLink();};addEventListener('focus',wach);document.addEventListener('visibilitychange',wach);}   // beim Zurückkommen noch einmal nachfragen: Ein sehr langsames Handy verschluckt sonst den Ruf der App
 friendRun();
 {const l=AC.claimBrawlers(P);if(l.length){heroQ.push(...l);save();}}   // wer die Bedingung schon vor diesem Start erfüllt hat, zum Beispiel nach dem Update
 setTimeout(()=>{if(!isOn('mapWin')&&!tellRanks())tellMoved();},700);

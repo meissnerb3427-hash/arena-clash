@@ -37,6 +37,7 @@ async function szene(p, o, f = {}) {
       for (let i = 0; i < 40; i++) { halt(); A.step(1, 1 / 30); } halt(); W.bullets.length = W.lobs.length = W.events.length = 0; for (const u of W.units) u._hitT = u._flash = u.flash = 0; AC.FX.prototype.process = function (ev, ...r) { return zeig.call(this, ev.filter(e => !/^(dmg|heal)$/.test(e.k)), ...r); };   // Kamera kommt nach
       for (const [u] of paare) { if (u === boss) continue; const f = feind(u), a = Math.atan2(f.y - u.y, f.x - u.x); u.ang = a; u.lastAtk = -9; if ((o.sup || []).includes(u.type)) { u.sup = 1; W.superAtk(u, a, f.x, f.y); } else W.attack(u, a, f.x, f.y); }
       for (let i = 0; i < 5; i++) { A.step(1, 1 / 30); for (const [u, [x, y]] of paare) if (!u.dash && !u.air) { u.x = x; u.y = y; } }
+      if (boss) { W.bossSet('stomp', 1); W.boss.t = .72; boss.ang = 1.35; boss._lg = null; }   // Der Boss holt zum Stampfen aus und sieht dabei zu uns
       for (const u of W.units) u.flash = 0; A.S.paused = true; A.ui.hint = ''; A.ui.banner = null; document.getElementById('pause').classList.remove('on'); A.renderer.draw = function (v, m, fx, ...r) { if (!o.tipp) { fx.tip = null; fx.tips = []; } return malt.call(this, v, m, fx, ...r); };
     }, { ...o, eng: f.h < 500 ? .76 : 1 }); await weiter(p);
   } else if (o.lobby) {

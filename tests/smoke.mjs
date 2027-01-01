@@ -2,6 +2,7 @@
 // Einmalig: npm install && npx playwright install chromium
 // Aufruf:  npm run smoke     (Screenshots landen in test-output/)
 import { chromium } from 'playwright';
+import { pfeile, bosskamera, PFEILMODI } from './pfeile.mjs';
 import { createRequire } from 'module';
 import fs from 'fs';
 const require = createRequire(import.meta.url);
@@ -43,6 +44,11 @@ try {
         fx.texts = alt; AC.figTakt = takt; delete v.visibleTo; u._emo = undefined; [u.x, u.y] = wo; return aus; }, mode);
       if (process.env.LOG) console.log(b, h, mode, JSON.stringify(r)); if (r.ohne || [...r.weg, ...r.balken, ...r.blase].some(n => n > 20) || Math.min(r.da, r.balkenDa * 2, r.blaseDa, r.neben === undefined ? 300 : r.neben * 2) < 300 || r.frueher && r.frueher.some(n => n < 40)) throw new Error(`${b}×${h} ${mode}: Etwas liegt hinter der Anzeige oben oder fehlt darunter ${JSON.stringify(r)}`); } }
   console.log('Texte, Namen, Balken und Sprechblasen bleiben aus der Anzeige oben heraus: ok'); await pg.setViewportSize({ width: 1280, height: 720 });
+  for (const [b, h] of [[1000, 560], [1280, 720]]) { await pg.setViewportSize({ width: b, height: h }); await pg.waitForTimeout(150); for (const m of PFEILMODI) { const r = await pfeile(pg, m); if (!r.ok) throw new Error(`Pfeile am Rand, ${b}×${h} ${m}: ${JSON.stringify(r)}`); } const k = await bosskamera(pg); if (!k.ok) throw new Error(`Kamera im Bosskampf, ${b}×${h}: ${k.bad.join(' | ')}`); }
+  // Giftgas: außerhalb des Kreises ist alles grün überzogen, auch in der einfachen Grafik (in 5.0 bis 5.3.3 war nur der Rand zu sehen)
+  const gas = await pg.evaluate(() => { __ac.setP({ mode: 'showdown', sel: 'nova', world: 'snow' }); __ac.startOffline(); __ac.step(60); const S = __ac.S, v = S.view, R = __ac.renderer, d = R.dpr, mitte = v.MW * 24; S.paused = true; v.time = v.gasStart + v.gasDur * .5; const s = v.safeHalf(), me = S.me; me.x = mitte - s; me.y = mitte; S.paused = false; for (let i = 0; i < 6; i++) { __ac.step(20); me.x = mitte - v.safeHalf(); me.y = mitte; } __ac.step(0);
+    const c = __ac.cam, x0 = (mitte - v.safeHalf() - c.x) * c.scale + innerWidth / 2, gr = (a, b) => { const p = R.g.getImageData(Math.round(a * d), Math.round(innerHeight * .25 * d), Math.round((b - a) * d), Math.round(innerHeight * .5 * d)).data; let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 1] > p[i] + 25 && p[i + 1] > p[i + 2] + 10) n++; return n / (p.length / 4); }; return [gr(Math.max(0, x0 - 330), x0 - 20), gr(x0 + 90, x0 + 330)].map(q => +q.toFixed(2)); });
+  if (gas[0] < .9 || gas[1] > .5) throw new Error('Giftgas ist nicht zu sehen (grün außen und innen): ' + gas); console.log('Pfeile am Rand liegen frei, Giftgas ist grün', gas); await pg.setViewportSize({ width: 1280, height: 720 });
   const multi = async mode => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 640 } });
   const A = await ctx.newPage(), B = await ctx.newPage(); watch(A, mode + ' host'); watch(B, mode + ' gast');
