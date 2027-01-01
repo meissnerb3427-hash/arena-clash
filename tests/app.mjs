@@ -1,11 +1,11 @@
-// Startet die fertige Android-App auf einem echten Android und prüft, was sich am Computer nur nachstellen lässt: Start, Finger, Zurück-Taste, Teilen-Menü, Einladungslink, Selbst-Aktualisierung.
+// Startet die fertige Android-App auf einem echten Android und prüft, was sich am Computer nur nachstellen lässt: Start, Finger, Zurück-Taste, Teilen-Menü, Einladungslink, Selbst-Aktualisierung, Verbindung im selben WLAN.
 // Läuft bei GitHub im Emulator, bevor die App veröffentlicht wird (.github/workflows/android.yml). Aufruf: node tests/app.mjs ArenaClash.apk   (braucht adb und ein Gerät)
 // Bilder in test-output/app/, mit BILDER=1 zusätzlich klein im Protokoll (Zeilen „BILD name teil base64“).
 import { createRequire } from 'module';
 import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { HOME, V, fassung, gib } from './fassung.mjs';
-const require = createRequire(import.meta.url), { _android } = require('playwright'), PKG = 'de.meiss.arenaclash', OUT = 'test-output/app/', apk = process.argv[2] || 'ArenaClash.apk', PLAY = /Play/.test(apk); fs.mkdirSync(OUT, { recursive: true });
+const require = createRequire(import.meta.url), { _android, chromium } = require('playwright'), PKG = 'de.meiss.arenaclash', OUT = 'test-output/app/', apk = process.argv[2] || 'ArenaClash.apk', PLAY = /Play/.test(apk); fs.mkdirSync(OUT, { recursive: true });
 let fails = 0; const errs = [], ok = (c, m) => { console.log((c ? 'OK   ' : 'FEHL ') + m); if (!c) fails++; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 27, timeout: 120000 }), sh = c => adb('shell', c).toString().trim();
 const oben = () => (sh('dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*/) || [''])[0], bis = async (f, ms = 8000) => { const end = Date.now() + ms; let r; while (!(r = await f()) && Date.now() < end) await sleep(200); return r; };
@@ -71,6 +71,16 @@ try {
   if (await frage(() => window.AC && AC.VERSION) === V) await frage(() => document.getElementById('newsBar').click()); ok((selbst || fertig === '90.1.0') && await warte(pg, () => window.AC && AC.VERSION === '90.1.0' && window.__ac, null, 20000), 'Neue Fassung geladen und gestartet' + (selbst ? ' (von selbst)' : '')); await sleep(1500); bild('7-neue-fassung');
   sh('am force-stop ' + PKG); await sleep(800); starten(); pg = await seite(); const s = await pg.evaluate(() => ({ v: AC.VERSION, app: window.acApp, start: performance.now(), name: __ac.P.name })); ok(s.v === '90.1.0' && s.app === V && s.name === 'Kim', `Nach dem Schließen startet die App ohne Internet gleich mit der neuen Fassung (${(s.start / 1000).toFixed(1)} s)`);
   await pg.evaluate(() => { __ac.startOffline({}); }); ok(await warte(pg, () => __ac.S && __ac.S.view.time > 1, null, 20000), 'Darin läuft eine Runde'); bild('8-runde');
+
+  /* Freund im selben WLAN: Die App verbindet sich ohne jeden Server direkt mit einem zweiten Gerät, hier mit Chrome auf dem Rechner, der das Handy nachstellt.
+     Ab Android 17 sperrt das System das eigene Netz für Apps, die auf Android 17 zielen und keine Erlaubnis dafür haben. Dann fänden sich zwei Freunde im selben WLAN nicht */
+  sh('svc data disable'); sh('cmd connectivity airplane-mode disable'); sh('svc wifi enable'); const wlan = await bis(() => (/inet ([\d.]+)/.exec(sh('ip -4 addr show wlan0 || true')) || [])[1], 60000); await sleep(4000);
+  const br = await chromium.launch({ channel: 'chrome', args: ['--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebRTC'] }), freund = await br.newPage(), adressen = s => (s.match(/a=candidate.*/g) || []).map(z => z.split(' ')).map(z => z[7] + ' ' + z[2] + ' ' + z[4]).join(', ') || 'keine';
+  const angebot = await pg.evaluate(async () => { const c = window.__c = new RTCPeerConnection(), k = c.createDataChannel('probe'); window.__an = new Promise(r => { k.onopen = () => k.send('hallo'); k.onmessage = e => r(e.data); }); await c.setLocalDescription(await c.createOffer()); await new Promise(r => { c.onicegatheringstatechange = () => c.iceGatheringState === 'complete' && r(); setTimeout(r, 5000); }); return c.localDescription.sdp; });
+  const antwort = await freund.evaluate(async sdp => { const c = window.__c = new RTCPeerConnection(); c.ondatachannel = e => { e.channel.onmessage = m => e.channel.send(m.data + ' zurück'); }; await c.setRemoteDescription({ type: 'offer', sdp }); await c.setLocalDescription(await c.createAnswer()); await new Promise(r => { c.onicegatheringstatechange = () => c.iceGatheringState === 'complete' && r(); setTimeout(r, 5000); }); return c.localDescription.sdp; }, angebot);
+  const echo = await pg.evaluate(async sdp => { const t0 = performance.now(); await __c.setRemoteDescription({ type: 'answer', sdp }); const a = await Promise.race([__an, new Promise(r => setTimeout(() => r('nichts'), 25000))]); return { a, ms: Math.round(performance.now() - t0), ice: __c.iceConnectionState }; }, antwort); await br.close();
+  console.log(`     WLAN ${wlan}, Ziel der App: Android-Stufe ${(/targetSdk=(\d+)/.exec(sh('dumpsys package ' + PKG)) || [])[1]}, Adressen der App: ${adressen(angebot)}, des Freundes: ${adressen(antwort)}, Ergebnis ${JSON.stringify(echo)}`);
+  ok(echo.a === 'hallo zurück', 'Verbindung zu einem Freund im selben WLAN');
 } catch (e) { fails++; console.log('ABBRUCH ' + (e.stack || e)); bild('fehler'); }
 /* Nur was von unserer App kommt: Das System selbst meldet im Emulator auch ohne uns Fehler */
 const log = adb('logcat', '-d').toString().split('\n'); for (const z of log) { const m = /Start proc (\d+):de\.meiss\.arenaclash[/:]/.exec(z); if (m) pids.add(m[1]); }
