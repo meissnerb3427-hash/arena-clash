@@ -2,7 +2,7 @@
 // Läuft bei GitHub im Emulator, bevor die App veröffentlicht wird (.github/workflows/android.yml). Aufruf: node tests/app.mjs ArenaClash.apk   (braucht adb und ein Gerät)
 // Bilder in test-output/app/, mit BILDER=1 zusätzlich klein im Protokoll (Zeilen „BILD name teil base64“).
 import { createRequire } from 'module';
-import fs from 'fs'; import os from 'os'; import net from 'net';
+import fs from 'fs'; import os from 'os'; import net from 'net'; import dgram from 'dgram';
 import { execFileSync, spawn } from 'child_process';
 import { HOME, V, fassung, gib } from './fassung.mjs';
 const require = createRequire(import.meta.url), { _android, chromium } = require('playwright'), PKG = 'de.meiss.arenaclash', OUT = 'test-output/app/', apk = process.argv[2] || 'ArenaClash.apk', PLAY = /Play/.test(apk); fs.mkdirSync(OUT, { recursive: true });
@@ -19,23 +19,27 @@ const an = (p, id) => p.evaluate(i => document.getElementById(i).classList.conta
 
 /* Freund im selben WLAN: Die App verbindet sich ohne jeden Server direkt mit einem zweiten Gerät, hier mit Chrome auf dem Rechner, der das Handy nachstellt.
    Ab Android 17 sperrt das System das eigene Netz für Apps, die auf Android 17 zielen (targetSdk 37) und keine Erlaubnis dafür haben. Dann fänden sich zwei Freunde im selben WLAN nicht */
+/* Das nachgestellte Handy kennt den Rechner in seinem WLAN nur als 10.0.2.2. Dieser Bote reicht weiter, was dort ankommt, und bringt die Antwort zurück.
+   Unter seiner echten Adresse läge der Rechner hinter dem Router, und das zählt für Android nicht als eigenes WLAN */
+const bote = (ziel, port) => new Promise(r => { const s = dgram.createSocket('udp4'), m = new Map(); s.on('message', (d, v) => { let u = m.get(v.port); if (!u) { m.set(v.port, u = dgram.createSocket('udp4')); u.on('message', a => s.send(a, v.port, v.address)); } u.send(d, port, ziel); }); s.bind(0, '0.0.0.0', () => r({ port: s.address().port, zu: () => { s.close(); m.forEach(u => u.close()); } })); });
 const wlan = async wer => {
   const still = c => { try { return sh(`${c} 2>&1 || true`).replace(/\s+/g, ' ').slice(0, 900) || 'nichts'; } catch (e) { return 'Fehler: ' + e.message.split('\n')[0].slice(0, 160); } };
   sh('am force-stop ' + PKG); sh('cmd connectivity airplane-mode disable'); sh('svc data disable'); sh('svc wifi enable'); const t0 = Date.now(), rechner = Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal).address, uid = (/uid:(\d+)/.exec(sh('pm list packages -U ' + PKG)) || [])[1];
   const da = await bis(() => { const z = sh('dumpsys connectivity').split('\n').find(l => /NetworkAgentInfo/.test(l) && /Transports: WIFI/.test(l) && /[&:\s]VALIDATED/.test(l)); return z && (/LinkAddresses: \[([^\]]*)/.exec(z) || [])[1]; }, 60000);
   console.log(`     ${wer}: ${still(`dumpsys package ${PKG} | grep -oE "versionName=[^ ]*|targetSdk=[0-9]*"`)}, uid ${uid}. WLAN ${da ? 'nach ' + Math.round((Date.now() - t0) / 1000) + ' s da: ' + da : 'nicht bestätigt: ' + still('ip -4 addr show wlan0')}, Weg zum Rechner: ${still(`ip route get ${rechner} uid ${uid}`)}`);
+  starten(); const pg = await seite(); await sleep(1500);
   const gruss = net.createServer(k => { k.on('error', () => {}); k.end('da\n'); }).listen(9471);
   const ruf = (als, ziel) => new Promise(r => { const k = spawn('adb', ['shell', `${als}toybox nc -w 4 ${ziel} 9471 < /dev/null 2>&1`]); let t = ''; k.stdout.on('data', d => t += d); k.on('close', () => r(t.replace(/\s+/g, ' ').trim().slice(0, 120) || 'nichts')); setTimeout(() => k.kill(), 9000); });   // nicht mit execFileSync: Der Server hier muss antworten können
   for (const ziel of [rechner, '10.0.2.2']) console.log(`     ${ziel}: als App „${await ruf(`su ${uid},${uid},3003 `, ziel)}“, als System „${await ruf('', ziel)}“`); gruss.close();
-  console.log('     Sperre: ' + still('dumpsys platform_compat | grep -i local_network') + ' || ' + still('su 0 dumpsys connectivity trafficcontroller | grep -iA9 local') + ' || ' + still(`dumpsys package ${PKG} | grep -i local_network`));
-  starten(); const pg = await seite(); await sleep(1500);
+  console.log('     Sperre: ' + still('dumpsys platform_compat | grep -i local_network') + ' || ' + still(`su 0 dumpsys connectivity trafficcontroller | grep -iE "blocked|10.0.2.0|${uid}"`) + ' || ' + still(`dumpsys package ${PKG} | grep -i local_network`));
   const eigene = n => pg.evaluate(async n => { const c = new RTCPeerConnection({ iceServers: n ? AC.ICE.iceServers : [] }), t0 = performance.now(), l = []; c.onicecandidate = e => l.push(Math.round(performance.now() - t0) + ' ms ' + (e.candidate ? e.candidate.candidate.split(' ').slice(2, 12).join(' ') : 'fertig')); c.onicecandidateerror = e => l.push('Fehler ' + e.errorCode + ' ' + e.url); c.createDataChannel('x'); await c.setLocalDescription(await c.createOffer()); await new Promise(r => { c.onicegatheringstatechange = () => c.iceGatheringState === 'complete' && r(); setTimeout(r, 6000); }); c.close(); return 'Netz ' + navigator.onLine + ', ' + (l.join(' ; ') || 'nichts'); }, n).catch(e => e.message.split('\n')[0]);
   console.log('     Eigene Adressen ohne Server: ' + await eigene(0)); console.log('     Eigene Adressen wie im Spiel: ' + await eigene(1));
   const br = await chromium.launch({ channel: 'chrome', args: ['--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebRTC'] }), freund = await br.newPage(), adressen = s => (s.match(/a=candidate.*/g) || []).map(z => z.split(' ')).map(z => z[7] + ' ' + z[2] + ' ' + z[4]).join(', ') || 'keine';
   const angebot = await pg.evaluate(async () => { const c = window.__c = new RTCPeerConnection(), k = c.createDataChannel('probe'); window.__an = new Promise(r => { k.onopen = () => k.send('hallo'); k.onmessage = e => r(e.data); }); await c.setLocalDescription(await c.createOffer()); await new Promise(r => { c.onicegatheringstatechange = () => c.iceGatheringState === 'complete' && r(); setTimeout(r, 5000); }); return c.localDescription.sdp; });
   const antwort = await freund.evaluate(async sdp => { const c = window.__c = new RTCPeerConnection(); c.ondatachannel = e => { e.channel.onmessage = m => e.channel.send(m.data + ' zurück'); }; await c.setRemoteDescription({ type: 'offer', sdp }); await c.setLocalDescription(await c.createAnswer()); await new Promise(r => { c.onicegatheringstatechange = () => c.iceGatheringState === 'complete' && r(); setTimeout(r, 5000); }); return c.localDescription.sdp; }, angebot);
-  const echo = await pg.evaluate(async sdp => { const t0 = performance.now(); await __c.setRemoteDescription({ type: 'answer', sdp }); const a = await Promise.race([__an, new Promise(r => setTimeout(() => r('nichts'), 25000))]); return { a, ms: Math.round(performance.now() - t0), ice: __c.iceConnectionState }; }, antwort); await br.close();
-  console.log(`     Adressen der App: ${adressen(angebot)}, des Freundes: ${adressen(antwort)}, Ergebnis ${JSON.stringify(echo)}`); return echo;
+  const [, ip, port] = /a=candidate:\S+ 1 udp \d+ (\d+\.\d+\.\d+\.\d+) (\d+) typ host/.exec(antwort), b = await bote(ip, +port), ueber = antwort.replace(/a=candidate.*\r\n/g, '').replace(/(a=ice-ufrag)/, `a=candidate:1 1 udp 2113937151 10.0.2.2 ${b.port} typ host generation 0\r\n$1`);
+  const echo = await pg.evaluate(async sdp => { const t0 = performance.now(); await __c.setRemoteDescription({ type: 'answer', sdp }); const a = await Promise.race([__an, new Promise(r => setTimeout(() => r('nichts'), 25000))]); return { a, ms: Math.round(performance.now() - t0), ice: __c.iceConnectionState }; }, ueber); await br.close(); b.zu();
+  console.log(`     Adressen der App: ${adressen(angebot)}, des Freundes: ${adressen(ueber)} (dahinter ${ip}), Ergebnis ${JSON.stringify(echo)}`); return echo;
 };
 
 try {
@@ -100,7 +104,7 @@ try {
   await pg.evaluate(() => { __ac.startOffline({}); }); ok(await warte(pg, () => __ac.S && __ac.S.view.time > 1, null, 20000), 'Darin läuft eine Runde'); bild('8-runde');
 
   /* Freund im selben WLAN */
-  { const e = await wlan('Neue App'); ok(e.a === 'hallo zurück', 'Verbindung zu einem Freund im selben WLAN'); }
+  { const soll = +/^ZIEL = (\d+)/m.exec(fs.readFileSync('tools/android-zip.py', 'utf8'))[1], ist = +(/targetSdk=(\d+)/.exec(sh('dumpsys package ' + PKG)) || [])[1]; ok(ist === soll, `Die App ist für Android-Stufe ${soll} gemacht (${ist})`); const e = await wlan('Neue App'); ok(e.a === 'hallo zurück', 'Verbindung zu einem Freund im selben WLAN'); }
 } catch (e) { fails++; console.log('ABBRUCH ' + (e.stack || e)); bild('fehler'); }
 /* Nur was von unserer App kommt: Das System selbst meldet im Emulator auch ohne uns Fehler */
 const log = adb('logcat', '-d').toString().split('\n'); for (const z of log) { const m = /Start proc (\d+):de\.meiss\.arenaclash[/:]/.exec(z); if (m) pids.add(m[1]); }

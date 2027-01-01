@@ -55,6 +55,8 @@ with zipfile.ZipFile(ZIP) as old, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED
         if n == 'app/android/app/build.gradle':                     # steht am Handy unter „App-Info“, und Android erkennt daran, was neuer ist
             text, k = re.subn(r'versionCode \d+\n(\s*)versionName "[^"]*"', rf'versionCode {version_code(version)}\n\1versionName "{version}"', data.decode('utf-8'), count=1)
             assert k == 1, 'Versionsnummer in build.gradle nicht gefunden'
+            text, k = re.subn(r'( *)minSdkVersion rootProject\.ext\.minSdkVersion\n(?: *targetSdk[^\n]*\n)?', r'\g<0>' if 'targetSdk' in text else r'\g<0>\1targetSdk = rootProject.ext.targetSdkVersion\n', text, count=1)
+            assert k == 1 and text.count('targetSdk = rootProject.ext.targetSdkVersion') == 1, 'targetSdk fehlt in build.gradle: Ohne diese Zeile nimmt Gradle die neueste Stufe (compileSdk), egal was in variables.gradle steht'
             data = text.encode('utf-8')
         if n == 'app/android/variables.gradle':
             text, k = re.subn(r'targetSdkVersion = \d+', f'targetSdkVersion = {ZIEL}', data.decode('utf-8'), count=1)
