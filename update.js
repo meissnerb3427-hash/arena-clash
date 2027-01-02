@@ -14,12 +14,16 @@ const U=AC.Update={HOME,newer,
   apk:'',     // diese Fassung braucht eine neue App-Datei
   at:0,       // wann zuletzt nachgesehen wurde
   same:false, // zuletzt war unsere die neueste
+  wlan:false, // Android 17 lässt diese App-Datei nicht ins eigene WLAN, da hilft nur eine neue
   /* Nachsehen, ob es eine neuere Fassung gibt, und sie in der Android-App gleich laden. Ohne Internet passiert nichts. */
   check(){if(AC.LADEN==='ios')return Promise.resolve('');   // dort kommt jede neue Fassung über den App Store (Regel von Apple)
     return run||(run=look().catch(()=>{}).then(()=>{run=null;return U.ready;}));}
 };
+/* App-Dateien vor 5.4.2 waren für Android 17 gemacht, und dort sperrt das System ihnen das eigene WLAN: Zwei Freunde zu Hause finden sich oft nicht. Das lässt sich nicht nachladen, deshalb bittet das Spiel dort um die neue App.
+   Im Namen des Browsers steht oft nur noch „Android 10“, die richtige Nummer gibt es auf Nachfrage */
+const gesperrt=async()=>{if(!newer('5.4.2',window.acApp)||AC.LADEN)return false;let n=+(/Android (\d+)/.exec(navigator.userAgent)||[])[1]||0;try{n=Math.max(n,parseInt((await navigator.userAgentData.getHighEntropyValues(['platformVersion'])).platformVersion,10)||0);}catch(e){}return n>=17;};
 async function look(){
-  U.at=Date.now();
+  U.at=Date.now();if(window.Capacitor)U.wlan=await gesperrt();
   const app=!!window.Capacitor,m=await(await get((app?HOME:'')+'version.json')).json();U.same=!newer(m.v,AC.VERSION);
   if(U.same){U.ready=U.apk='';return;}
   if(app){

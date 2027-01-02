@@ -35,6 +35,7 @@ Diese Notizen gehören in den Obsidian-Vault des Nutzers. Sie liegen hier nur, w
 - 2026-12-31 Arena Clash v5.3.2 – Mit Freunden keine falschen Sprünge.md
 - 2026-12-31 Arena Clash v5.3.3 – Jeder Tipp zählt.md
 - 2027-01-01 Arena Clash v5.4 – König Groll hat einen richtigen Körper.md
+- 2027-01-02 Arena Clash – Start bei Google Play.md
 
 ## Schon im Vault
 - (noch keine)

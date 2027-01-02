@@ -590,7 +590,7 @@ fw.onPop=r=>{if(menuT<nyShow||r.mine)popAt(r.mine?.55:.4);if(r.k==='text')nyChee
 gfw.onPop=()=>{if(isOn('gift')&&menuT-giftT<9)popAt(.3);};wfw.onPop=()=>{if(wfw.loud-->0)popAt(.4);};
 /* Band über der Figur: Am 31. Dezember läuft die Zeit bis Mitternacht, danach steht dort der Gruß. Ungelesene Neuigkeiten gehen vor, nur nicht in der Stunde vor und nach Mitternacht (prost) */
 const prost=()=>{const d=new Date(),h=d.getHours();return !!YEAR&&(d.getMonth()===11?h===23:d.getDate()===1&&h===0);};
-function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');if(t&&P.news&&!$('newsBar').hidden&&prost()&&!UP.ready&&!UP.apk)$('newsBar').hidden=true;b.hidden=!t||!$('newsBar').hidden;if(b.textContent!==t)b.textContent=t;return t;}
+function newYearBar(){const t=YEAR?AC.newYearText(YEAR):'',b=$('nyBar');if(t&&P.news&&!$('newsBar').hidden&&prost()&&!UP.ready&&!UP.apk&&!altApp())$('newsBar').hidden=true;b.hidden=!t||!$('newsBar').hidden;if(b.textContent!==t)b.textContent=t;return t;}
 /* Läuft überall mit: Im Raum, in den anderen Menüs und mitten in der Runde zählen die letzten zehn Sekunden als Meldung herunter, um Mitternacht steigt darüber ein durchscheinendes Feuerwerk auf (mfw) */
 const mfw=new AC.Fireworks();let mfwT=0;mfw.onPop=()=>popAt(S?.2:.4);
 function newYearTick(dt){
@@ -1691,7 +1691,7 @@ async function joinRoom(link){
     if(!err){joining=null;L={net,code,mode:'showdown',players:[],myPid:null};sayHello(net);$('fStatus').textContent='Verbunden, warte auf Lobby …';return;}
     net.close();
     if(performance.now()>end||!/nicht gefunden|Zeitüberschreitung|Vermittlungsserver/.test(err)){joining=null;roomNote(null);
-      $('fStatus').textContent=link&&/nicht gefunden/.test(err)?'Den Raum '+code+' gibt es nicht mehr. Lass dir einen neuen Link schicken.':err;return;}
+      $('fStatus').textContent=link&&/nicht gefunden/.test(err)?'Den Raum '+code+' gibt es nicht mehr. Lass dir einen neuen Link schicken.':UP.wlan&&/Zeitüberschreitung/.test(err)?'Keine Verbindung. Android 17 lässt deine ältere App nicht ins eigene WLAN. Auf dem Startbildschirm kannst du die neue laden.':err;return;}
     $('fStatus').textContent=link?'Der Gastgeber antwortet noch nicht. Vielleicht verschickt er gerade noch Einladungen. Ich klopfe weiter an …':err+' Ich versuche es noch einmal …';
     await sleep(link?2000:1200);if(joining!==me)return;
   }
@@ -2279,15 +2279,17 @@ const UP=AC.Update,shortV=v=>v.replace(/\.0$/,'');let hand=-1e9;
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{hand=performance.now();},true);
 function verInfo(){$('homeVer').textContent='Version '+shortV(AC.VERSION);$('verInfo').textContent='Version '+AC.VERSION+(standalone()||window.Capacitor?' · App':' · Browser')+(UP.ready||UP.apk?' · Version '+shortV(UP.ready||UP.apk)+' ist da':UP.same?' · Das ist die neueste':'');}
 /* Band über der Figur: Eine neue Fassung liegt bereit (antippen lädt sie), sonst nach einem Update bis zur ersten Runde: Was ist neu? Wer hier noch nie gespielt hat, kann seinen Spielstand von einem anderen Gerät holen */
-const otherDev=()=>!prost()&&AC.isFresh(P);
-function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,n=!v&&P.news&&!prost(),o=!v&&!n&&otherDev();b.hidden=!v&&!n&&!o;b.classList.toggle('upd',!!v);b.textContent=v?'Version '+shortV(v)+' laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
+const otherDev=()=>!prost()&&AC.isFresh(P);let appSpaeter=false;const altApp=()=>UP.wlan&&!appSpaeter;   // alte App-Datei auf Android 17: Das eigene WLAN ist gesperrt (update.js)
+function newsBar(){const b=$('newsBar'),v=UP.ready||UP.apk,w=!v&&altApp(),n=!v&&!w&&P.news&&!prost(),o=!v&&!w&&!n&&otherDev();b.hidden=!v&&!w&&!n&&!o;b.classList.toggle('upd',!!v||w);b.textContent=v?'Version '+shortV(v)+' laden':w?'Neue App laden':n?'Neu in '+shortV(AC.VERSION):o?'Schon woanders gespielt?':'';newYearBar();verInfo();}
 if(P.ver!==AC.VERSION){P.news=P.ver||P.games>0?1:0;P.ver=AC.VERSION;save();}
 function openNews(){
   $('newsList').innerHTML=AC.NEWS.map(n=>({v:n.v,t:n.t.filter(x=>AC.LADEN!=='ios'||!/Android|Browser/.test(x))})).filter(n=>n.t.length).slice(0,5).map(n=>'<h3>Version '+n.v+'</h3><ul>'+n.t.map(x=>'<li>'+x+'</li>').join('')+'</ul>').join('');
   P.news=0;save();newsBar();$('news').classList.add('on');$('news').firstElementChild.scrollTop=0;
 }
 $('newsOk').onclick=()=>$('news').classList.remove('on');$('homeVer').onclick=openNews;$('newsBtn').onclick=()=>{$('settings').classList.remove('on');openNews();};
-$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(AC.LADEN?'https://play.google.com/store/apps/details?id=de.meiss.arenaclash':APK_URL,'_blank');else if(!P.news&&otherDev())moOpen('recv');else openNews();};
+$('newsBar').onclick=()=>{if(UP.ready)location.reload();else if(UP.apk)window.open(AC.LADEN?'https://play.google.com/store/apps/details?id=de.meiss.arenaclash':APK_URL,'_blank');
+  else if(altApp())confirmBox('Android 17 lässt deine ältere App nicht ins eigene WLAN. Mit Freunden im selben WLAN klappt es dann oft nicht.\nDie neue App jetzt laden? Installier sie einfach über die alte, dein Fortschritt bleibt.',false,true).then(y=>{if(y)window.open(APK_URL,'_blank');else{appSpaeter=true;newsBar();}});
+  else if(!P.news&&otherDev())moOpen('recv');else openNews();};
 /* Von selbst neu laden nur, wenn es niemanden stört: auf dem Startbildschirm, ohne Fenster, und seit ms Millisekunden hat niemand getippt. Je Fassung höchstens einmal, sonst drehte es sich im Kreis */
 const resting=ms=>!S&&!L&&!joining&&screen==='home'&&!document.hidden&&!document.querySelector('.modal.on')&&performance.now()-hand>ms;
 function freshen(v){try{if(sessionStorage.getItem('ac_rl')===v)return;sessionStorage.setItem('ac_rl',v);}catch(e){return;}location.reload();}
