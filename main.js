@@ -1456,7 +1456,7 @@ function showResult(res){
   const easy=res.boss||!res.units.some(u=>u.isBot)?1:AC.easyK(lvl,autoLvl());
   let title,d,win=false,sub=MODES[res.mode].name;
   if(res.mode==='showdown'){const rank=clamp(me.rank||1,1,6);d=AC.SD_TROPHIES[rank-1];win=rank===1;title=win?'SIEG!':'PLATZ #'+rank;sub+=' · '+res.units.length+' Brawler';}
-  else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe '+b.lvl+' · '+(win?'in '+mmss(b.sec):'Groll hatte noch '+b.hp+' %');}
+  else if(res.boss){const b=res.boss;win=res.winTeam===0;title=win?'BOSS BESIEGT!':'NIEDERLAGE';d=AC.bossTrophies(win,b.lvl);sub+=' · Stufe\u00a0'+b.lvl+' · '+(win?'in\u00a0'+mmss(b.sec):'Groll hatte noch '+b.hp+'\u00a0%');}
   else{if(res.winTeam===-1){title='UNENTSCHIEDEN';d=AC.TEAM_TROPHIES.draw;}else if(res.winTeam===me.team){title='SIEG!';win=true;d=AC.TEAM_TROPHIES.win;}else{title='NIEDERLAGE';d=AC.TEAM_TROPHIES.loss;}}
   if(AC.isRule(res.rule))sub+=' · '+ruleName(res.rule);else if(S.map)sub+=' · '+S.map.n;
   P.games++;if(win)P.wins++;P.news=0;if(d>0)d=Math.max(1,Math.round(d*easy));
@@ -1482,7 +1482,7 @@ function showResult(res){
   for(const u of rows){const tr=document.createElement('tr');if(u.id===meId)tr.className='me';
     const c0=document.createElement('td');if(res.mode==='showdown')c0.textContent=u.live?'lebt':'#'+(u.rank||1);else{c0.textContent=u.team===me.team?'Dein Team':'Gegner';c0.className=u.team===me.team?'t0':'t1';}
     if(!res.boss)tr.append(c0);const nm=u.name.replace(/ \(Bot\)$/,'')+(u.isBot?' (Bot)':'')+(u===mvp?' ⭐':'');
-    for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[u.dmg])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
+    for(const v of res.boss?[nm,BR[u.type].name,num(u.dmg),u.rev||0,u.deaths]:[nm,BR[u.type].name,...(isBall?[u.goals||0]:isZone?[(u.hold||0)+' s']:[]),u.kills,u.deaths,...(isBall||isZone?[]:[num(u.dmg)])])tr.append(Object.assign(document.createElement('td'),{textContent:v}));tb.append(tr);}
   // Zufall: Der nächste Modus steht gleich fest und auf dem Knopf
   const mix=kind==='offline'?P.mix&&!evAgain&&!mapAgain:kind==='host'&&L.mix;if(mix){const k=nextMode(res.mode);if(kind==='host'){L.mode=k;reteam();}else P.mode=k;save();}
   $('rAgain').replaceChildren(...mix?['WEITER',elm('small','',MODES[kind==='host'?L.mode:P.mode].name)]:['NOCHMAL']);

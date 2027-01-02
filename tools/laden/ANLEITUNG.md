@@ -60,7 +60,7 @@ Diese Nachricht kannst du verschicken:
 | App oder Spiel | Spiel |
 | Preis | Kostenlos |
 
-Fragt Google nach dem Paketnamen: `de.meiss.arenaclash`. Dass es die App schon außerhalb von Google Play gibt, stört nicht.
+Fragt Google nach dem Paketnamen: `de.meiss.arenaclash`. Dass es die App schon außerhalb von Google Play gibt, stört normalerweise nicht. Will Google trotzdem einen Nachweis, dass der Paketname dir gehört: Gefragt ist dann eine kleine App, unterschrieben mit demselben Schlüssel wie die APK für deine Freunde. Sag mir, was dort steht, ich bereite sie vor.
 
 ### 4. Fragen beantworten
 Unter **App-Inhalte**. Die Antworten stehen unten bei „Antworten für Google Play“.
@@ -71,6 +71,14 @@ Unter **Store-Eintrag**: Texte aus `Google Play/Texte.txt`, Bilder aus dem Ordne
 ### 6. Erst selbst ausprobieren
 1. **Testen und veröffentlichen › Tests › Interner Test**: eine E-Mail-Liste mit deiner eigenen Adresse anlegen, neue Version erstellen, `ArenaClash.aab` hochladen.
 2. Den Link öffnen, **Tester werden**, das Spiel aus dem Play Store installieren und ein paar Runden spielen, auch mit einem Freund zusammen.
+
+Bei **Versionshinweise** passt zum Beispiel (die beiden Zeilen mit `de-DE` gehören dazu, höchstens 500 Zeichen):
+
+```
+<de-DE>
+Erste Testversion: 22 Brawler, sechs Modi und sechs Welten, allein mit Bots oder mit Freunden. Danke fürs Ausprobieren! Wenn dich etwas stört, schreib es mir.
+</de-DE>
+```
 
 Das dauert meist nur ein paar Stunden. So merkst du Fehler, bevor die 14 Tage laufen.
 

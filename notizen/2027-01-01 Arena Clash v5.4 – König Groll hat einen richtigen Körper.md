@@ -51,6 +51,27 @@ Der Rest sind Momente, in denen er sehr weit weg ist, dann ist er auch nicht gef
 - Die Hilfe zur Steuerung in der allerersten Runde ist kürzer und passt auf den meisten Handys in eine Zeile.
 - Eine Prüfung schlug dabei einmal falschen Alarm: Sie verglich zwei Bilder, und dazwischen bewegte sich die Karte selbst. Jetzt steht für den Vergleich die Uhr still, seitdem ist die Abweichung überall genau null.
 
+## Nachtrag 5.4.3 (Morgen-Update vom 2. Januar)
+**König Groll bleibt jetzt ganz im Bild.** Stand er am rechten Kartenrand, lag er auf kleinen Handys unter dem Super- oder Trick-Knopf, und hochkant war er oft am Rand abgeschnitten. Die Kamera rückt jetzt auch zur Seite nach und geht höher, wenn er weit weg ist. Gemessen über ganze Runden:
+
+| | 5.4.2 | 5.4.3 |
+|---|---|---|
+| kleines Handy quer: unter den Knöpfen | 5,5 % der Zeit | höchstens 0,5 % |
+| Handy hochkant: am Rand abgeschnitten | 35 bis 37 % | 9 bis 12 % |
+
+Der Rest hochkant sind Momente, in denen er sehr weit weg ist. Passt nicht beides ins Bild, geht die eigene Figur vor.
+
+**Die Abschussliste oben rechts tritt zurück.** Auf Handys kommen Gegner oft genau dort ins Bild, wo steht, wer wen besiegt hat. Beides übereinander konnte man nicht lesen. Steht jetzt jemand hinter einer Zeile, wird sie durchsichtig. Wer sich im Busch versteckt, wird dadurch nicht verraten.
+
+**Kleinigkeiten:**
+- Große Zahlen im Ergebnis haben überall einen Tausenderpunkt (94.100), vorher nur beim Boss.
+- „in 1:17“ wird nicht mehr mitten durchgebrochen.
+- Kann sich die alte App auf Android 17 nicht verbinden, kommt das Band „Neue App laden“ wieder, auch wenn man es vorher weggedrückt hat.
+
+**Selbst gespielt** (alle drei ohne Fehler): Bosskampf mit Blubbert auf einem kleinen Handy quer, Kopfgeldjagd mit Kartomir hochkant, Zonenkampf mit Kiwilma am PC.
+
+**iPhone-Prüfung:** Einmal brach das nachgestellte iPhone eine Berührung selbst ab, eine Tausendstelsekunde nach dem Aufsetzen. Der Rechner dort war völlig überlastet. Die Prüfung tippt nur in genau diesem Fall noch einmal.
+
 ## iPhone: Einladungslink
 Am 31. Dezember kam ein Einladungslink auf dem nachgestellten iPhone einmal nicht an, obwohl die App lief. Seit heute schreibt die Prüfung mit, welchen Weg der Link nimmt, und das erklärt es ziemlich sicher:
 - iOS übergab den Link auf dem überlasteten Rechner erst nach 25,6 Sekunden an die App. Danach war er nach 0,1 Sekunden im Spiel. Die Prüfung wartete nur 30 Sekunden. Jetzt wartet sie zwei Minuten.
@@ -58,7 +79,7 @@ Am 31. Dezember kam ein Einladungslink auf dem nachgestellten iPhone einmal nich
 - Mit 5.4.0 waren die Teile Start, Teilen und 3D-Grafik auf dem nachgestellten iPhone grün.
 
 ## Offen
-- **Als Nächstes:** Steht Groll ganz am rechten Kartenrand, liegt er auf kleinen Handys teilweise unter dem Super-Knopf (beim Spielen auf 568 × 320 gesehen). Die Kamera müsste dort auch zur Seite nachrücken.
+- **Als Nächstes:** Am PC liegen Name und Leben einer Figur ganz rechts oben hinter der kleinen Karte.
 - Auf echten Handys und echten Grafikkarten habe ich das nicht ausprobiert, nur auf nachgestellten.
 - Ideen für später: ein zweiter Boss, Gamepad, Karten-Links direkt in der App öffnen.
 - Google Play und App Store warten auf die Konten, siehe [[2026-12-31 Arena Clash in die Stores – Google Play und App Store]].

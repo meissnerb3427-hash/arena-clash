@@ -1512,7 +1512,9 @@ class Renderer{
     // Hinter der Anzeige oben in der Mitte (this.oben) wäre beides unlesbar. Namen, Balken und Texte verblassen davor (frei: 1 = ganz zu sehen, 0 = weg; x, y: Mitte und Oberkante, halb: halbe Breite), Sprechblasen rutschen darunter
     const hinter=(x,halb)=>{let h=0;for(const[w,u]of this.oben||[])if(u>h&&Math.abs(x-cam.x)*sc<w+halb*sc)h=u;return h;},   // wie weit die Anzeige an dieser Stelle herunterreicht
       frei=(x,y,halb)=>{const h=hinter(x,halb);return h?clamp(((y-cam.y)*sc+H/2-h+6)/16,0,1):1;};
-    for(const u of vis)this.drawBars(g,u,me,time,v,frei);
+    // drauf: Kästen [links, oben, rechts, unten] im Bild, in denen eine Figur samt Namen oder ein Text zu sehen ist. Dort tritt die Abschussliste zurück (drawHUD)
+    const drauf=this.drauf=[],kasten=(x,halb,o,u)=>drauf.push([(x-halb-cam.x)*sc+W/2,(o-cam.y)*sc+H/2,(x+halb-cam.x)*sc+W/2,(u-cam.y)*sc+H/2]);
+    for(const u of vis){this.drawBars(g,u,me,time,v,frei);kasten(u.x,u.npc===2?62:46,u.y-(u.npc===2?84:72+hoch(u))-(u._z||0),u.y+18-(u._z||0));}
     for(const u of vis)if(u._emo!==undefined)this.drawBubble(g,u,cam.y+(hinter(u.x,57)-H/2)/sc+8);
     for(const t of v.turrets){const r=this.rel({id:-1,team:t.team},me),w=40;g.globalAlpha=frei(t.x,t.y-40,w/2);g.fillStyle='#000';g.fillRect(t.x-w/2-1,t.y-40,w+2,7);g.fillStyle=r==='enemy'?COL.enemy:COL.ally;g.fillRect(t.x-w/2,t.y-39,w*clamp(t.hp/t.maxHp,0,1),5);g.globalAlpha=1;}
     // Gas
@@ -1533,7 +1535,7 @@ class Renderer{
       else if(p.smoke){circ(g,p.x,p.y,p.size);g.fill();}else g.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}
     g.globalAlpha=1;g.textAlign='center';
     for(const t of fx.texts){const big=t.big,num=typeof t.txt==='number',base=big?28:num?(t.txt>=1000?24:20):22,pop=1+.55*t.pop*t.pop,a=clamp(t.life*2,0,1)*frei(t.x,t.y-base*.8,String(t.txt).length*base*.27);
-      if(a<=0)continue;g.globalAlpha=a;
+      if(a<=0)continue;g.globalAlpha=a;if(a>.3)kasten(t.x,String(t.txt).length*base*.27,t.y-base*.8,t.y+4);
       g.save();g.translate(t.x,t.y);g.scale(pop,pop);g.font=base+'px "Lilita One",system-ui';
       g.lineWidth=5;g.strokeStyle='#000';g.strokeText(t.txt,0,0);g.fillStyle=t.color;g.fillText(t.txt,0,0);g.restore();}
     // Trefferrichtung: roter Bogen um die eigene Figur zeigt, woher der Schaden kam
@@ -2032,8 +2034,10 @@ class Renderer{
       g.globalAlpha=1;fy=my+mh+24;
     }else if(W<760){fy=(v.countdown&&W<520?176:v.mode==='showdown'||v.mode==='zone'?104:84)+it;}  // schmal: unter die Punkteanzeige, sonst verdeckt die Liste die Punkte
     const fsz=W<760?15:16,fgap=W<760?22:24;
-    fx.feed.forEach((f,i)=>{g.globalAlpha=clamp(f.life,0,1);const txt=f.txt||((f.a?f.a+'  ✖  ':'☠  ')+f.b);
-      this.hudText(txt,W-14-ir,fy+i*fgap,fsz,f.good?'#ffd23f':f.mine?'#ff9d9d':'#fff','right',4);});g.globalAlpha=1;
+    // Steht eine Figur oder ein Text hinter einer Zeile, wird sie durchsichtig (f.z): Name und Leben eines Gegners sind wichtiger. f.k: ihr Platz im Bild
+    const fdt=Math.min(.1,now()-(this.feedT||0));this.feedT=now();
+    fx.feed.forEach((f,i)=>{const txt=f.txt||((f.a?f.a+'  ✖  ':'☠  ')+f.b),r=W-14-ir,y=fy+i*fgap;g.font=fsz+'px "Lilita One",system-ui';const k=f.k=[r-g.measureText(txt).width,y-fsz*.85,r,y+fsz*.3],voll=(this.drauf||[]).some(q=>q[0]<k[2]&&q[2]>k[0]&&q[1]<k[3]&&q[3]>k[1]);
+      f.z=(f.z??1)+((voll?.28:1)-(f.z??1))*Math.min(1,fdt*9);g.globalAlpha=clamp(f.life,0,1)*f.z;this.hudText(txt,r,y,fsz,f.good?'#ffd23f':f.mine?'#ff9d9d':'#fff','right',4);});g.globalAlpha=1;
     // Super-Knopf
     const knopf=b=>this.weg.push([b.x-b.r-8,b.y-b.r-8,b.x+b.r+8,b.y+b.r+8]);
     if(me){const b=ui.superBtn,ready=me.sup>=1&&me.alive;knopf(b);
