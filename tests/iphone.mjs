@@ -20,19 +20,27 @@ const tu = (f, a, ms = 30000) => new Promise((gut, schlecht) => { const j = { n:
 const bis = async (f, a, ms = 20000) => { const ende = Date.now() + ms; let r; do { r = await tu(f, a, Math.max(3000, ende - Date.now())).catch(() => null); if (r) return r; await sleep(150); } while (Date.now() < ende); return r; }, spur = async n => sag('     Das kam an: ' + (await tu(n => (window.__finger || []).slice(-n), n).catch(() => ['nichts lesbar'])).join(' · ')), an = async (id, ms) => { const da = await bis(i => document.getElementById(i).classList.contains('on'), id, ms); if (!da) await spur(12); return da; };
 
 /* Der Finger: Aufträge und Antworten über eine Datei */
-const FD = OUT + 'finger', FLOG = OUT + 'finger-log.txt'; let fn = 0, hand = null, udid = '';
+let FD = '', hn = 0, fn = 0, hand = null, udid = '';
 const finger = async (was, ms = 90000) => {
   const los = Date.now(), n = ++fn; fs.writeFileSync(FD + '.neu', n + ' ' + was); fs.renameSync(FD + '.neu', FD);
   while (Date.now() < los + ms) {
     let t = ''; try { t = fs.readFileSync(FD + '.ok', 'utf8'); } catch (e) {}
     if (t.startsWith(n + ' ')) { const s = Math.round((Date.now() - los) / 1000); if (s > 8) sag('     langsam: ' + was + ', ' + s + ' s'); return t.slice(String(n).length + 1); }
-    if (!hand || hand.exitCode !== null) throw new Error('Der Finger ist weg: ' + fs.readFileSync(FLOG, 'utf8').slice(-1500)); await sleep(60);
+    if (!hand || hand.exitCode !== null) throw new Error('Der Finger ist weg: ' + fs.readFileSync(FD + '-log.txt', 'utf8').slice(-1500)); await sleep(60);
   } throw new Error('Der Finger antwortet nicht: ' + was);
 };
-const tipp = async (s, lang) => { for (let i = 0; ; i++) {   // lang: so viele Sekunden gedrückt halten
-  const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, performance.now()]; }, s); await finger((lang ? 'druecken ' : 'tippen ') + q.slice(0, 2).map(Math.round).join(' ') + (lang ? ' ' + lang : ''));
-  // Der überlastete Simulator bricht selten eine Berührung selbst ab (2. Januar 2027: touchcancel eine Tausendstelsekunde nach touchstart). Davon erfährt das Spiel nichts, ein Mensch tippt noch einmal. Kam der Finger normal an (touchend), zählt dieser eine Tipp
-  const l = await tu(t => (window.__finger || []).filter(z => /^touch/.test(z) && +z.split(' ')[1] >= t).map(z => z.split(' ')[0]), q[2]); if (i > 1 || l.includes('touchend') || l.pop() !== 'touchcancel') return; sag('     iOS hat die Berührung selbst abgebrochen, noch einmal'); } };
+/* Apples Werkzeug in Gang setzen. Jede Hand hat ihre eigene Datei: Lebt eine alte im Simulator noch, hört sie nicht mehr zu */
+const neueHand = async () => {
+  if (hand && hand.exitCode === null) hand.kill('SIGKILL'); FD = OUT + 'finger' + ++hn; fn = 0; for (const f of ['.ok', '']) fs.rmSync(FD + f, { force: true });
+  const log = fs.openSync(FD + '-log.txt', 'w'); hand = spawn('xcodebuild', ['test-without-building', '-project', 'build-ios/finger/Finger.xcodeproj', '-scheme', 'Finger', '-destination', 'id=' + udid, '-derivedDataPath', 'build-ios/dd-finger', '-collect-test-diagnostics', 'never'], { env: { ...process.env, TEST_RUNNER_FINGER_DATEI: FD }, stdio: ['ignore', log, log] });
+  const ende = Date.now() + 300000; while (!fs.existsSync(FD + '.ok')) { if (Date.now() > ende || hand.exitCode !== null) throw new Error('Der Finger startet nicht: ' + fs.readFileSync(FD + '-log.txt', 'utf8').slice(-3000)); await sleep(300); } sag('     Finger bereit');
+};
+/* Der überlastete Simulator verliert selten eine Berührung (2. Januar 2027, beides in einer Nacht): Einmal brach iOS sie eine Tausendstelsekunde nach dem Aufsetzen ab (touchcancel), einmal kam gar nichts in der App an.
+   Die Sonde hört vor dem Spiel zu, das Spiel kann also nichts dafür, und ein Mensch tippt noch einmal. Kam der Finger normal an (touchend), zählt dieser eine Tipp, auch wenn danach nichts passiert */
+const sicher = async f => { for (let i = 0; i < 3; i++) { const t = await tu(() => performance.now()); await f();
+  const kam = await tu(async t => { for (let i = 0; i < 60; i++) { const l = (window.__finger || []).filter(z => /^touch/.test(z) && +z.split(' ')[1] >= Math.floor(t)).map(z => z.split(' ')[0]); if (l.includes('touchend')) return 'da'; if (l[l.length - 1] === 'touchcancel') return 'ab'; await new Promise(r => setTimeout(r, 100)); } return ''; }, t, 60000);
+  if (kam === 'da') return; sag('     ' + (kam ? 'iOS hat die Berührung selbst abgebrochen' : 'Von der Berührung kam in der App nichts an') + ', noch einmal'); } };
+const tipp = (s, lang) => sicher(async () => { const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await finger((lang ? 'druecken ' : 'tippen ') + q.map(Math.round).join(' ') + (lang ? ' ' + lang : '')); });   // lang: so viele Sekunden gedrückt halten
 const bild = async (n, quer = true) => { try { const p = OUT + n + '.png'; await lauf('xcrun', ['simctl', 'io', udid, 'screenshot', p], 50000); const k = fs.readFileSync(p), hoch = k.readUInt32BE(16) < k.readUInt32BE(20);
   await lauf('sips', [...(quer === hoch ? ['-r', '270'] : []), '-s', 'format', 'jpeg', '-s', 'formatOptions', '45', '-Z', '820', p, '--out', OUT + n + '.jpg']); if (process.env.BILDER) fs.readFileSync(OUT + n + '.jpg').toString('base64').match(/.{1,3000}/g).forEach((z, i) => console.log(`BILD ${n} ${i} ${z}`)); } catch (e) { sag('     Bild ' + n + ' ging nicht: ' + e.message); } };
 
@@ -43,15 +51,19 @@ async function waehle(art) {
 }
 async function geraet(art) {
   const d = await waehle(art); udid = d.udid; sag(`${d.name}, ${d.os}`); if (d.state === 'Shutdown') await sim('boot', udid); await lauf('xcrun', ['simctl', 'bootstatus', udid, '-b'], 600000); sag('     hochgefahren'); await sim('spawn', udid, 'killall', 'diagnosticd').catch(() => {});
-  await ruhe(6, 240); await last(); await sim('install', udid, APP); for (const f of ['.ok', '']) fs.rmSync(FD + f, { force: true }); fn = 0;
-  const log = fs.openSync(FLOG, 'w'); hand = spawn('xcodebuild', ['test-without-building', '-project', 'build-ios/finger/Finger.xcodeproj', '-scheme', 'Finger', '-destination', 'id=' + udid, '-derivedDataPath', 'build-ios/dd-finger', '-collect-test-diagnostics', 'never'], { env: { ...process.env, TEST_RUNNER_FINGER_DATEI: FD }, stdio: ['ignore', log, log] });
-  const ende = Date.now() + 300000; while (!fs.existsSync(FD + '.ok')) { if (Date.now() > ende || hand.exitCode !== null) throw new Error('Der Finger startet nicht: ' + fs.readFileSync(FLOG, 'utf8').slice(-3000)); await sleep(300); } sag('     Finger bereit'); await start(); await last();
+  await ruhe(6, 240); await last(); await sim('install', udid, APP); await neueHand(); await start(); await last();
 }
 async function weg() { if (hand) { await finger('ende', 15000).catch(() => {}); for (let i = 0; i < 60 && hand.exitCode === null; i++) await sleep(250); if (hand.exitCode === null) hand.kill('SIGKILL'); hand = null; } await lauf('xcrun', ['simctl', 'shutdown', 'all'], 60000).catch(e => sag('     ' + e.message)); }
 let TAKT = 50; const start = async () => { await finger('starten'); if (!await bis(() => !!window.__ac, null, 60000)) throw new Error('Die App zeigt keine Seite'); await tu(t => { __takt = t; }, TAKT); };   // TAKT: so viele Millisekunden wartet das Spiel vor jedem Bild (Sonde)
 const ruhe = async (g, s) => { const e = Date.now() + s * 1000; while (os.loadavg()[0] > g && Date.now() < e) await sleep(4000); };   // warten, bis der Mac wieder Luft hat, höchstens s Sekunden
-/* Ein Abschnitt. Geht darin etwas schief, startet die App neu und der nächste ist dran */
-const teil = async (name, f) => { sag('--- ' + name); try { await f(); } catch (e) { ok(false, name + ', abgebrochen: ' + e.message); await bild('fehler-' + fails); try { console.log(await finger('baum')); } catch (x) {} try { await start(); } catch (x) { sag('     ' + x.message.slice(0, 200)); } } };
+/* Ein Abschnitt. Geht darin etwas schief, startet die App neu und der nächste ist dran. Fällt nur Apples Werkzeug aus (es stürzt unter Last ab oder antwortet nicht mehr), sagt das nichts über das Spiel: Dann bekommt es eine neue Hand, und der Abschnitt fängt einmal von vorn an */
+const teil = async (name, f, zweites) => {
+  sag('--- ' + name); const vorher = fails; let e; try { return await f(); } catch (x) { e = x; }
+  const werkzeug = /^Der Finger/.test(e.message), nochmal = werkzeug && !zweites && fails === vorher;
+  if (nochmal) { sag('     Apples Werkzeug ist ausgefallen, der Abschnitt fängt von vorn an: ' + e.message.trim().split('\n').pop().slice(0, 300)); await last(); } else { ok(false, name + ', abgebrochen: ' + e.message); await bild('fehler-' + fails); if (!werkzeug) try { console.log(await finger('baum')); } catch (x) {} }
+  try { if (werkzeug) { await ruhe(60, 90); await neueHand(); } await start(); } catch (x) { if (nochmal) ok(false, name + ', abgebrochen: ' + x.message); else sag('     ' + x.message.slice(0, 200)); return; }
+  if (nochmal) await teil(name, f, true);
+};
 let zu = false; const schluss = async () => { if (zu) return; zu = true; clearTimeout(uhr); await last(); await weg(); ok(!errs.length, 'Keine Fehler auf der Seite' + (errs.length ? ': ' + [...new Set(errs)].join(' | ') : '')); console.log(fails ? `${fails} FEHLER` : 'iPhone ok'); process.exit(fails ? 1 : 0); }, uhr = setTimeout(() => { ok(false, `Nach ${MINUTEN} Minuten ist Schluss`); schluss(); }, VORAB ? 1e6 : MINUTEN * 60000);
 
 const lage = () => tu(() => ({ v: AC.VERSION, laden: AC.LADEN, art: Capacitor.getPlatform(), b: innerWidth, h: innerHeight, d: devicePixelRatio, rand: ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(getComputedStyle(document.getElementById('safe'))['padding' + k])), schirm: [...document.querySelectorAll('.scr.on')].map(e => e.id).join(), gl: !!document.createElement('canvas').getContext('webgl2'), finger: matchMedia('(pointer:coarse)').matches, ua: navigator.userAgent, rtc: !!window.RTCPeerConnection, ort: location.href, netz: isSecureContext, apk: document.getElementById('setApk').hidden, inst: document.getElementById('installBtn').hidden }));
@@ -82,7 +94,7 @@ const TEILE = {
       await runde({}); const st = await tu(() => ({ x: __ac.ui.moveHome.x, y: __ac.ui.moveHome.y, ax: __ac.ui.aimHome.x, ay: __ac.ui.aimHome.y, px: __ac.S.me.x, py: __ac.S.me.y }));
       let nach, weit = 0, wege = 0; do { wege++; await finger(`ziehen ${st.x | 0} ${st.y | 0} ${(st.x + 60) | 0} ${st.y | 0} 1.2`); nach = await tu(() => ({ x: __ac.S.me.x, y: __ac.S.me.y, ton: AC.Audio.ctx ? AC.Audio.ctx.state : 'keiner' })); weit = Math.hypot(nach.x - st.px, nach.y - st.py); } while (wege < 5 && weit <= 40);
       ok(weit > 40, `Linker Daumen läuft (${Math.round(weit)} Punkte, ${wege}× gewischt)`); ok(nach.ton === 'running', 'Ton läuft nach der ersten Berührung: ' + nach.ton);
-      const vor = await tu(() => { window.__sch = 0; const f = AC.Audio.play.bind(AC.Audio); AC.Audio.play = (n, ...a) => { if (/^shot_/.test(n)) window.__sch++; return f(n, ...a); }; return __ac.S.me.ammo; }); await finger(`ziehen ${st.ax | 0} ${st.ay | 0} ${(st.ax - 50) | 0} ${(st.ay - 30) | 0} 0.2`); ok(await bis(v => __ac.S.me.ammo < v || __sch > 0, vor, 8000), 'Rechter Daumen zielt und schießt');
+      const vor = await tu(() => { window.__sch = 0; const f = AC.Audio.play.bind(AC.Audio); AC.Audio.play = (n, ...a) => { if (/^shot_/.test(n)) window.__sch++; return f(n, ...a); }; return __ac.S.me.ammo; }); await sicher(() => finger(`ziehen ${st.ax | 0} ${st.ay | 0} ${(st.ax - 50) | 0} ${(st.ay - 30) | 0} 0.2`)); ok(await bis(v => __ac.S.me.ammo < v || __sch > 0, vor, 8000), 'Rechter Daumen zielt und schießt');
       sag('     Bilder je Sekunde (nachgestellte Grafikkarte): ' + JSON.stringify(await bilderJeSekunde())); await bild('2-spiel'); ok(!await tu(() => !!document.fullscreenElement), 'Kein zweites Vollbild über der App'); await tipp('#pauseBtn'); ok(await an('pause'), 'Pause-Knopf'); await sleep(300); await bild('3-pause'); await tu(() => document.getElementById('resume').click()); await last();
     });
     await teil('Hintergrund: still, danach geht es dort weiter, wo man war', async () => {

@@ -70,7 +70,12 @@ Der Rest hochkant sind Momente, in denen er sehr weit weg ist. Passt nicht beide
 
 **Selbst gespielt** (alle drei ohne Fehler): Bosskampf mit Blubbert auf einem kleinen Handy quer, Kopfgeldjagd mit Kartomir hochkant, Zonenkampf mit Kiwilma am PC.
 
-**iPhone-Prüfung:** Einmal brach das nachgestellte iPhone eine Berührung selbst ab, eine Tausendstelsekunde nach dem Aufsetzen. Der Rechner dort war völlig überlastet. Die Prüfung tippt nur in genau diesem Fall noch einmal.
+**iPhone-Prüfung:** Die Macs bei GitHub waren in dieser Nacht völlig überlastet, und dabei fiel dreimal etwas aus, das nichts mit dem Spiel zu tun hat:
+- Das nachgestellte iPhone brach eine Berührung selbst ab, eine Tausendstelsekunde nach dem Aufsetzen.
+- Eine Berührung kam in der App gar nicht erst an.
+- Apples Werkzeug zum Tippen stürzte beim Drehen des iPads ab.
+
+Die Prüfung erkennt diese drei Fälle jetzt und versucht es noch einmal. Kommt die Berührung an und das Spiel macht nichts daraus, fällt sie weiterhin durch.
 
 ## iPhone: Einladungslink
 Am 31. Dezember kam ein Einladungslink auf dem nachgestellten iPhone einmal nicht an, obwohl die App lief. Seit heute schreibt die Prüfung mit, welchen Weg der Link nimmt, und das erklärt es ziemlich sicher:

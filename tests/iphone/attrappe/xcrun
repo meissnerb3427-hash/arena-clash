@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Probelauf der iPhone-Prüfung ohne Mac: Die drei Dateien in diesem Ordner tun so, als wären sie die Werkzeuge von Apple.
 // ATTRAPPE=$(mktemp -d) PATH=$PWD/tests/iphone/attrappe:$PATH node tests/iphone.mjs teilen
+// Ausfälle nachstellen: ABBRUCH=1 (iOS bricht die erste Berührung ab), VERLOREN=1 (sie kommt gar nicht an), TOT=drehen (das Werkzeug stürzt beim ersten Drehen ab)
 // Das findet Fehler in der Prüfung selbst. Ob das Spiel auf einem iPhone läuft, zeigt nur der echte Simulator bei GitHub.
 const fs = require('fs'), a = process.argv.slice(3), Z = process.env.ATTRAPPE; if (!Z) throw Error('ATTRAPPE (leerer Ordner) fehlt');
 if (a[0] === 'list') console.log(JSON.stringify({ devices: { 'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [{ udid: 'AAAA', name: 'iPhone 17 Pro', state: 'Shutdown' }, { udid: 'BBBB', name: 'iPhone 17', state: 'Shutdown' }, { udid: 'CCCC', name: 'iPad Pro 13-inch (M5)', state: 'Shutdown' }, { udid: 'DDDD', name: 'iPad (A16)', state: 'Booted' }] } }));
