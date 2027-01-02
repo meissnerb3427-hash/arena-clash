@@ -1,10 +1,10 @@
 {
- "v": "5.4.2",
+ "v": "5.4.3",
  "apk": "3.11.0",
  "files": {
-  "index.html": "c3548a1dfbec94cdb611fe627cc258cd4c04ea234325adddf35aab0a20769269",
+  "index.html": "ba0bd6f4d23cd363647b277094a271a19e156121c6228e7dadb10ef9e78928b1",
   "peerjs.min.js": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
-  "data.js": "d221b8b2cb8ad5e4a91984ec9fba9f005559352dbfaa2dd27e2b5958865a240f",
+  "data.js": "d05cb8ebeb2072fa602081b3c7eb7366b190a37f1688cd281315faaec53b4abf",
   "rewards.js": "02e525c9976104bdf8b08fdc2925486e02f3371e4935545ec9ae1d0a2132f8a9",
   "progress.js": "a34c1dab7fb05088eaa9e29fbcacfd5398fffd29dd21bde6f504db0e76f6dca4",
   "world.js": "73d67a79e07c2c8ed8d784967f8fd746b436206c4c9dad20b3bb3db7957378fc",
@@ -21,6 +21,6 @@
   "net.js": "8cbee8f90e773d408a69fea501a96adf47e176cc09c673e3093e21cf22d86971",
   "friends.js": "8de36eda2a2391e5a5f0a761eb757e4a308c800c8aa55ffe2f843b22540f21ac",
   "update.js": "3ea1c6333c43cc87d0e5d0425435b3034fee6fb9e0f75f138a58157caff63cd7",
-  "main.js": "c610d08ddc77e63c7c1324ed14a48737369ffad53eef126a9dcad4d9392987d4"
+  "main.js": "3e83137b25aa73e1455cd3a62606bc5e583ca311472b205bf2e597c13d6eb473"
  }
 }

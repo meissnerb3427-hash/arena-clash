@@ -35,4 +35,12 @@ export const bosskamera = pg => pg.evaluate(() => {
     aus[n + (tipp ? '+' : '')] = [krone - leiste, H - sohle, ende - ich].map(Math.round);
     if (gesicht < leiste) aus.bad.push(wo + 'Gesicht hinter der Leiste ' + Math.round(gesicht - leiste)); if (krone < leiste - (dy > 500 ? tipp ? 30 : 10 : 4)) aus.bad.push(wo + 'Krone hinter der Leiste ' + Math.round(krone - leiste)); if (sohle > H) aus.bad.push(wo + 'Füße vom Boss unter dem Rand'); if (ich > ende) aus.bad.push(wo + 'eigene Figur zu tief ' + Math.round(ich - ende)); if (ihm < 0) aus.bad.push(wo + 'eigene Figur zu hoch');
   }
+  // Steht er an einer Seitenwand, liegt er nicht unter dem Super- oder Trick-Knopf und ragt nicht aus dem Bild. Die eigene Figur bleibt dabei sichtbar
+  Object.defineProperty(fx, 'tip', { configurable: true, get: () => null, set() {} }); const W = innerWidth, H = innerHeight;
+  for (const [n, bx, by, mx, my] of [['rechts', 1, .5, -330, 40], ['rechts unten', 1, 1, -260, -60], ['rechts oben', 1, 0, -240, 240], ['links', 0, .5, 300, 60], ['links unten', 0, 1, 260, -90], ['unterer Rand', .5, 1, 60, -300]]) {
+    for (let k = 0; k < 260; k++) { b.x = 96 + bx * (v.MW * 48 - 192); b.y = 96 + by * (v.MH * 48 - 192); me.x = b.x + mx; me.y = b.y + my; me.hp = me.maxHp; me.alive = true; Object.assign(B, { st: 'rest', t: .3, dur: 9 }); ui.hint = false; __ac.step(1); }
+    const X = q => (q - c.x) * c.scale + W / 2, Y = q => (q - c.y) * c.scale + H / 2, wo = `Boss ${n}: `; let weg = 0, alle = 0;
+    for (let a = -48; a <= 48; a += 8) for (let d = -76; d <= 36; d += 8) { alle++; const x = X(b.x + a), y = Y(b.y + d); if (x < 0 || x > W || y < 0 || y > H || [ui.superBtn, ui.trickBtn].some(q => Math.hypot(x - q.x, y - q.y) < q.r)) weg++; }
+    aus[n] = Math.round(100 * weg / alle); if (weg / alle > .04) aus.bad.push(wo + Math.round(100 * weg / alle) + ' % verdeckt oder abgeschnitten'); const ex = X(me.x), ey = Y(me.y); if (ex < 24 || ex > W - 24 || ey < 60 || ey > H - 10) aus.bad.push(wo + 'eigene Figur am Rand ' + Math.round(ex) + '/' + Math.round(ey));
+  }
   delete fx.tip; fx.tip = null; aus.ok = !aus.bad.length; return aus; });

@@ -1277,7 +1277,7 @@ function stepGame(dt){
   if(v.mode==='gems'&&v.countdown&&!S.cdShown){S.cdShown=true;const mine=v.countdown.team===me.team;ui.banner={text:mine?'Haltet durch!':'Achtung!',color:mine?'#5bd0ff':'#ff6b6b',life:1.5};}
   if(!v.countdown)S.cdShown=false;
   // Kamera blickt etwas in Zielrichtung voraus (Maus: Richtung Mauszeiger; Handy: nur bei längerem Zielen)
-  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0;S.tipH=(S.tipH||0)+((ui.hint||fx.tip?ui.tipH||28:0)-(S.tipH||0))*Math.min(1,dt*5);
+  const t=camTarget(),k=Math.min(1,dt*7);let lx=0,ly=0,bossFrei=false;S.tipH=(S.tipH||0)+((ui.hint||fx.tip?ui.tipH||28:0)-(S.tipH||0))*Math.min(1,dt*5);
   if(t===me&&me.alive&&!S.paused){
     if(!touchMode&&mouse.seen){lx=clamp((mouse.x-W/2)/cam.scale*.22,-170,170);ly=clamp((mouse.y-H/2)/cam.scale*.22,-120,120);}
     else if(sticks.aim&&performance.now()-sticks.aim.t0>250){const a=stickAim(sticks.aim,1);if(a.l>20){const r=Math.min(BR[me.type].range,650)*.28;lx=Math.cos(a.a)*r;ly=Math.sin(a.a)*r;}}}
@@ -1288,8 +1288,8 @@ function stepGame(dt){
     lx=clamp(lx*.5+(S.bx-me.x)*f,-mx,mx);ly=clamp(ly*.5+(S.by-me.y)*f,-dn,up);
     if(!wake)ly=Math.max(44-hh,Math.min(ly,S.by-me.y-84-(64+inset.t)/cam.scale+hh));   // steht er weiter oben, rückt sie nach, bis seine Krone unter der Leiste zu sehen ist. Die eigene Figur bleibt trotzdem im Bild (freeBox)
     // Höhe der Kamera: Beim Aufwachen passt er unter der Leiste ganz ins Bild, danach geht sie näher heran. Ist er weit weg, geht sie wieder höher, und zwar so hoch, dass beide zwischen die Leiste oben und den Tipp unten passen
-    const dy=Math.abs(S.by-me.y),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(Math.max(Math.min(dy*1.05+250,720),(dy+128)/(1-(72+inset.t+inset.b+S.tipH)/H)*Math.min(1,W/H)),540,860);
-    S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705?2.4:1.2));}
+    const dy=Math.abs(S.by-me.y),dx=Math.abs(S.bx-me.x),vh=wake?clamp((dy+205)/(1-(66+inset.t)/H)*Math.min(1,W/H),600,960):clamp(Math.max(Math.min(dy*1.05+250,720),(dy+128)/(1-(72+inset.t+inset.b+S.tipH)/H)*Math.min(1,W/H),(dx+64)/(touchMode?W>H?.74:.82:1-140/W)*Math.min(1,H/W)),540,860);
+    S.vh??=vh;S.vh+=(vh-S.vh)*Math.min(1,dt*(wake?8:S.vh>705||vh>S.vh+40?2.4:1.2));bossFrei=b.alive&&!wake;}
   if(S.tut)ly=ly*.4-ui.tutH/2/cam.scale;   // Einführung: der Kasten oben verdeckt sonst die Puppen
   if(fx.gateJump){if(t===me){cam.x+=fx.gateJump[0];cam.y+=fx.gateJump[1];}fx.gateJump=null;}   // Mondtor: Die Kamera springt mit, statt über die ganze Karte zu sausen
   cam.x+=(t.x+lx-cam.x)*k;cam.y+=(t.y+ly-cam.y)*k;
@@ -1300,6 +1300,12 @@ function stepGame(dt){
   // In der Torjagd darf die Kamera weiter über den Rand, damit die Tore nicht unter der Anzeige oben verschwinden
   const hw=W/2/cam.scale,hh=H/2/cam.scale,mw=v.MW*T,mh=v.MH*T,pad=T*.5,padY=v.mode==='ball'?T*2.2:pad;
   cam.x=mw+2*pad<=2*hw?mw/2:clamp(cam.x,hw-pad,mw-hw+pad);cam.y=mh+2*padY<=2*hh?mh/2:clamp(cam.y,hh-padY,mh-hh+padY);
+  // Bosskampf: Auch König Groll bleibt ganz im Bild: unter der Leiste mit seinem Leben und neben Super- und Trick-Knopf, am Handy hochkant darüber. Passt nicht beides, geht die eigene Figur vor
+  S.bf=(S.bf||0)+((bossFrei?1:0)-(S.bf||0))*Math.min(1,dt*4);
+  if(S.bf>.02&&v.boss){const s=cam.scale,b=56*s+4,hoch=touchMode&&W<=H,put=(o,a,z)=>o+(clamp(o,a,z)-o)*S.bf,px=()=>(S.bx-cam.x)*s+W/2,py=()=>(S.by-cam.y)*s+H/2,B=superBtn,auf=q=>clamp(q/50+1,0,1);
+    const quer=r=>{cam.x=put(cam.x,S.bx-(r-W/2)/s,S.bx-(inset.l+b-W/2)/s);},hoehe=u=>{cam.y=put(cam.y,S.by-(u-46*s-H/2)/s,S.by-(inset.t+64+84*s-H/2)/s);},rand=W-inset.r-b;
+    if(hoch){quer(rand);const u=H-inset.b-180;hoehe(u+(B.y-B.r-4-u)*auf(px()+b-B.x+B.r));}
+    else{hoehe(H-inset.b);quer(touchMode?rand+(B.x-B.r-b-rand)*auf(py()+40*s-B.y+B.r):W-150);}}
   // Am Rand der Karte schaut die Kamera so weit darüber hinaus, dass die Figur im freien Bereich bleibt. Im Hochformat macht sie auch einen Bogen um den Super-Knopf
   {const f=freeBox(),s=cam.scale;cam.y=clamp(cam.y,t.y-(f.b-H/2)/s,t.y-(f.t-H/2)/s);
     if(touchMode&&W<=H){const y=(t.y-cam.y)*s+H/2;f.r+=(superBtn.x-superBtn.r-26*s-6-f.r)*clamp((y-superBtn.y+140)/80,0,1);f.l+=(inset.l+68+30*s-f.l)*clamp((inset.t+175-y)/60,0,1);}   // oben links stehen Pause und Emotes
@@ -1691,7 +1697,7 @@ async function joinRoom(link){
     if(!err){joining=null;L={net,code,mode:'showdown',players:[],myPid:null};sayHello(net);$('fStatus').textContent='Verbunden, warte auf Lobby …';return;}
     net.close();
     if(performance.now()>end||!/nicht gefunden|Zeitüberschreitung|Vermittlungsserver/.test(err)){joining=null;roomNote(null);
-      $('fStatus').textContent=link&&/nicht gefunden/.test(err)?'Den Raum '+code+' gibt es nicht mehr. Lass dir einen neuen Link schicken.':UP.wlan&&/Zeitüberschreitung/.test(err)?'Keine Verbindung. Android 17 lässt deine ältere App nicht ins eigene WLAN. Auf dem Startbildschirm kannst du die neue laden.':err;return;}
+      $('fStatus').textContent=link&&/nicht gefunden/.test(err)?'Den Raum '+code+' gibt es nicht mehr. Lass dir einen neuen Link schicken.':UP.wlan&&/Zeitüberschreitung/.test(err)?(appSpaeter=false,newsBar(),0)||'Keine Verbindung. Android 17 lässt deine ältere App nicht ins eigene WLAN. Auf dem Startbildschirm kannst du die neue laden.':err;return;}
     $('fStatus').textContent=link?'Der Gastgeber antwortet noch nicht. Vielleicht verschickt er gerade noch Einladungen. Ich klopfe weiter an …':err+' Ich versuche es noch einmal …';
     await sleep(link?2000:1200);if(joining!==me)return;
   }

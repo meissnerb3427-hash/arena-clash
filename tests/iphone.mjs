@@ -29,7 +29,10 @@ const finger = async (was, ms = 90000) => {
     if (!hand || hand.exitCode !== null) throw new Error('Der Finger ist weg: ' + fs.readFileSync(FLOG, 'utf8').slice(-1500)); await sleep(60);
   } throw new Error('Der Finger antwortet nicht: ' + was);
 };
-const tipp = async (s, lang) => { const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await finger((lang ? 'druecken ' : 'tippen ') + q.map(Math.round).join(' ') + (lang ? ' ' + lang : '')); };   // lang: so viele Sekunden gedrückt halten
+const tipp = async (s, lang) => { for (let i = 0; ; i++) {   // lang: so viele Sekunden gedrückt halten
+  const q = await tu(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, performance.now()]; }, s); await finger((lang ? 'druecken ' : 'tippen ') + q.slice(0, 2).map(Math.round).join(' ') + (lang ? ' ' + lang : ''));
+  // Der überlastete Simulator bricht selten eine Berührung selbst ab (2. Januar 2027: touchcancel eine Tausendstelsekunde nach touchstart). Davon erfährt das Spiel nichts, ein Mensch tippt noch einmal. Kam der Finger normal an (touchend), zählt dieser eine Tipp
+  const l = await tu(t => (window.__finger || []).filter(z => /^touch/.test(z) && +z.split(' ')[1] >= t).map(z => z.split(' ')[0]), q[2]); if (i > 1 || l.includes('touchend') || l.pop() !== 'touchcancel') return; sag('     iOS hat die Berührung selbst abgebrochen, noch einmal'); } };
 const bild = async (n, quer = true) => { try { const p = OUT + n + '.png'; await lauf('xcrun', ['simctl', 'io', udid, 'screenshot', p], 50000); const k = fs.readFileSync(p), hoch = k.readUInt32BE(16) < k.readUInt32BE(20);
   await lauf('sips', [...(quer === hoch ? ['-r', '270'] : []), '-s', 'format', 'jpeg', '-s', 'formatOptions', '45', '-Z', '820', p, '--out', OUT + n + '.jpg']); if (process.env.BILDER) fs.readFileSync(OUT + n + '.jpg').toString('base64').match(/.{1,3000}/g).forEach((z, i) => console.log(`BILD ${n} ${i} ${z}`)); } catch (e) { sag('     Bild ' + n + ' ging nicht: ' + e.message); } };
 
