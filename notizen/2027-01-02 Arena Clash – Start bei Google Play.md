@@ -54,6 +54,8 @@ Zusammen etwa vier Wochen. Die 14 Tage sind der längste Teil, deshalb sammelt m
 - Die Stufe stand zwar in der Datei mit den Einstellungen, aber niemand hat sie dort gelesen. Immer an der **fertigen** App nachsehen, nicht an der Einstellung.
 - Meine erste Prüfung war grün und hat trotzdem nichts bewiesen: Das zweite Gerät lag für das nachgestellte Handy gar nicht im eigenen WLAN. Eine Prüfung zählt erst, wenn sie beim alten, kaputten Stand auch wirklich durchfällt.
 
+**Und im Browser?** Chrome plant dieselbe Sperre für Internetseiten. Nachgemessen: In der aktuellen Fassung (158) ist sie eingebaut, aber ausgeschaltet. Schaltet Chrome sie ein, muss jeder einmal auf „Zulassen“ tippen, sonst klappt das Spielen mit Freunden im selben WLAN nicht. Dann soll das Spiel das erklären.
+
 ## Was 2027 dazukommt
 - **April 2027:** Spiele brauchen mindestens drei Bilder für Falt-Handys (1:1, 4:3 und 10:16). Sie liegen schon in der ZIP.
 - **August 2027:** Neue Fassungen müssen für Android 17 gemacht sein. Dann braucht das Spiel die Erlaubnis für das eigene WLAN, fragt beim Öffnen von *Mit Freunden* danach, und sie muss bei Google begründet werden. Außerdem müssen Spiele auf Falt-Handys beim Auf- und Zuklappen sauber weiterlaufen.

@@ -374,6 +374,7 @@ npm start                     # Spiel lokal auf http://localhost:8080 öffnen
 
 ## Bekannte Grenzen und Ideen
 - WebRTC-Verbindungen können in strengen Netzen scheitern. Der freie Umweg-Server (TURN) in `net.js` antwortete zuletzt nicht.
+- Chrome will Internetseiten das eigene WLAN nur noch mit Erlaubnis geben, auch für WebRTC. Am 2. Januar 2027 mit Chromium 158 nachgemessen: noch ausgeschaltet. Eingeschaltet (`--enable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebRTC`, zwei Seiten mit einer Adresse wie `192.168…`) kommt im selben WLAN keine Verbindung zustande, bis man im Browser auf „Zulassen“ tippt. Kommt das, muss *Mit Freunden* es erklären. Den Stand sagt `navigator.permissions.query({name:'local-network'})`. In der Android-App gilt nur die Regel von Android.
 - Keine Anti-Cheat-Prüfung (gedacht für Freunde).
 - Bosskampf auf kleinen Handys quer: Steht Groll am rechten Kartenrand, liegt er teilweise unter dem Super-Knopf. Nach oben und unten hält die Kamera ihn seit v5.4.1 frei, zur Seite noch nicht (sie bleibt am Kartenrand stehen, nur für die eigene Figur schaut sie mit `freeBox` darüber hinaus).
 - Ideen: zweiter Boss, Gamepad, Karten-Links direkt in der App öffnen.
